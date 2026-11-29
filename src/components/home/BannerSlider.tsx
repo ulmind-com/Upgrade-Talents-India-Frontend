@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles, ArrowRight } from "lucide-react";
 import type { BannerItem } from "@/lib/api";
 
 // Fallback high-impact banners for Upgrade Talents India if no custom banners are active yet
@@ -139,10 +139,10 @@ export default function BannerSlider({
 
   return (
     <section
-      className={`relative w-full select-none ${
+      className={`relative w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 select-none ${
         isHero
-          ? "w-full max-w-none px-0 py-0"
-          : "max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-3 sm:py-5 md:py-6"
+          ? "pt-[82px] sm:pt-[96px] md:pt-[104px] pb-4 sm:pb-6 md:pb-8"
+          : "py-4 sm:py-6 md:py-8"
       }`}
       aria-label="Featured Promotions Banner"
       onMouseEnter={() => setIsPaused(true)}
@@ -151,26 +151,15 @@ export default function BannerSlider({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Outer Banner Card Container */}
-      <div
-        className={`relative w-full overflow-hidden bg-[#090B10] group ${
-          isHero
-            ? "border-b border-white/10 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.8)]"
-            : "rounded-xl sm:rounded-2xl border border-white/10 dark:border-white/10 shadow-[0_16px_40px_-15px_rgba(0,0,0,0.7)]"
-        }`}
-      >
+      {/* Sleek Rounded Hero Banner Card Container */}
+      <div className="relative w-full overflow-hidden rounded-2xl sm:rounded-3xl bg-[#0D1318] border border-black/10 dark:border-white/12 shadow-[0_18px_45px_-16px_rgba(0,0,0,0.45)] group">
         
         {/* Banner Images Carousel View - Desktop */}
-        <div
-          className={`relative w-full hidden md:block overflow-hidden bg-[#0A0D14] ${
-            isHero
-              ? "h-[100svh]"
-              : "h-[240px] sm:h-[270px] md:h-[295px] lg:h-[320px]"
-          }`}
-        >
+        <div className="relative w-full hidden md:block overflow-hidden bg-[#0A0D14] h-[290px] md:h-[330px] lg:h-[370px] xl:h-[400px]">
           {slides.map((slide, idx) => {
             const isActive = idx === current;
             const desktopSrc = slide.image_url_desktop || slide.image_url;
+            const hasTarget = Boolean(slide.target_url && slide.target_url !== "#");
 
             return (
               <div
@@ -189,30 +178,33 @@ export default function BannerSlider({
                       decoding="async"
                     />
 
-                    {/* Gradient overlay for contrast and depth */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/15 pointer-events-none" />
+                    {/* Subtle gradient overlay for text contrast & depth */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/30 to-transparent pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none" />
 
-                    {/* Overlay Tag / Sponsor Pill & Title Info */}
-                    <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 lg:p-10 flex flex-col gap-2 pointer-events-none max-w-3xl">
-                      {(slide.sponsor_name || slide.title) && (
-                        <div className="flex items-center gap-2">
-                          {slide.sponsor_name && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase bg-black/75 text-[#BFFF2E] border border-[#BFFF2E]/50 backdrop-blur-md shadow-xl">
-                              <Sparkles className="size-3" />
-                              {slide.sponsor_name}
-                            </span>
-                          )}
-                        </div>
+                    {/* Left-aligned Hero Badge, Headline, Subtitle & CTA Pill */}
+                    <div className="absolute inset-0 p-7 lg:p-10 xl:p-12 flex flex-col justify-end sm:justify-center gap-2.5 pointer-events-none max-w-2xl">
+                      {slide.sponsor_name && (
+                        <span className="w-fit inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10.5px] font-extrabold tracking-wider uppercase bg-[#D9FF00] text-[#091008] shadow-md">
+                          <Sparkles className="size-3" />
+                          {slide.sponsor_name}
+                        </span>
                       )}
                       {slide.title && (
-                        <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white leading-tight drop-shadow-md">
+                        <h2 className="font-display text-2xl lg:text-[2.25rem] xl:text-[2.5rem] font-extrabold text-white leading-[1.1] tracking-tight drop-shadow-md">
                           {slide.title}
                         </h2>
                       )}
                       {slide.description && (
-                        <p className="text-xs sm:text-sm text-zinc-200 line-clamp-2 drop-shadow">
+                        <p className="text-xs sm:text-sm md:text-[15px] text-white/85 line-clamp-2 max-w-lg drop-shadow">
                           {slide.description}
                         </p>
+                      )}
+                      {hasTarget && (
+                        <span className="mt-1.5 w-fit inline-flex items-center gap-2 rounded-full bg-white text-[#0b120e] px-5 py-2.5 text-xs font-bold shadow-lg transition-transform duration-200 group-hover:translate-x-0.5">
+                          Explore Now
+                          <ArrowRight className="size-3.5" aria-hidden />
+                        </span>
                       )}
                     </div>
                   </div>
@@ -223,14 +215,11 @@ export default function BannerSlider({
         </div>
 
         {/* MOBILE VIEW */}
-        <div
-          className={`relative w-full block md:hidden overflow-hidden bg-[#0A0D14] ${
-            isHero ? "h-[100svh]" : "h-[180px] sm:h-[210px]"
-          }`}
-        >
+        <div className="relative w-full block md:hidden overflow-hidden bg-[#0A0D14] aspect-[4/5] max-h-[400px]">
           {slides.map((slide, idx) => {
             const isActive = idx === current;
             const mobileSrc = slide.image_url_mobile || slide.mobile_image_url || slide.image_url_desktop || slide.image_url;
+            const hasTarget = Boolean(slide.target_url && slide.target_url !== "#");
 
             return (
               <div
@@ -249,20 +238,26 @@ export default function BannerSlider({
                       decoding="async"
                     />
 
-                    {/* Subtle mobile gradient */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
+                    {/* Subtle mobile bottom gradient */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent pointer-events-none" />
 
-                    {/* Mobile Title & Tag */}
-                    <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4 flex flex-col gap-1 pointer-events-none">
+                    {/* Mobile Badge, Title & CTA */}
+                    <div className="absolute inset-x-0 bottom-7 p-4 flex flex-col gap-1.5 pointer-events-none">
                       {slide.sponsor_name && (
-                        <span className="w-fit inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase bg-black/75 text-[#BFFF2E] border border-[#BFFF2E]/40 backdrop-blur-md">
+                        <span className="w-fit inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-[#D9FF00] text-[#091008]">
                           {slide.sponsor_name}
                         </span>
                       )}
                       {slide.title && (
-                        <h3 className="font-display text-sm sm:text-base font-bold text-white line-clamp-1">
+                        <h3 className="font-display text-base font-bold text-white line-clamp-1 drop-shadow">
                           {slide.title}
                         </h3>
+                      )}
+                      {hasTarget && (
+                        <span className="mt-0.5 w-fit inline-flex items-center gap-1.5 rounded-full bg-white text-[#0b120e] px-3.5 py-1.5 text-[11px] font-bold shadow">
+                          Explore
+                          <ArrowRight className="size-3" aria-hidden />
+                        </span>
                       )}
                     </div>
                   </div>
