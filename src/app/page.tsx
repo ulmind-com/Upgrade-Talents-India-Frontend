@@ -1,6 +1,7 @@
+import Hero from "@/components/home/Hero";
 import BannerSlider from "@/components/home/BannerSlider";
 import GrandSponsorPopup from "@/components/home/GrandSponsorPopup";
-import { QuadTiles, FeaturedShow, PhotoStrip } from "@/components/home/Theater";
+import { ScrollCue, QuadTiles, FeaturedShow, PhotoStrip } from "@/components/home/Theater";
 import {
   AppPromo, ContestBand, LearnGrid, LiveNow, Marquee,
   Sponsors, Stats, Testimonials, UpcomingCompetitions, UpcomingEvents,
@@ -16,8 +17,8 @@ export const revalidate = 15;
 const DEFAULT_FALLBACK_SECTIONS: HomepageSectionItem[] = [
   { id: "sponsor_popup", name: "Grand Platinum Sponsor Pop-up", section_type: "builtin", is_enabled: true, display_order: 1 },
   { id: "hero_banner", name: "Hero Sponsor Banner Slider", section_type: "builtin", is_enabled: true, display_order: 2 },
-  { id: "hero", name: "Interactive Hero Showcase", section_type: "builtin", is_enabled: false, display_order: 3 },
-  { id: "scroll_cue", name: "Scroll Indicator Cue", section_type: "builtin", is_enabled: false, display_order: 4 },
+  { id: "hero", name: "Interactive Hero Showcase", section_type: "builtin", is_enabled: true, display_order: 3 },
+  { id: "scroll_cue", name: "Scroll Indicator Cue", section_type: "builtin", is_enabled: true, display_order: 4 },
   { id: "quad_tiles", name: "Featured 4 Action Tiles", section_type: "builtin", is_enabled: true, display_order: 5 },
   { id: "featured_show", name: "Featured Show Stage", section_type: "builtin", is_enabled: true, display_order: 6 },
   { id: "marquee", name: "Marquee Running Ticker", section_type: "builtin", is_enabled: true, display_order: 7 },
@@ -93,8 +94,19 @@ export default async function HomePage() {
             return <BannerSlider key={sec.id} banners={data.sponsored_banners} isHero={true} />;
 
           case "hero":
+            return (
+              <Hero
+                key={sec.id}
+                events={data.upcoming_events}
+                competitions={data.upcoming_competitions}
+                brandTitle={data.brand?.title}
+                brandTagline={data.brand?.tagline}
+                brandBody={data.brand?.description}
+              />
+            );
+
           case "scroll_cue":
-            return null;
+            return <ScrollCue key={sec.id} />;
 
           case "quad_tiles":
             return <QuadTiles key={sec.id} events={data.upcoming_events} tiles={data.featured_tiles} />;
