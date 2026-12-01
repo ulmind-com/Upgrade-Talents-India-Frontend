@@ -160,24 +160,30 @@ export default function Hero({
   };
 
   /* Headline is brand-level — the gallery drives the imagery, not the words. */
-  const rawTitle = (brandTitle || "let`s start Dance").trim();
+  const rawTitle = (brandTitle || "Your Events, Our Platform").trim();
   const parts = rawTitle.split(/\s+/);
-  const lead = parts.length > 1 ? parts.slice(0, -1).join(" ") : "let`s start";
-  const punch = parts.length > 1 ? parts[parts.length - 1] : rawTitle;
+  const splitAt = parts.length >= 4 ? Math.ceil(parts.length / 2) : Math.max(1, parts.length - 1);
+  const lead = parts.length > 1 ? parts.slice(0, splitAt).join(" ") : "Your Events,";
+  const punch = parts.length > 1 ? parts.slice(splitAt).join(" ") : rawTitle;
 
   const leadSize =
-    lead.length <= 12 ? "clamp(2.1rem,5.4vw,4.4rem)"
-    : lead.length <= 20 ? "clamp(1.8rem,4.2vw,3.4rem)"
-    : "clamp(1.5rem,3.2vw,2.6rem)";
+    lead.length <= 14 ? "clamp(2.25rem,5.2vw,4.35rem)"
+    : lead.length <= 22 ? "clamp(1.85rem,4vw,3.3rem)"
+    : "clamp(1.55rem,3.2vw,2.6rem)";
   const punchSize =
-    punch.length <= 7 ? "clamp(2.9rem,8.2vw,6.6rem)"
-    : punch.length <= 11 ? "clamp(2.5rem,6.2vw,5rem)"
-    : "clamp(2rem,4.8vw,3.6rem)";
+    punch.length <= 8 ? "clamp(3rem,8vw,6.4rem)"
+    : punch.length <= 14 ? "clamp(2.7rem,6.6vw,5.25rem)"
+    : "clamp(2.15rem,4.9vw,3.8rem)";
+
+  const norm = (s: string) =>
+    s.toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\bevents\b/g, "event").trim();
+  const safeTagline =
+    brandTagline && norm(brandTagline) !== norm(rawTitle) ? brandTagline : undefined;
 
   const body =
     brandBody ||
-    brandTagline ||
-    "Dance classes are privately scheduled dance sessions offered In-Studio or Online to a small group of friends or family members.";
+    safeTagline ||
+    "Discover live competitions, stage shows, masterclasses & official passes — all in one place.";
 
   const ease = [0.16, 1, 0.3, 1] as const;
 
