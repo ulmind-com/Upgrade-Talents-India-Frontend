@@ -10,7 +10,7 @@ import {
   ShieldCheck, LogIn, Loader2, Heart, Crown, FileUp, Link2, Film, Music, X,
   Radio, ArrowRight, Award, ExternalLink, Sparkles, MessageSquare, Play, Pause,
   CreditCard, Banknote, Zap, Clock, Users, Mic, Youtube, HardDrive, Lock, Layers,
-  Share2, MapPin, Search, Ticket
+  Share2, MapPin, Search, Ticket, Copy, Check
 } from "lucide-react";
 import { Reveal, StaggerGroup, StaggerItem } from "@/components/motion/Reveal";
 import { SectionLabel, Badge } from "@/components/ui/Primitives";
@@ -254,6 +254,80 @@ function checkEligibility(cat: any, dobStr: string): {
     label,
     reason: `Age ${age} yrs is verified & eligible for ${catName} (${label}).`,
   };
+}
+
+/**
+ * High-contrast registration pass card highlighting the contestant's confirmation code
+ * so mobile screenshots and venue reception verification are effortless.
+ */
+function RegistrationPassHighlight({
+  reference,
+  compact = false,
+}: {
+  reference: string;
+  compact?: boolean;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(reference);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard fallback ignored cleanly on restricted webviews
+    }
+  };
+
+  return (
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-2xl border border-emerald-400/40 bg-gradient-to-br from-emerald-950/90 via-slate-950/95 to-indigo-950/90 shadow-lg shadow-emerald-950/30",
+        compact ? "px-3.5 py-2.5" : "px-4 py-3.5 sm:px-5 sm:py-4"
+      )}
+    >
+      <div className="pointer-events-none absolute -right-6 -top-6 size-24 rounded-full bg-emerald-400/15 blur-2xl" />
+      <div className="relative flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+            <span
+              className={cn(
+                "font-bold uppercase tracking-[0.16em] text-emerald-300/95",
+                compact ? "text-[9.5px]" : "text-[10px] sm:text-[11px]"
+              )}
+            >
+              Your Confirmation Number
+            </span>
+          </div>
+          <p
+            className={cn(
+              "mt-1 font-mono font-black text-white whitespace-nowrap select-all tracking-[0.12em]",
+              compact ? "text-base sm:text-lg" : "text-xl sm:text-2xl md:text-[26px]"
+            )}
+          >
+            {reference}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleCopy}
+          aria-label="Copy confirmation number"
+          className={cn(
+            "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border font-bold transition-all active:scale-95",
+            compact ? "px-2.5 py-1.5 text-[10.5px]" : "px-3 py-2 text-xs",
+            copied
+              ? "border-emerald-400/60 bg-emerald-500/25 text-emerald-200"
+              : "border-white/15 bg-white/10 text-white/90 hover:border-emerald-400/50 hover:bg-emerald-500/20"
+          )}
+        >
+          {copied ? <Check className="size-3.5 text-emerald-300" /> : <Copy className="size-3.5 text-emerald-300" />}
+          <span>{copied ? "Copied!" : "Copy ID"}</span>
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export default function CompetitionDetail({
@@ -1776,41 +1850,70 @@ export default function CompetitionDetail({
           </motion.div>
         )}
 
-        {/* ── Venue Check-In Pending Alert for Registered User ── */}
+        {/* ── Confirmed Registration Pass & Venue Check-In Card ── */}
         {enrollmentInfo && !userQueueInfo && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mb-8 rounded-2xl border-2 border-indigo-500/40 bg-gradient-to-r from-indigo-500/15 via-[var(--surface)] to-violet-500/10 p-5 shadow-lg"
+            className="mb-8 relative overflow-hidden rounded-3xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/15 via-[var(--surface)] to-indigo-500/15 p-5 sm:p-6 shadow-xl shadow-black/25"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-indigo-500/40 bg-indigo-500/20 text-indigo-300">
-                  <MapPin className="size-6" />
+            <div className="pointer-events-none absolute -left-10 -top-10 size-36 rounded-full bg-emerald-500/15 blur-3xl" />
+            <div className="relative flex flex-col gap-4">
+              {/* Top status pill row */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-300 shadow-sm">
+                    <CheckCircle2 className="size-3.5 text-emerald-400" />
+                    You Are Registered
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/40 bg-indigo-500/20 px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-indigo-200">
+                    <MapPin className="size-3 text-indigo-300" />
+                    Venue Check-In Pending
+                  </span>
+                  {(enrollmentInfo?.category || selectedCategory) && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-[10.5px] font-bold text-amber-300">
+                      <Trophy className="size-3 text-amber-400" />
+                      {enrollmentInfo?.category || selectedCategory}
+                    </span>
+                  )}
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-indigo-500/20 border border-indigo-500/40 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-indigo-300">
-                      📍 Venue Check-In Pending
-                    </span>
-                    <span className="font-mono text-xs font-bold text-indigo-200">
-                      Ref: {enrollmentInfo.reference}
-                    </span>
-                  </div>
-                  <h4 className="mt-1 font-bold text-sm text-white">
-                    You are registered! Check in at the venue entrance to enter the live performance lineup.
+
+                <button
+                  type="button"
+                  onClick={() => setShowLineupModal(true)}
+                  className="hidden sm:inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/15 bg-[var(--surface-2)] px-4 py-2 text-xs font-semibold text-[var(--fg)] hover:border-indigo-400/50 hover:text-white transition-all shrink-0"
+                >
+                  <Users className="size-3.5 text-indigo-300" />
+                  <span>View Present Lineup ({stageData?.lineup?.length || 0})</span>
+                </button>
+              </div>
+
+              {/* Hero Confirmation Number Ticket Box */}
+              {enrollmentInfo.reference && (
+                <RegistrationPassHighlight reference={enrollmentInfo.reference} />
+              )}
+
+              {/* Clear Registration Confirmation Copy */}
+              <div className="flex items-start gap-3">
+                <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-indigo-400/35 bg-indigo-500/20 text-indigo-300 mt-0.5">
+                  <Ticket className="size-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-display font-bold text-sm sm:text-base text-white">
+                    You are registered! Show this confirmation number at the venue entrance.
                   </h4>
-                  <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
-                    Only checked-in participants are queued on stage. Visit the reception desk so admin can mark your attendance. You will instantly enter the live lineup map with your exact performance number!
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--fg-muted)]">
+                    Visit the reception desk so admin can mark your attendance and confirm your entry into the live stage performance lineup.
                   </p>
                 </div>
               </div>
+
               <button
                 type="button"
                 onClick={() => setShowLineupModal(true)}
-                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2 text-xs font-semibold text-[var(--fg)] hover:text-white transition-all shrink-0"
+                className="sm:hidden inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/15 bg-[var(--surface-2)] px-4 py-2.5 text-xs font-semibold text-[var(--fg)] hover:text-white transition-all"
               >
-                <Users className="size-3.5" />
+                <Users className="size-3.5 text-indigo-300" />
                 <span>View Present Lineup ({stageData?.lineup?.length || 0})</span>
               </button>
             </div>
@@ -1895,26 +1998,26 @@ export default function CompetitionDetail({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-display font-bold text-sm sm:text-base text-emerald-900 dark:text-emerald-200">
-                      Enrolled &amp; Audition Entry Submitted
+                      You Are Registered &amp; Entry Submitted
                     </span>
                     <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
-                      {isResultsPublished ? "Completed & Judged" : "Under Review"}
+                      {isResultsPublished ? "Completed & Judged" : "Confirmed"}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-[var(--fg-muted)]">
-                    Your audition entry is securely recorded and queued for the judging panel.
+                    Your registration and audition entry are securely recorded.
                   </p>
                 </div>
               </div>
 
+              {enrollmentInfo?.reference && (
+                <div className="mt-3 md:mt-0">
+                  <RegistrationPassHighlight reference={enrollmentInfo.reference} compact />
+                </div>
+              )}
+
               {/* Status Badges & Quick Action Pills */}
               <div className="flex flex-wrap items-center gap-2.5 pt-2 md:pt-0">
-                {enrollmentInfo?.reference && (
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs">
-                    <span className="text-[var(--fg-subtle)] mr-1.5">Ref:</span>
-                    <span className="font-mono font-bold text-[var(--fg)]">{enrollmentInfo.reference}</span>
-                  </div>
-                )}
 
                 {(enrollmentInfo?.category || selectedCategory) && (
                   <div className="rounded-xl border border-amber-600/35 bg-amber-500/15 px-3 py-1.5 text-xs text-amber-900 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-300">
@@ -3083,15 +3186,15 @@ export default function CompetitionDetail({
               )
             ) : step === "submit" ? (
               <>
-                <div className="mb-4 flex flex-col gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300">
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 font-bold">
-                      <CheckCircle2 className="size-4 text-emerald-400" /> Enrolled &amp; Confirmed
+                <div className="mb-4 flex flex-col gap-2.5 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-xs text-emerald-300">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 font-bold text-emerald-200">
+                      <CheckCircle2 className="size-4 text-emerald-400" /> You Are Registered &amp; Confirmed
                     </span>
-                    {enrollmentInfo?.reference && (
-                      <span className="font-mono text-[11px] text-emerald-400/80">{enrollmentInfo.reference}</span>
-                    )}
                   </div>
+                  {enrollmentInfo?.reference && (
+                    <RegistrationPassHighlight reference={enrollmentInfo.reference} compact />
+                  )}
                   {enrollmentInfo?.cash_payment && (
                     <div className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 text-[11px] text-amber-300">
                       <span className="flex items-center gap-1 font-medium">
@@ -3337,23 +3440,21 @@ export default function CompetitionDetail({
             ) : (
               /* Step === "done": Enrolled & Entry Submitted Overview */
               <div className="flex flex-col gap-4 text-xs">
-                <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-300">
+                <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4 text-emerald-300">
                   <CheckCircle2 className="size-8 shrink-0 text-emerald-400" />
                   <div>
-                    <p className="font-display text-sm font-bold text-emerald-200">Enrolled &amp; Entry Submitted</p>
-                    <p className="text-[11px] text-emerald-300/80">
-                      Your audition entry has been securely stored and queued for the judging panel.
+                    <p className="font-display text-sm font-bold text-emerald-200">You Are Registered &amp; Confirmed</p>
+                    <p className="text-[11px] text-emerald-300/85">
+                      Your registration and audition entry are securely stored. Keep your confirmation number handy for venue check-in.
                     </p>
                   </div>
                 </div>
 
+                {enrollmentInfo?.reference && (
+                  <RegistrationPassHighlight reference={enrollmentInfo.reference} compact />
+                )}
+
                 <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 p-3.5 text-[11.5px]">
-                  {enrollmentInfo?.reference && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-[var(--fg-subtle)]">Registration Ref</span>
-                      <span className="font-mono font-bold text-[var(--fg)]">{enrollmentInfo.reference}</span>
-                    </div>
-                  )}
                   {enrollmentInfo?.cash_payment && (
                     <div className="flex items-center justify-between">
                       <span className="text-[var(--fg-subtle)]">Payment Mode</span>
