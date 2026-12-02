@@ -7,8 +7,7 @@ export const metadata: Metadata = {
   title: "VIP Passes",
   description: "VIP and backstage passes for Upgrade Talents events — lounge access, meet & greet and more.",
 };
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 30;
 
 export default async function VipPage() {
   const events = await safe(publicApi.upcomingEvents({ limit: 15 }), []);

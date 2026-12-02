@@ -4,8 +4,7 @@ import LearnListing from "@/components/events/LearnListing";
 import { publicApi, safe } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Workshops", description: "Intensive dance workshops, bootcamps and technique labs." };
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 60;
 
 export default async function WorkshopsPage() {
   const items = await safe(publicApi.workshops({ limit: 50 }), []);

@@ -31,7 +31,7 @@ export const viewport: Viewport = {
   ],
 };
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 const THEME_BOOT = `(function(){try{var t=localStorage.getItem('uti_theme');document.documentElement.setAttribute('data-theme',t==='blue'?'blue':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`;
 

@@ -8,11 +8,22 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Missing image url" }, { status: 400 });
   }
 
+  let parsed: URL;
   try {
-    const res = await fetch(imageUrl, {
+    parsed = new URL(imageUrl);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return NextResponse.json({ error: "Unsupported image URL protocol" }, { status: 400 });
+    }
+  } catch {
+    return NextResponse.json({ error: "Invalid image url" }, { status: 400 });
+  }
+
+  try {
+    const res = await fetch(parsed.toString(), {
       headers: {
         "User-Agent": "Mozilla/5.0 (UpgradeTalents-Ticket-Proxy)",
       },
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!res.ok) {
@@ -20,9 +31,9 @@ export async function GET(req: NextRequest) {
     }
 
     const contentType = res.headers.get("content-type") || "image/jpeg";
-    const arrayBuffer = await res.arrayBuffer();
 
-    return new NextResponse(arrayBuffer, {
+    // Stream directly instead of buffering in Worker RAM to stay safely below 128 MB limits.
+    return new NextResponse(res.body, {
       status: 200,
       headers: {
         "Content-Type": contentType,
@@ -31,7 +42,7 @@ export async function GET(req: NextRequest) {
         "Access-Control-Allow-Methods": "GET",
       },
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Internal proxy error" }, { status: 500 });
   }
 }

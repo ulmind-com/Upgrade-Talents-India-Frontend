@@ -11,6 +11,8 @@ export const getCompetition = cache(async (id: string) => {
   const direct = await safe(publicApi.competition(id), null);
   if (direct) return direct;
 
-  const all = await safe(publicApi.competitions({ limit: 200 }), []);
+  // Only scan list if `id` is not already a standard 24-hex ObjectId
+  if (/^[a-f\d]{24}$/i.test(id)) return null;
+  const all = await safe(publicApi.competitions({ limit: 25 }), []);
   return all.find((c: any) => (c._id || c.id) === id) || null;
 });

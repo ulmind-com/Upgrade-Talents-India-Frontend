@@ -2,17 +2,13 @@ import type { Metadata } from "next";
 import PageHero from "@/components/events/PageHero";
 import CompetitionResults from "@/components/events/CompetitionResults";
 import { publicApi, safe } from "@/lib/api";
+import { getCompetition } from "@/lib/server-competition";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 30;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  let comp = await safe(publicApi.competition(id), null);
-  if (!comp) {
-    const all = await safe(publicApi.competitions({ limit: 200 }), []);
-    comp = all.find((c: any) => (c._id || c.id) === id);
-  }
+  const comp = await getCompetition(id);
   return {
     title: `${comp?.title || comp?.name || "Competition"} — Official Results`,
     description: `Official leaderboard and final rankings for ${comp?.title || "Competition"}.`,
@@ -21,13 +17,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function CompetitionResultsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  let comp = await safe(publicApi.competition(id), null);
-  if (!comp) {
-    const all = await safe(publicApi.competitions({ limit: 200 }), []);
-    comp = all.find((c: any) => (c._id || c.id) === id) || { _id: id, title: "Competition" };
-  }
-
-  const snapshot = await safe(publicApi.results(id), null);
+  const [compRaw, snapshot] = await Promise.all([
+    getCompetition(id),
+    safe(publicApi.results(id), null),
+  ]);
+  const comp = compRaw || { _id: id, title: "Competition" };
 
   return (
     <>

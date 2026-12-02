@@ -112,8 +112,10 @@ type Opts = {
   idempotencyKey?: string;
 };
 
-/* Long enough for cloud cold starts, short enough to avoid indefinite hanging. */
-const READ_TIMEOUT_MS = 35_000;
+/* Long enough for browser cold starts, tight on SSR so Worker isolates never pile up. */
+const CLIENT_READ_TIMEOUT_MS = 35_000;
+const SERVER_READ_TIMEOUT_MS = 8_000;
+const MAX_CLIENT_CACHE_ENTRIES = 200;
 
 /* High-speed client-side memory cache: makes button clicks and tab switching instant (< 1ms) */
 type CacheEntry = { data: any; expiry: number };
@@ -177,7 +179,8 @@ export async function apiFetch<T = any>(path: string, opts: Opts = {}): Promise<
      up so the caller can fall back to its empty state. Writes are untouched:
      an order must never be abandoned mid-flight. */
   if (method === "GET" && typeof AbortSignal !== "undefined" && "timeout" in AbortSignal) {
-    init.signal = AbortSignal.timeout(READ_TIMEOUT_MS);
+    const timeoutMs = typeof window === "undefined" ? SERVER_READ_TIMEOUT_MS : CLIENT_READ_TIMEOUT_MS;
+    init.signal = AbortSignal.timeout(timeoutMs);
   }
 
   let res: Response | null = null;
@@ -217,6 +220,10 @@ export async function apiFetch<T = any>(path: string, opts: Opts = {}): Promise<
 
   // Store in client-side memory cache for repeat fast retrieval
   if (typeof window !== "undefined" && isPublicGet && data) {
+    if (clientMemoryCache.size >= MAX_CLIENT_CACHE_ENTRIES) {
+      const oldestKey = clientMemoryCache.keys().next().value;
+      if (oldestKey) clientMemoryCache.delete(oldestKey);
+    }
     clientMemoryCache.set(url, { data, expiry: Date.now() + ttlMs });
   }
 

@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import LearnDetail from "@/components/events/LearnDetail";
 import { publicApi, safe } from "@/lib/api";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 60;
 
-async function findWorkshop(id: string) {
-  const items = await safe(publicApi.workshops({ limit: 200 }), []);
+const findWorkshop = cache(async (id: string) => {
+  const items = await safe(publicApi.workshops({ limit: 50 }), []);
   return items.find((w) => w._id === id) || null;
-}
+});
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;

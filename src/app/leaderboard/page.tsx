@@ -8,8 +8,7 @@ export const metadata: Metadata = {
   title: "Leaderboard",
   description: "Live contestant rankings, scores and results across Upgrade Talents competitions.",
 };
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 15;
 
 type Props = {
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;

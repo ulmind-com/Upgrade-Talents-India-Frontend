@@ -4,8 +4,7 @@ import CompetitionDetail from "@/components/events/CompetitionDetail";
 import { publicApi, safe } from "@/lib/api";
 import { getCompetition } from "@/lib/server-competition";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 30;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { publicApi, safe } from "@/lib/api";
+import { getCompetition } from "@/lib/server-competition";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -13,11 +12,7 @@ export async function generateMetadata({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  let comp = await safe(publicApi.competition(id), null);
-  if (!comp) {
-    const all = await safe(publicApi.competitions({ limit: 200 }), []);
-    comp = all.find((c: any) => (c._id || c.id) === id);
-  }
+  const comp = await getCompetition(id);
 
   const title = comp?.title || comp?.name || "Official Talent Competition";
   const descRaw =
