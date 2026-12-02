@@ -694,6 +694,9 @@ export default function LeaderboardView({
   const top1 = data[0] || null;
   const top2 = data[1] || null;
   const top3 = data[2] || null;
+  const hasAnyPublicPoints = data.some(
+    (r) => Number(r.final_score ?? r.points ?? r.judge_score ?? r.audience_votes ?? 0) > 0
+  );
 
   const userContestantRow = useMemo(() => {
     if (!user?.email) return null;
@@ -1052,10 +1055,12 @@ export default function LeaderboardView({
             />
           ) : (
             <>
-              {/* podium */}
-              <div className="mt-3.5" style={{ opacity: loading ? 0.45 : 1, transition: "opacity .2s" }}>
-                <Podium3D first={top1} second={top2} third={top3} replayKey={`${compId}|${currentRoundNum}|${activeCategory}`} maxWidth={560} />
-              </div>
+              {/* podium — only render winners pedestal once scores or votes > 0 */}
+              {hasAnyPublicPoints && (
+                <div className="mt-3.5" style={{ opacity: loading ? 0.45 : 1, transition: "opacity .2s" }}>
+                  <Podium3D first={top1} second={top2} third={top3} replayKey={`${compId}|${currentRoundNum}|${activeCategory}`} maxWidth={560} />
+                </div>
+              )}
 
               {/* spotlight — cleanly below pedestal in Day mode, tucked on Dark mode */}
               <div
