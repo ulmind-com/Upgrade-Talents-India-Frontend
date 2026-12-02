@@ -524,6 +524,11 @@ export type MyTicket = {
 
 /* ─────────────── PUBLIC (/api/v1) ─────────────── */
 
+/* Next.js App Router marks the whole route `no-store` if any SSR fetch passes `cache: "no-store"`.
+   Use short ISR revalidation during SSR while keeping client browser calls uncached (`no-store`). */
+const ssrRevalidateOpts = (revalidate = 20): Pick<Opts, "cache" | "revalidate"> =>
+  typeof window === "undefined" ? { revalidate } : { cache: "no-store" };
+
 export const publicApi = {
   homepage: () => apiFetch<HomepagePayload>("/api/v1/homepage", { revalidate: 15 }),
   settings: () => apiFetch<Record<string, any>>("/api/v1/website-settings", { revalidate: 30 }),
@@ -557,19 +562,19 @@ export const publicApi = {
           : []
     ),
   competition: (id: string) =>
-    apiFetch<any>(`/api/activities/competitions/${id}`, { cache: "no-store" }).catch(() =>
-      apiFetch<any>(`/api/v1/competitions/${id}`, { cache: "no-store" })
+    apiFetch<any>(`/api/activities/competitions/${id}`, ssrRevalidateOpts(20)).catch(() =>
+      apiFetch<any>(`/api/v1/competitions/${id}`, ssrRevalidateOpts(20))
     ),
   results: (id: string, category?: string) =>
     apiFetch<any>(`/api/v1/competitions/${id}/results`, {
       query: category ? { category } : undefined,
-      cache: "no-store",
+      ...ssrRevalidateOpts(20),
     }),
   contestantFeedbacks: (compId: string, submissionId: string) =>
     apiFetch<any[]>(`/api/v1/competitions/${compId}/contestants/${submissionId}/feedbacks`, { revalidate: 10 }),
   liveVoting: () =>
     apiFetch<any[]>("/api/v1/users/me/home/live-voting", { auth: true, cache: "no-store" }).catch(() =>
-      apiFetch<any[]>("/api/public/users/me/home/live-voting", { cache: "no-store" }).catch(() => [])
+      apiFetch<any[]>("/api/public/users/me/home/live-voting", ssrRevalidateOpts(15)).catch(() => [])
     ),
   leaderboard: (id: string, category?: string) =>
     apiFetch<{
@@ -582,7 +587,7 @@ export const publicApi = {
       score_visible_for_public?: boolean;
     }>(`/api/v1/competitions/${id}/leaderboard`, {
       query: category ? { category } : undefined,
-      cache: "no-store",
+      ...ssrRevalidateOpts(15),
     }).catch(() =>
       apiFetch<{
         ranking_mode?: string;
@@ -594,7 +599,7 @@ export const publicApi = {
         score_visible_for_public?: boolean;
       }>(`/api/public/competitions/${id}/leaderboard`, {
         query: category ? { category } : undefined,
-        cache: "no-store",
+        ...ssrRevalidateOpts(15),
       })
     ),
   finalParticipants: (compId: string, category?: string) =>
@@ -608,11 +613,11 @@ export const publicApi = {
       final_present_list?: any[];
     }>(`/api/public/competitions/${compId}/final-participants`, {
       query: category ? { category } : undefined,
-      cache: "no-store",
+      ...ssrRevalidateOpts(15),
     }),
   liveStage: (compId: string) =>
-    apiFetch<any>(`/api/v1/competitions/${compId}/live-stage`, { cache: "no-store" }).catch(() =>
-      apiFetch<any>(`/api/public/competitions/${compId}/live-stage`, { cache: "no-store" })
+    apiFetch<any>(`/api/v1/competitions/${compId}/live-stage`, ssrRevalidateOpts(10)).catch(() =>
+      apiFetch<any>(`/api/public/competitions/${compId}/live-stage`, ssrRevalidateOpts(10))
     ),
   rounds: (id: string) =>
     apiFetch<{
@@ -628,8 +633,8 @@ export const publicApi = {
         is_final_round?: boolean;
         qualified_contestants_count?: number;
       }>;
-    }>(`/api/v1/competitions/${id}/rounds`, { cache: "no-store" }).catch(() =>
-      apiFetch<any>(`/api/public/competitions/${id}/rounds`, { cache: "no-store" })
+    }>(`/api/v1/competitions/${id}/rounds`, ssrRevalidateOpts(15)).catch(() =>
+      apiFetch<any>(`/api/public/competitions/${id}/rounds`, ssrRevalidateOpts(15))
     ),
   roundLeaderboard: (id: string, roundNumber: number, category?: string) =>
     apiFetch<{
@@ -648,11 +653,11 @@ export const publicApi = {
       category_leaderboards?: Record<string, any[]>;
     }>(`/api/v1/competitions/${id}/rounds/${roundNumber}/leaderboard`, {
       query: category ? { category } : undefined,
-      cache: "no-store",
+      ...ssrRevalidateOpts(15),
     }).catch(() =>
       apiFetch<any>(`/api/public/competitions/${id}/rounds/${roundNumber}/leaderboard`, {
         query: category ? { category } : undefined,
-        cache: "no-store",
+        ...ssrRevalidateOpts(15),
       })
     ),
   roundContestants: (id: string, roundNumber: number, category?: string) =>
@@ -664,11 +669,11 @@ export const publicApi = {
       contestants?: any[];
     }>(`/api/v1/competitions/${id}/rounds/${roundNumber}/contestants`, {
       query: category ? { category } : undefined,
-      cache: "no-store",
+      ...ssrRevalidateOpts(15),
     }).catch(() =>
       apiFetch<any>(`/api/public/competitions/${id}/rounds/${roundNumber}/contestants`, {
         query: category ? { category } : undefined,
-        cache: "no-store",
+        ...ssrRevalidateOpts(15),
       })
     ),
   verifyCertificate: (token: string) =>
@@ -812,13 +817,13 @@ export const vipApi = {
 
 export const activitiesApi = {
   events: (p: { skip?: number; limit?: number; search?: string } = {}) =>
-    apiFetch<EventItem[]>("/api/activities/events", { query: p, cache: "no-store" }),
+    apiFetch<EventItem[]>("/api/activities/events", { query: p, ...ssrRevalidateOpts(20) }),
   eventById: (id: string) =>
-    apiFetch<EventItem>(`/api/activities/events/${id}`, { cache: "no-store" }),
+    apiFetch<EventItem>(`/api/activities/events/${id}`, ssrRevalidateOpts(20)),
   tickets: (event_id: string, p: { skip?: number; limit?: number } = {}) =>
     apiFetch<TicketTier[]>("/api/activities/tickets", {
       query: { event_id, limit: p.limit ?? 20, skip: p.skip ?? 0 },
-      cache: "no-store",
+      ...ssrRevalidateOpts(15),
     }),
   eventBookedSeats: (eventId: string, holdToken?: string) =>
     apiFetch<{ event_id: string; booked_seats: string[]; count: number }>(
@@ -836,9 +841,9 @@ export const activitiesApi = {
       { method: "POST", body: JSON.stringify(data) }
     ),
   competitions: (p: { skip?: number; limit?: number; search?: string } = {}) =>
-    apiFetch<any[]>("/api/activities/competitions", { query: p, cache: "no-store" }),
+    apiFetch<any[]>("/api/activities/competitions", { query: p, ...ssrRevalidateOpts(20) }),
   merchandise: (p: { skip?: number; limit?: number; search?: string } = {}) =>
-    apiFetch<any[]>("/api/activities/merchandise", { query: p, cache: "no-store" }),
+    apiFetch<any[]>("/api/activities/merchandise", { query: p, ...ssrRevalidateOpts(30) }),
 };
 
 /* ─────────────── PASSKEY (fingerprint / Face ID sign-in) ─────────────── */

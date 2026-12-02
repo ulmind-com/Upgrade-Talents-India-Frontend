@@ -64,8 +64,28 @@ function isPublicCacheableGet(request: Request, url: URL): boolean {
   );
 }
 
+const TRACKING_QUERY_PARAMS = [
+  "fbclid",
+  "gclid",
+  "dclid",
+  "msclkid",
+  "igshid",
+  "si",
+  "mc_cid",
+  "mc_eid",
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_term",
+  "utm_content",
+];
+
 function buildEdgeCacheRequest(request: Request, url: URL): Request {
   const cacheUrl = new URL(url.toString());
+  for (const param of TRACKING_QUERY_PARAMS) {
+    cacheUrl.searchParams.delete(param);
+  }
+  cacheUrl.searchParams.sort();
   if (request.headers.get("rsc") === "1") {
     cacheUrl.searchParams.set("__cf_rsc", "1");
   }
@@ -114,14 +134,17 @@ const worker = {
         }
 
         const originResp = await openNextWorker.fetch(request, env, ctx);
-        const existingCC = (originResp.headers.get("Cache-Control") || "").toLowerCase();
         const hasSetCookie = originResp.headers.has("Set-Cookie");
 
-        if (originResp.status === 200 && !hasSetCookie && !existingCC.includes("no-store")) {
+        /* Every route reaching here passed `isPublicCacheableGet` (unpersonalized public shell;
+           auth/personalized state hydrates client-side from localStorage). Cache 200 responses
+           even if Next.js emitted `private, no-store` from `searchParams` or dynamic `[id]`. */
+        if (originResp.status === 200 && !hasSetCookie) {
           const [clientBody, cacheBody] = originResp.body ? originResp.body.tee() : [null, null];
           const headers = new Headers(originResp.headers);
-          headers.set("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=120");
+          headers.set("Cache-Control", "public, max-age=10, s-maxage=30, stale-while-revalidate=120");
           headers.set("CDN-Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
+          headers.set("Vary", "Accept-Encoding");
           headers.set("X-UTI-Edge-Cache", "MISS");
 
           if (cacheBody) {
