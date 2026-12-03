@@ -5,8 +5,10 @@ import LeaderboardView from "@/components/events/LeaderboardView";
 import { publicApi, safe } from "@/lib/api";
 
 export const metadata: Metadata = {
-  title: "Leaderboard",
-  description: "Live contestant rankings, scores and results across Upgrade Talents competitions.",
+  title: "Live Leaderboard & Certified Results",
+  description:
+    "Track live dance competition rankings, official judge scores, and audience votes for Nrityashastra and Upgrade Talents India events.",
+  alternates: { canonical: "/leaderboard" },
 };
 export const revalidate = 15;
 

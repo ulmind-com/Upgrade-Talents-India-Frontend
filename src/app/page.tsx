@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import Link from "next/link";
 import Hero from "@/components/home/Hero";
 import BannerSlider from "@/components/home/BannerSlider";
 import GrandSponsorPopup from "@/components/home/GrandSponsorPopup";
@@ -11,6 +13,20 @@ import ScrollMorphShowcase from "@/components/home/ScrollMorphShowcase";
 import StudioShowcase from "@/components/home/StudioShowcase";
 import CustomSectionRenderer from "@/components/home/CustomSectionRenderer";
 import { publicApi, safe, type HomepagePayload, type HomepageSectionItem } from "@/lib/api";
+import { buildHomepageSeoGraph, HOMEPAGE_FAQS, SITE_URL } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  title: "Upgrade Talents India (UTI) — Best Dance Competition & Talent Stage in India",
+  description:
+    "Official dance competition platform by Upgrade Talents India (UTI). Register for Nrityashastra 2026 & dance competitions in Guwahati, Bokajan, Assam, Kolkata, West Bengal & across India — verified judges, real cash prizes & live leaderboard.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "Upgrade Talents India (UTI) — Best Dance Competition & Talent Stage in India",
+    description:
+      "Register for Nrityashastra & live dance competitions across Guwahati, Bokajan, Assam, Kolkata, West Bengal & all India.",
+    url: SITE_URL,
+  },
+};
 
 export const revalidate = 15;
 
@@ -82,8 +98,14 @@ export default async function HomePage() {
     .filter((sec) => sec.is_enabled !== false)
     .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
 
+  const homeSchema = buildHomepageSeoGraph(data.upcoming_competitions, data.upcoming_events);
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeSchema) }}
+      />
       {activeSections.map((sec) => {
         // Built-in Core Sections
         switch (sec.id) {
@@ -251,6 +273,63 @@ export default async function HomePage() {
             return null;
         }
       })}
+
+      {/* ── Pan-India Dance Circuits & Helpful Quick FAQs (Clean Editorial SEO Section) ── */}
+      <section aria-label="Dance competitions across India and FAQs" className="border-t border-[var(--border)] bg-[var(--surface)]/45 py-14 md:py-18">
+        <div className="container-x grid gap-10 lg:grid-cols-[1.1fr_1fr]">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--accent)]">
+              Pan-India &amp; Regional Stages
+            </p>
+            <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight">
+              Dance Competitions Across Guwahati, Bokajan, Assam, Kolkata &amp; All India
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--fg-muted)]">
+              <strong className="text-[var(--fg)]">Upgrade Talents India (UTI)</strong> brings verified national &amp; regional dance stages — including flagship events like <strong className="text-[var(--fg)]">Nrityashastra</strong> — to dancers in <strong className="text-[var(--fg)]">Guwahati</strong>, <strong className="text-[var(--fg)]">Bokajan</strong> (Karbi Anglong), across <strong className="text-[var(--fg)]">Assam</strong>, <strong className="text-[var(--fg)]">Kolkata</strong>, <strong className="text-[var(--fg)]">West Bengal</strong>, Northeast India, and pan-India. Register online in Sub-Junior, Junior, Senior, and Group divisions with transparent judge scoring, digital passes, and live scoreboards.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {[
+                { label: "Dance Competitions", href: "/competitions" },
+                { label: "Live Leaderboard", href: "/leaderboard" },
+                { label: "Events & Tickets", href: "/events" },
+                { label: "Workshops & Masterclasses", href: "/workshops" },
+                { label: "About Upgrade Talents India", href: "/about" },
+                { label: "Contact Support", href: "/contact" },
+              ].map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-1.5 text-xs font-semibold text-[var(--fg-muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--fg)]"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--fg-subtle)]">
+              Frequently Asked Questions
+            </h3>
+            <div className="space-y-2.5">
+              {HOMEPAGE_FAQS.map((faq) => (
+                <details
+                  key={faq.q}
+                  className="group rounded-2xl border border-[var(--border)] bg-[var(--surface-2)]/70 px-4 py-3 text-sm"
+                >
+                  <summary className="cursor-pointer list-none font-semibold text-[var(--fg)] flex items-center justify-between gap-2">
+                    <span>{faq.q}</span>
+                    <span className="text-xs text-[var(--fg-subtle)] group-open:rotate-45 transition-transform">+</span>
+                  </summary>
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--fg-muted)]">
+                    {faq.a}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
     </>
   );
 }

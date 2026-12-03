@@ -18,7 +18,12 @@ import { Reveal, SplitHeading, StaggerGroup, StaggerItem } from "@/components/mo
 import { SectionLabel, Spotlights } from "@/components/ui/Primitives";
 import { publicApi, safe } from "@/lib/api";
 
-export const metadata: Metadata = { title: "Contact", description: "Reach the Upgrade Talents India team — support, partnerships and bookings." };
+export const metadata: Metadata = {
+  title: "Contact Us — Support & Event Partnerships",
+  description:
+    "Contact Upgrade Talents India (UTI) for competition registration help, Guwahati, Bokajan, Assam, Kolkata & pan-India stage partnerships and bookings.",
+  alternates: { canonical: "/contact" },
+};
 export const revalidate = 15;
 
 const SOCIAL_ICONS: Record<string, React.ComponentType<any>> = {

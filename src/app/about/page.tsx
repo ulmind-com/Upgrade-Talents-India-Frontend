@@ -6,7 +6,12 @@ import { Button, SectionLabel, Spotlights, TiltCard } from "@/components/ui/Prim
 import { imageFor } from "@/lib/utils";
 import { publicApi, safe } from "@/lib/api";
 
-export const metadata: Metadata = { title: "About", description: "Who we are — the team building India's biggest dance stage." };
+export const metadata: Metadata = {
+  title: "About Us — Upgrade Talents India (UTI)",
+  description:
+    "Meet Upgrade Talents India (UTI) — building transparent, high-energy dance competitions and stages across Guwahati, Bokajan, Assam, Kolkata, West Bengal & India.",
+  alternates: { canonical: "/about" },
+};
 export const revalidate = 15;
 
 const VALUES = [

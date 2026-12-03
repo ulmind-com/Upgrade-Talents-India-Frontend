@@ -58,7 +58,7 @@ function isPublicCacheableGet(request: Request, url: URL): boolean {
   for (const priv of PRIVATE_PREFIXES) {
     if (p.startsWith(priv)) return false;
   }
-  if (p === "/") return true;
+  if (p === "/" || p === "/sitemap.xml" || p === "/robots.txt") return true;
   return PUBLIC_CACHEABLE_PREFIXES.some(
     (prefix) => prefix !== "/" && (p === prefix || p.startsWith(`${prefix}/`))
   );

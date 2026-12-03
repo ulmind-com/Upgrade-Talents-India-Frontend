@@ -4,8 +4,15 @@ import CompetitionsListing from "@/components/events/CompetitionsListing";
 import { publicApi, safe } from "@/lib/api";
 
 export const metadata: Metadata = {
-  title: "Competitions",
-  description: "Enter talent competitions and contests — register, submit your entry and climb the leaderboard.",
+  title: "Dance Competitions in India — Register Online",
+  description:
+    "Explore and register for active dance competitions including Nrityashastra across Guwahati, Bokajan, Assam, Kolkata, West Bengal & all India. Verified judging & cash prizes.",
+  alternates: { canonical: "/competitions" },
+  openGraph: {
+    title: "Dance Competitions | Upgrade Talents India",
+    description:
+      "Join Nrityashastra & official dance competitions across Guwahati, Bokajan, Assam, Kolkata, West Bengal & pan-India.",
+  },
 };
 export const revalidate = 15;
 

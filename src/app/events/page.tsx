@@ -4,8 +4,14 @@ import EventsExplorer from "@/components/events/EventsExplorer";
 import { publicApi, safe } from "@/lib/api";
 
 export const metadata: Metadata = {
-  title: "Events",
-  description: "Browse and book tickets for upcoming dance events, battles and showcases.",
+  title: "Live Dance Events & Stage Tickets",
+  description:
+    "Browse and book tickets for upcoming dance events, stage battles and showcases across Guwahati, Assam, Kolkata, West Bengal and India.",
+  alternates: { canonical: "/events" },
+  openGraph: {
+    title: "Events & Tickets | Upgrade Talents India",
+    description: "Book verified stage passes and arena tickets across India.",
+  },
 };
 
 export const revalidate = 15;

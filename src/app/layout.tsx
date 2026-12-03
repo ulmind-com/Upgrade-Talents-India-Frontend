@@ -7,18 +7,68 @@ import { NotificationProvider } from "@/components/notifications/NotificationPro
 import Shell from "@/components/layout/Shell";
 import TopProgressBar from "@/components/ui/TopProgressBar";
 import { publicApi, safe } from "@/lib/api";
+import { buildOrganizationGraph, SEO_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Upgrade Talents India — Dance Events, Competitions & Workshops",
+    default: "Upgrade Talents India (UTI) — Best Dance Competition & Talent Stage in India",
     template: "%s | Upgrade Talents India",
   },
   description:
-    "Book tickets for India's most electric dance events, competitions, masterclasses and workshops. Live stages, world-class choreographers, instant digital tickets.",
+    "Upgrade Talents India (UTI) is India's premier dance competition & talent platform. Register for Nrityashastra 2026 & dance competitions in Guwahati, Bokajan, Assam, Kolkata, West Bengal & across India — verified judges, real cash prizes, live leaderboard & instant tickets.",
+  applicationName: SITE_NAME,
+  keywords: SEO_KEYWORDS,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: "Dance Competitions & Performing Arts",
+  alternates: {
+    canonical: "/",
+  },
+  icons: {
+    icon: [
+      { url: "/logo-dark-mode.png", type: "image/png" },
+      { url: "/logo-white-mode.png", type: "image/png", media: "(prefers-color-scheme: light)" },
+    ],
+    shortcut: "/logo-dark-mode.png",
+    apple: "/logo-white-mode.png",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   openGraph: {
-    title: "Upgrade Talents India",
-    description: "Dance events, competitions and workshops — book your stage.",
+    title: "Upgrade Talents India (UTI) — Best Dance Competition & Live Stage Platform",
+    description:
+      "Register for Nrityashastra & premier dance competitions across Guwahati, Bokajan, Assam, Kolkata, West Bengal & all India. Live leaderboard, certified results, workshops & event tickets.",
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    locale: "en_IN",
     type: "website",
+    images: [
+      {
+        url: "/logo-white-mode.png",
+        width: 1200,
+        height: 630,
+        alt: "Upgrade Talents India (UTI) — Best Dance Competition Platform in India",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Upgrade Talents India (UTI) — Best Dance Competition Platform in India",
+    description:
+      "Join Nrityashastra & top dance competitions across Guwahati, Bokajan, Assam, Kolkata, West Bengal & pan-India.",
+    images: ["/logo-white-mode.png"],
+    creator: "@UpgradeTalents",
   },
 };
 
@@ -49,10 +99,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     social_media: settings?.social_media,
   };
 
+  const orgGraph = buildOrganizationGraph(settings, links);
+
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgGraph) }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

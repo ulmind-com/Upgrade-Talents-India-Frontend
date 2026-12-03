@@ -3,6 +3,7 @@ import CompetitionHero from "@/components/events/CompetitionHero";
 import CompetitionDetail from "@/components/events/CompetitionDetail";
 import { publicApi, safe } from "@/lib/api";
 import { getCompetition } from "@/lib/server-competition";
+import { buildCompetitionJsonLd, SITE_URL } from "@/lib/seo";
 
 export const revalidate = 30;
 
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     .trim()
     .slice(0, 180);
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://upgradetalentsindia.in";
+  const siteUrl = SITE_URL;
   const pageUrl = `${siteUrl.replace(/\/$/, "")}/competitions/${id}`;
   
   // Prefer dedicated social share image, then mobile banner/poster, then card/cover image
@@ -76,9 +77,14 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
     safe(publicApi.leaderboard(id), { leaderboard: [] }),
   ]);
   const comp = compRaw || { _id: id, title: "Competition" };
+  const compSchema = buildCompetitionJsonLd(comp, id);
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(compSchema) }}
+      />
       <CompetitionHero comp={comp} />
       <CompetitionDetail comp={comp} initialLeaderboard={lb?.leaderboard || []} />
     </>
