@@ -39,14 +39,12 @@ const SORTS: { key: Sort; label: string }[] = [
 export default function EventsExplorer({
   initial = [],
   banners = [],
-  fallbackCompetitions = [],
 }: {
   initial?: EventItem[];
   banners?: BannerItem[];
-  fallbackCompetitions?: any[];
 }) {
   const [all, setAll] = useState<EventItem[]>(initial);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!initial.length);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -61,12 +59,12 @@ export default function EventsExplorer({
 
   useEffect(() => {
     let cancelled = false;
-    if (debounced) setLoading(true);
+    setLoading(true);
     setError(null);
     publicApi
       .upcomingEvents({ limit: 100, search: debounced || undefined })
       .then((d) => { if (!cancelled) setAll(Array.isArray(d) ? d : []); })
-      .catch((e) => { if (!cancelled && debounced) setError(e?.message || "Could not load events."); })
+      .catch((e) => { if (!cancelled) setError(e?.message || "Could not load events."); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [debounced]);
@@ -168,85 +166,16 @@ export default function EventsExplorer({
       )}
 
       {!loading && !error && !filtered.length && (
-        debounced || filter !== "all" ? (
-          <div className="mt-9 flex flex-col items-center gap-5 rounded-[var(--radius-xl)] border border-dashed border-[var(--border-strong)] bg-[var(--surface)] px-6 py-24 text-center">
-            <span className="grid size-16 place-items-center rounded-full bg-[var(--surface-2)]">
-              <CalendarX2 className="size-7 text-[var(--fg-subtle)]" aria-hidden />
-            </span>
-            <h2 className="font-display text-2xl font-bold uppercase">No events match your filter</h2>
-            <p className="max-w-sm text-sm text-[var(--fg-muted)]">
-              Try clearing the search or switching filters — new stage shows drop every week.
-            </p>
-            <Button onClick={() => { setSearch(""); setFilter("all"); }} variant="outline">Reset filters</Button>
-          </div>
-        ) : fallbackCompetitions.length > 0 ? (
-          <div className="mt-8 space-y-6">
-            <div className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
-                  Featured On Stage Now
-                </p>
-                <h3 className="mt-1 font-display text-xl sm:text-2xl font-bold">
-                  Active Dance Competitions Open for Registration
-                </h3>
-                <p className="mt-1 text-sm text-[var(--fg-muted)]">
-                  Standalone spectator ticket shows are refreshed weekly — register directly for active live competitions below.
-                </p>
-              </div>
-              <Link
-                href="/competitions"
-                className="shrink-0 inline-flex items-center justify-center rounded-full px-5 py-2.5 text-xs font-bold text-[var(--on-accent)]"
-                style={{ background: "var(--grad-brand)" }}
-              >
-                All Competitions
-              </Link>
-            </div>
-
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {fallbackCompetitions.slice(0, 6).map((c: any, idx: number) => {
-                const cid = c?._id || c?.id;
-                const img = c?.card_image_url || c?.banner_image_url || c?.image_url;
-                return (
-                  <Link
-                    key={cid || idx}
-                    href={cid ? `/competitions/${cid}` : "/competitions"}
-                    className="group overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] transition-all hover:border-[var(--accent)]"
-                  >
-                    <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--surface-2)]">
-                      <img
-                        src={imageFor(img, idx)}
-                        alt={c?.title || c?.name || "Dance Competition"}
-                        className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    </div>
-                    <div className="p-5">
-                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                        {c?.category || "Dance Competition"}
-                      </span>
-                      <h4 className="mt-1 font-display text-lg font-bold line-clamp-1">
-                        {c?.title || c?.name}
-                      </h4>
-                      <p className="mt-1.5 text-xs text-[var(--fg-muted)] line-clamp-2">
-                        {truncate(c?.description || "Official stage competition open for registration across India.", 110)}
-                      </p>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div className="mt-8 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] px-6 py-16 text-center">
-            <h3 className="font-display text-2xl font-bold">Upcoming Dance Season Calendar</h3>
-            <p className="mx-auto mt-2 max-w-lg text-sm text-[var(--fg-muted)]">
-              New live showcases and auditorium ticket releases across Guwahati, Bokajan, Assam, Kolkata &amp; West Bengal are announced here regularly.
-            </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Button href="/competitions">Explore Competitions</Button>
-              <Button href="/workshops" variant="outline">View Workshops</Button>
-            </div>
-          </div>
-        )
+        <div className="mt-9 flex flex-col items-center gap-5 rounded-[var(--radius-xl)] border border-dashed border-[var(--border-strong)] bg-[var(--surface)] px-6 py-24 text-center">
+          <span className="grid size-16 place-items-center rounded-full bg-[var(--surface-2)]">
+            <CalendarX2 className="size-7 text-[var(--fg-subtle)]" aria-hidden />
+          </span>
+          <h2 className="font-display text-2xl font-bold uppercase">No events match</h2>
+          <p className="max-w-sm text-sm text-[var(--fg-muted)]">
+            Try clearing the search or switching filters — new shows drop every week.
+          </p>
+          <Button onClick={() => { setSearch(""); setFilter("all"); }} variant="outline">Reset filters</Button>
+        </div>
       )}
 
       {/* ── Cards Grid ── */}
