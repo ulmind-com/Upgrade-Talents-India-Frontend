@@ -27,9 +27,13 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   icons: {
-    icon: [{ url: "/images/uti-square-logo.jpg", type: "image/jpeg" }],
-    shortcut: "/images/uti-square-logo.jpg",
-    apple: "/images/uti-square-logo.jpg",
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/icon-192.png",
   },
   robots: {
     index: true,

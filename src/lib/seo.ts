@@ -247,7 +247,7 @@ export function buildOrganizationGraph(
       )
     : [];
 
-  const logoUrl = cleanImageUrl(settings?.logo_url) || `${SITE_URL}/logo-white-mode.png`;
+  const logoUrl = cleanImageUrl(settings?.logo_url) || `${SITE_URL}/icon-512.png`;
   const contactEmail = settings?.contact_email || "support@upgradetalentsindia.in";
   const contactPhone = settings?.contact_phone || undefined;
   const officeAddress = settings?.office_address || "Guwahati & Bokajan, Assam • Kolkata, West Bengal, India";
