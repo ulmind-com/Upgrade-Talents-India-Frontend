@@ -2669,7 +2669,7 @@ export default function CompetitionDetail({
 
       {/* ── Right: action card (sticky, hidden when user has already submitted entry) ── */}
       {step !== "done" && (
-        <div id="register-action" className="lg:sticky lg:top-28 lg:self-start">
+        <div id="register-action" className="scroll-mt-24 lg:sticky lg:top-28 lg:self-start">
           <div className="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] shadow-2xl" style={{ background: "var(--grad-surface), var(--surface)" }}>
             <div className="border-b border-[var(--border)] p-5">
               <p className="font-display text-lg font-bold">

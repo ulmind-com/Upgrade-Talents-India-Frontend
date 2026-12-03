@@ -308,67 +308,68 @@ export default function CompetitionHero({ comp }: CompetitionHeroProps) {
             </motion.div>
           )}
 
-          {/* ── Action Navigation Pills ── */}
+          {/* ── Primary & Secondary Hero Actions ── */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-6 flex flex-wrap items-center gap-3"
+            className="mt-6 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3.5"
           >
             {lifecycle.isResultsOut ? (
               <Link
                 href={`/competitions/${compId}/results`}
-                className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold text-[var(--on-accent)] shadow-lg transition-transform active:scale-95"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl sm:rounded-full px-7 py-3.5 text-sm font-black text-[var(--on-accent)] shadow-lg transition-transform active:scale-95"
                 style={{ background: "var(--grad-brand)" }}
               >
-                <Trophy className="size-3.5" /> View Official Results
+                <Trophy className="size-4" /> View Official Results
               </Link>
             ) : lifecycle.isLive ? (
               <a
                 href="#contestants-section"
-                className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 shadow-lg transition-all active:scale-95"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl sm:rounded-full px-7 py-3.5 text-sm font-black text-white bg-rose-600 hover:bg-rose-500 shadow-lg transition-all active:scale-95"
               >
-                <Radio className="size-3.5 animate-pulse" />
+                <Radio className="size-4 animate-pulse" />
                 <span>Watch &amp; Score Live</span>
-                <ArrowDown className="size-3.5" />
+                <ArrowDown className="size-4" />
               </a>
             ) : lifecycle.canRegister ? (
               <a
                 href="#register-action"
-                className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold text-[var(--on-accent)] shadow-lg transition-transform active:scale-95"
-                style={{ background: "var(--grad-brand)" }}
+                className="group relative isolate w-full sm:w-auto sm:min-w-[290px] inline-flex items-center justify-center gap-3 overflow-hidden rounded-2xl sm:rounded-full border border-amber-200/65 px-7 py-4 text-base sm:text-[17px] font-black uppercase tracking-wider text-white shadow-[0_12px_36px_-6px_rgba(249,115,22,0.85),0_0_0_1px_rgba(251,191,36,0.4)] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_16px_44px_-6px_rgba(249,115,22,0.95)] active:scale-[0.98]"
+                style={{ background: "linear-gradient(135deg, #ff7a18 0%, #ff3d3d 52%, #e11d48 100%)" }}
               >
-                <span>Enter &amp; Submit Entry</span>
-                <ArrowDown className="size-3.5" />
+                {/* Continuous subtle sheen highlight so the CTA stands out immediately */}
+                <motion.span
+                  aria-hidden
+                  initial={{ x: "-130%" }}
+                  animate={{ x: "230%" }}
+                  transition={{ repeat: Infinity, repeatDelay: 2.2, duration: 1.4, ease: "easeInOut" }}
+                  className="pointer-events-none absolute inset-y-0 left-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/35 to-transparent"
+                />
+                <span className="relative z-10 grid size-7 place-items-center rounded-full bg-white/20 backdrop-blur-sm ring-1 ring-white/35">
+                  <Ticket className="size-4 text-amber-200" />
+                </span>
+                <span className="relative z-10 drop-shadow-sm">Register Now</span>
+                <ArrowDown className="relative z-10 size-4.5 animate-bounce" />
               </a>
             ) : (
               <a
                 href="#contestants-section"
-                className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold text-[var(--on-accent)] shadow-lg transition-transform active:scale-95"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl sm:rounded-full px-7 py-3.5 text-sm font-black text-[var(--on-accent)] shadow-lg transition-transform active:scale-95"
                 style={{ background: "var(--grad-brand)" }}
               >
                 <span>View Contestants</span>
-                <ArrowDown className="size-3.5" />
+                <ArrowDown className="size-4" />
               </a>
             )}
 
             <Link
               href={`/leaderboard?competition=${compId}`}
-              className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/55 px-4 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-black/75"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl sm:rounded-full border border-white/25 bg-black/60 px-5 py-3 text-xs sm:text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-black/80"
             >
               <span>View Leaderboard</span>
-              <ChevronRight className="size-3.5" />
+              <ChevronRight className="size-4" />
             </Link>
-
-            {/* ── Ultra Pro Share Competition Button ── */}
-            <button
-              type="button"
-              onClick={() => setShareOpen(true)}
-              className="cursor-pointer inline-flex items-center gap-2 rounded-full border border-amber-400/50 bg-black/60 hover:bg-amber-500/30 text-amber-200 hover:text-white px-5 py-2.5 text-xs font-extrabold backdrop-blur-md transition-all shadow-md shadow-amber-500/10 active:scale-95 group"
-            >
-              <Share2 className="size-3.5 text-amber-400 group-hover:scale-110 transition-transform" />
-              <span>Share Competition</span>
-            </button>
           </motion.div>
         </div>
       </motion.div>
