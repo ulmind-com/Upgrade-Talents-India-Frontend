@@ -36,15 +36,33 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     imageUrl = `${siteUrl.replace(/\/$/, "")}${imageUrl}`;
   }
 
+  const seoTitle = title.toLowerCase().includes("nrityashastra")
+    ? `${title} 2026 (নৃত্যশাস্ত্র) — Best Dance Competition in Bokajan, Guwahati & Assam`
+    : `${title} 2026 — Dance Competition & Registration`;
+
+  const enrichedDescription =
+    description ||
+    `Register online for ${title} by Upgrade Talents India (UTI) — dance competition in Bokajan, Guwahati, Assam, Kolkata & across India.`;
+
   return {
-    title: `${title} | Upgrade Talents India`,
-    description,
+    title: seoTitle,
+    description: enrichedDescription,
+    keywords: [
+      title,
+      `${title} 2026`,
+      `${title} Bokajan Assam`,
+      "competition in Bokajan Assam",
+      "competition in Assam 2026",
+      "December 2026 dance competition",
+      "UTI competition",
+      "Upgrade Talents India",
+    ],
     alternates: {
       canonical: pageUrl,
     },
     openGraph: {
-      title: `${title} — Official Talent Competition`,
-      description,
+      title: `${seoTitle} | Upgrade Talents India (UTI)`,
+      description: enrichedDescription,
       url: pageUrl,
       siteName: "Upgrade Talents India",
       locale: "en_IN",

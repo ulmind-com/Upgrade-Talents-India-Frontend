@@ -12,11 +12,11 @@ import { buildOrganizationGraph, SEO_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Upgrade Talents India (UTI) — Best Dance Competition & Talent Stage in India",
+    default: "Upgrade Talents India (UTI) — Best Dance Competition in Assam, Bokajan & India 2026",
     template: "%s | Upgrade Talents India",
   },
   description:
-    "Upgrade Talents India (UTI) is India's premier dance competition & talent platform. Register for Nrityashastra 2026 & dance competitions in Guwahati, Bokajan, Assam, Kolkata, West Bengal & across India — verified judges, real cash prizes, live leaderboard & instant tickets.",
+    "Upgrade Talents India (UTI) is India's premier 2026 dance competition platform. Register for Nrityashastra (নৃত্যশাস্ত্র) & December 2026 competitions in Bokajan, Guwahati, Assam, Kolkata, West Bengal & across India — verified judges, cash prizes & live leaderboard.",
   applicationName: SITE_NAME,
   keywords: SEO_KEYWORDS,
   authors: [{ name: SITE_NAME, url: SITE_URL }],
@@ -27,12 +27,9 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   icons: {
-    icon: [
-      { url: "/logo-dark-mode.png", type: "image/png" },
-      { url: "/logo-white-mode.png", type: "image/png", media: "(prefers-color-scheme: light)" },
-    ],
-    shortcut: "/logo-dark-mode.png",
-    apple: "/logo-white-mode.png",
+    icon: [{ url: "/images/uti-square-logo.jpg", type: "image/jpeg" }],
+    shortcut: "/images/uti-square-logo.jpg",
+    apple: "/images/uti-square-logo.jpg",
   },
   robots: {
     index: true,
@@ -46,28 +43,28 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Upgrade Talents India (UTI) — Best Dance Competition & Live Stage Platform",
+    title: "Upgrade Talents India (UTI) — Best Dance Competition in Assam, Bokajan & India 2026",
     description:
-      "Register for Nrityashastra & premier dance competitions across Guwahati, Bokajan, Assam, Kolkata, West Bengal & all India. Live leaderboard, certified results, workshops & event tickets.",
+      "Register for Nrityashastra (নৃত্যশাস্ত্র) & December 2026 dance competitions across Bokajan, Guwahati, Assam, Kolkata, West Bengal & all India. Live leaderboard, certified results, workshops & event tickets.",
     url: SITE_URL,
     siteName: SITE_NAME,
     locale: "en_IN",
     type: "website",
     images: [
       {
-        url: "/logo-white-mode.png",
-        width: 1200,
-        height: 630,
-        alt: "Upgrade Talents India (UTI) — Best Dance Competition Platform in India",
+        url: "/images/uti-dance-stage-cover.jpg",
+        width: 1280,
+        height: 720,
+        alt: "Upgrade Talents India (UTI) — Best Dance Competition Platform in Assam, Bokajan & India",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Upgrade Talents India (UTI) — Best Dance Competition Platform in India",
+    title: "Upgrade Talents India (UTI) — Best Competition in Assam, Bokajan & India 2026",
     description:
-      "Join Nrityashastra & top dance competitions across Guwahati, Bokajan, Assam, Kolkata, West Bengal & pan-India.",
-    images: ["/logo-white-mode.png"],
+      "Join Nrityashastra (নৃত্যশাস্ত্র) & December 2026 dance competitions across Bokajan, Guwahati, Assam, Kolkata, West Bengal & pan-India.",
+    images: ["/images/uti-dance-stage-cover.jpg"],
     creator: "@UpgradeTalents",
   },
 };

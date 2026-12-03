@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { activitiesApi, publicApi, safe } from "@/lib/api";
-import { cleanImageUrl, SITE_URL } from "@/lib/seo";
+import { cleanImageUrl, CIRCUIT_GUIDES, SITE_URL } from "@/lib/seo";
 
 export const revalidate = 1800;
 
@@ -27,6 +27,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/gallery`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/privacy-policy`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
     { url: `${SITE_URL}/terms-and-conditions`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
+    ...CIRCUIT_GUIDES.map((c) => ({
+      url: `${SITE_URL}/dance-competition/${c.slug}`,
+      lastModified: now,
+      changeFrequency: "daily" as const,
+      priority: 0.93,
+      images: [`${SITE_URL}/images/uti-dance-stage-cover.jpg`],
+    })),
   ];
 
   const [competitions, events, courses, workshops, merch] = await Promise.all([

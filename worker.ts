@@ -7,6 +7,7 @@ export { DOQueueHandler, DOShardedTagCache, BucketCachePurge };
 const PUBLIC_CACHEABLE_PREFIXES = [
   "/",
   "/competitions",
+  "/dance-competition",
   "/events",
   "/leaderboard",
   "/courses",

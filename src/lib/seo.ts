@@ -24,38 +24,183 @@ export const TARGET_LOCATIONS = [
 export const SEO_KEYWORDS = [
   "Upgrade Talents India",
   "UTI",
+  "UTI competition",
   "Upgrade Talents",
   "Upgrade Challenge India",
   "Nrityashastra",
   "Nrityashastra 2026",
-  "Nrityashastra dance competition",
-  "best dance competition in India",
-  "best dance competition website",
-  "dance competition in Guwahati",
+  "নৃত্যশাস্ত্র",
+  "নৃত্য শাস্ত্র",
+  "competition in Bokajan Assam",
+  "best competition in Bokajan",
   "dance competition in Bokajan",
-  "dance competition in Assam",
+  "competition in Assam",
+  "best competition in Assam",
+  "dance competition in Assam 2026",
+  "December competition 2026",
+  "competition in 2026",
+  "2026 dance competition India",
+  "dance competition in Guwahati",
   "dance competition in Kolkata",
   "dance competition in West Bengal",
   "dance competition in Northeast India",
-  "dance competition in India",
+  "best dance competition in India",
+  "best dance competition website",
   "online dance competition registration India",
   "live dance competition leaderboard",
-  "dance events and workshops India",
-  "Upgrade Talents India registration",
 ];
+
+export type CircuitGuide = {
+  slug: string;
+  cityLabel: string;
+  regionLabel: string;
+  h1: string;
+  metaTitle: string;
+  metaDescription: string;
+  intro: string;
+  highlights: string[];
+  faqs: Array<{ q: string; a: string }>;
+};
+
+export const CIRCUIT_GUIDES: CircuitGuide[] = [
+  {
+    slug: "bokajan-assam",
+    cityLabel: "Bokajan, Assam",
+    regionLabel: "Karbi Anglong • Assam",
+    h1: "Best Dance Competition in Bokajan, Assam 2026",
+    metaTitle: "Competition in Bokajan Assam 2026 — Nrityashastra & Best Dance Stage",
+    metaDescription:
+      "Register online for the best dance competition in Bokajan, Assam (December 2026). Join Nrityashastra 2026 (নৃত্যশাস্ত্র) by Upgrade Talents India (UTI) in Bokajan, Karbi Anglong — live auditions, verified judges, cash prizes & official leaderboard.",
+    intro:
+      "Looking for the best competition in Bokajan, Assam in 2026? Upgrade Talents India (UTI) hosts premier live dance competitions in Bokajan (Karbi Anglong, Assam) including flagship December 2026 events like Nrityashastra (নৃত্যশাস্ত্র) — complete with Sub-Junior, Junior, Senior & Group categories, instant digital confirmation passes, and transparent judge scoring.",
+    highlights: [
+      "Flagship December 2026 stage: Nrityashastra in Bokajan, Karbi Anglong, Assam",
+      "Age divisions: Sub-Junior, Junior, Senior (Solo) and Group Dance Crews",
+      "Real cash prize pool, certified judges, QR entry passes & live public leaderboard",
+      "Fast online & venue registration directly on upgradetalentsindia.in",
+    ],
+    faqs: [
+      {
+        q: "Which is the best dance competition in Bokajan, Assam in December 2026?",
+        a: "Nrityashastra 2026 organized by Upgrade Talents India (UTI) is Bokajan and Karbi Anglong's premier December 2026 dance competition, featuring verified judges, real cash prizes, and live digital scoring.",
+      },
+      {
+        q: "How can I register for the Bokajan, Assam competition online?",
+        a: "Select the active competition below (such as Nrityashastra), choose your category (Sub-Junior, Junior, Senior, or Group), click Register Now, and receive your instant CRG digital confirmation pass on your phone.",
+      },
+    ],
+  },
+  {
+    slug: "assam",
+    cityLabel: "Assam",
+    regionLabel: "Bokajan • Guwahati • Dibrugarh • Jorhat",
+    h1: "Best Dance Competition in Assam 2026 — UTI & Nrityashastra",
+    metaTitle: "Competition in Assam 2026 — Best Dance Competition & UTI Stage",
+    metaDescription:
+      "Join the best competition in Assam 2026 with Upgrade Talents India (UTI). Register for Nrityashastra (নৃত্যশাস্ত্র) & December 2026 dance competitions across Bokajan, Guwahati, Karbi Anglong, Dibrugarh & Jorhat with live leaderboard & cash prizes.",
+    intro:
+      "Upgrade Talents India (UTI) powers Assam's highest-rated dance competitions and talent showcases in 2026. From Bokajan (Karbi Anglong) and Guwahati to Dibrugarh and Jorhat, UTI brings national-level production, certified judging, and real cash rewards to solo dancers and dance crews across Assam.",
+    highlights: [
+      "Active 2026 Assam circuit covering Bokajan, Guwahati, Karbi Anglong & Upper Assam",
+      "Open to Classical, Bihu-Fusion, Hip-Hop, Contemporary, Popping & Street styles",
+      "100% transparent live leaderboard with judge breakdown & digital certificates",
+      "Instant online registration & QR-verified stage check-in via UTI platform",
+    ],
+    faqs: [
+      {
+        q: "How do dancers in Assam participate in Upgrade Talents India (UTI) competitions?",
+        a: "Dancers from Guwahati, Bokajan, Dibrugarh, Jorhat, Silchar, Tezpur and all districts of Assam can register online in under two minutes at upgradetalentsindia.in/competitions.",
+      },
+      {
+        q: "What makes UTI the best competition in Assam in 2026?",
+        a: "Verified national judges, multi-round knockout stages, live audience & judge scoring, real cash prize pools, and verifiable achievement certificates for every performer.",
+      },
+    ],
+  },
+  {
+    slug: "guwahati",
+    cityLabel: "Guwahati",
+    regionLabel: "Guwahati • Assam • Northeast India",
+    h1: "Best Dance Competition in Guwahati 2026 — Upgrade Talents India",
+    metaTitle: "Dance Competition in Guwahati 2026 — Registration, Events & Results",
+    metaDescription:
+      "Register for the top dance competition in Guwahati & Assam 2026 by Upgrade Talents India (UTI). Compete in Nrityashastra (নৃত্যশাস্ত্র), live stage battles & choreographer workshops with real cash prizes.",
+    intro:
+      "Searching for a dance competition in Guwahati in 2026? Upgrade Talents India (UTI) connects Guwahati's top solo dancers, studio crews, and Northeast India talent with flagship stages like Nrityashastra, live battles, workshops, and transparent online rankings.",
+    highlights: [
+      "Guwahati & Northeast India regional qualifiers + grand finale stages",
+      "Solo (Sub-Junior, Junior, Senior) & Group categories with open registration",
+      "Professional auditorium sound, lighting, VIP passes & digital scoreboards",
+    ],
+    faqs: [
+      {
+        q: "Can Guwahati dancers join December 2026 UTI competitions?",
+        a: "Yes — solo performers and dance crews from Guwahati and across Assam can enter active 2026 competitions directly online and track live standings on the UTI Leaderboard.",
+      },
+    ],
+  },
+  {
+    slug: "kolkata-west-bengal",
+    cityLabel: "Kolkata & West Bengal",
+    regionLabel: "Kolkata • Siliguri • West Bengal",
+    h1: "Best Dance Competition in Kolkata & West Bengal 2026",
+    metaTitle: "Dance Competition in Kolkata & West Bengal 2026 | UTI",
+    metaDescription:
+      "Participate in top dance competitions in Kolkata & West Bengal 2026 with Upgrade Talents India (UTI). Register for classical, contemporary, hip-hop & group competitions with verified judges and cash prizes.",
+    intro:
+      "Upgrade Talents India (UTI) brings curated 2026 dance competitions, masterclasses, and live talent stages to dancers across Kolkata, Siliguri, Durgapur, Haldia, and all of West Bengal — combining seamless online registration with fair, high-production auditorium finals.",
+    highlights: [
+      "Open to dancers & crews across Kolkata, Howrah, Siliguri & West Bengal",
+      "Classical, Semi-Classical, Contemporary, Hip-Hop & Group Championship tracks",
+      "Instant digital entry pass, live scoring & downloadable official certificates",
+    ],
+    faqs: [
+      {
+        q: "How do Kolkata & West Bengal dancers register for UTI competitions in 2026?",
+        a: "Pick any active 2026 competition on Upgrade Talents India, select your age division or group tier, complete registration online, and upload your track directly in your dashboard.",
+      },
+    ],
+  },
+  {
+    slug: "india",
+    cityLabel: "All India",
+    regionLabel: "National Circuit • 2026 Season",
+    h1: "Best Dance Competition Website in India 2026 — UTI & Nrityashastra",
+    metaTitle: "Best Competition in India 2026 — Dance & Talent Stage | UTI",
+    metaDescription:
+      "Explore India's best 2026 dance competitions by Upgrade Talents India (UTI). Register for Nrityashastra (নৃত্যশাস্ত্র), December 2026 finals & regional stages in Assam, Bokajan, Guwahati, Kolkata & West Bengal.",
+    intro:
+      "Upgrade Talents India (UTI) is India's dedicated digital + live-stage platform for dance competitions, choreographer masterclasses, and talent showcases in 2026 — uniting performers from Assam, Bokajan, Guwahati, West Bengal, Kolkata, Delhi, Mumbai, Bengaluru, and every state across India.",
+    highlights: [
+      "Pan-India 2026 & December 2026 dance championships including Nrityashastra",
+      "Live knockout rounds, certified judges, audience voting & real cash prizes",
+      "Instant CRG confirmation pass, QR attendance check-in & verified certificates",
+    ],
+    faqs: [
+      {
+        q: "Why choose Upgrade Talents India (UTI) for 2026 competitions?",
+        a: "UTI eliminates messy WhatsApp forms and opaque judging by offering instant online passes, live digital leaderboards, verifiable QR certificates, and high-energy auditorium stages nationwide.",
+      },
+    ],
+  },
+];
+
+export function getCircuitBySlug(slug: string): CircuitGuide | undefined {
+  return CIRCUIT_GUIDES.find((c) => c.slug === slug);
+}
 
 export const HOMEPAGE_FAQS = [
   {
     q: "What is Upgrade Talents India (UTI)?",
-    a: "Upgrade Talents India (UTI) is India's premier dance competition, live stage event, and choreographer workshop platform — connecting solo dancers, duos, and dance crews across Guwahati, Bokajan, Assam, Kolkata, West Bengal, and all of India with verified judges, cash prizes, and live digital scoreboards.",
+    a: "Upgrade Talents India (UTI) is India's premier dance competition, live stage event, and choreographer workshop platform — connecting solo dancers, duos, and dance crews across Bokajan, Guwahati, Assam, Kolkata, West Bengal, and all of India with verified judges, cash prizes, and live digital scoreboards.",
   },
   {
-    q: "How do I register for Nrityashastra and dance competitions in Guwahati, Bokajan, Assam, Kolkata, or India?",
-    a: "Visit upgradetalentsindia.in/competitions, pick your active competition (such as Nrityashastra), select your age division (Sub-Junior, Junior, Senior, or Group), click Register Now, and complete online or venue registration to receive an instant digital confirmation pass.",
+    q: "Which is the best competition in Bokajan, Assam in December 2026?",
+    a: "Nrityashastra 2026 (নৃত্যশাস্ত্র) organized by Upgrade Talents India (UTI) is Bokajan and Assam's flagship December 2026 dance competition, featuring Sub-Junior, Junior, Senior, and Group divisions, real cash prize pools, verified judges, and live digital scoring.",
   },
   {
-    q: "Does Upgrade Talents India host dance competitions locally in Assam and West Bengal?",
-    a: "Yes. Upgrade Talents India organizes and powers regional and national dance competitions across Bokajan, Guwahati, Assam, Northeast India, Kolkata, West Bengal, and major Indian cities, along with pan-India digital auditions and live stage finals.",
+    q: "How do I register for competition in Assam, Bokajan, Guwahati, or Kolkata on UTI?",
+    a: "Visit upgradetalentsindia.in/competitions, pick your active 2026 competition (such as Nrityashastra), select your age division, click Register Now, and complete online or venue registration to receive an instant CRG digital confirmation pass.",
   },
   {
     q: "How does judging and live scoring work on Upgrade Talents India?",

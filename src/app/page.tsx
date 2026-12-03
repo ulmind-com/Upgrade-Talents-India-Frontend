@@ -13,18 +13,21 @@ import ScrollMorphShowcase from "@/components/home/ScrollMorphShowcase";
 import StudioShowcase from "@/components/home/StudioShowcase";
 import CustomSectionRenderer from "@/components/home/CustomSectionRenderer";
 import { publicApi, safe, type HomepagePayload, type HomepageSectionItem } from "@/lib/api";
-import { buildHomepageSeoGraph, HOMEPAGE_FAQS, SITE_URL } from "@/lib/seo";
+import { buildHomepageSeoGraph, CIRCUIT_GUIDES, HOMEPAGE_FAQS, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Upgrade Talents India (UTI) — Best Dance Competition & Talent Stage in India",
+  title: {
+    absolute: "Upgrade Talents India (UTI) — Best Dance Competition in Assam, Bokajan, Guwahati & India 2026",
+  },
   description:
-    "Official dance competition platform by Upgrade Talents India (UTI). Register for Nrityashastra 2026 & dance competitions in Guwahati, Bokajan, Assam, Kolkata, West Bengal & across India — verified judges, real cash prizes & live leaderboard.",
+    "Official Upgrade Talents India (UTI) platform. Register for Nrityashastra 2026 (নৃত্যশাস্ত্র) & best dance competitions in Bokajan Assam, Guwahati, Kolkata, West Bengal & India (December 2026) — verified judges, cash prizes & live leaderboard.",
   alternates: { canonical: "/" },
   openGraph: {
-    title: "Upgrade Talents India (UTI) — Best Dance Competition & Talent Stage in India",
+    title: "Upgrade Talents India (UTI) — Best Dance Competition in Assam, Bokajan & India 2026",
     description:
-      "Register for Nrityashastra & live dance competitions across Guwahati, Bokajan, Assam, Kolkata, West Bengal & all India.",
+      "Register for Nrityashastra 2026 (নৃত্যশাস্ত্র) & live December 2026 dance competitions across Bokajan, Guwahati, Assam, Kolkata, West Bengal & all India.",
     url: SITE_URL,
+    images: [{ url: `${SITE_URL}/images/uti-dance-stage-cover.jpg`, width: 1280, height: 720 }],
   },
 };
 
@@ -282,12 +285,23 @@ export default async function HomePage() {
               Pan-India &amp; Regional Stages
             </p>
             <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight">
-              Dance Competitions Across Guwahati, Bokajan, Assam, Kolkata &amp; All India
+              Best Dance Competitions in Bokajan, Guwahati, Assam, Kolkata &amp; India (2026)
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[var(--fg-muted)]">
-              <strong className="text-[var(--fg)]">Upgrade Talents India (UTI)</strong> brings verified national &amp; regional dance stages — including flagship events like <strong className="text-[var(--fg)]">Nrityashastra</strong> — to dancers in <strong className="text-[var(--fg)]">Guwahati</strong>, <strong className="text-[var(--fg)]">Bokajan</strong> (Karbi Anglong), across <strong className="text-[var(--fg)]">Assam</strong>, <strong className="text-[var(--fg)]">Kolkata</strong>, <strong className="text-[var(--fg)]">West Bengal</strong>, Northeast India, and pan-India. Register online in Sub-Junior, Junior, Senior, and Group divisions with transparent judge scoring, digital passes, and live scoreboards.
+              <strong className="text-[var(--fg)]">Upgrade Talents India (UTI)</strong> brings verified 2026 &amp; December 2026 dance competitions — including flagship championships like <strong className="text-[var(--fg)]">Nrityashastra (নৃত্যশাস্ত্র)</strong> — to performers in <strong className="text-[var(--fg)]">Bokajan</strong> (Karbi Anglong), <strong className="text-[var(--fg)]">Guwahati</strong>, across <strong className="text-[var(--fg)]">Assam</strong>, <strong className="text-[var(--fg)]">Kolkata</strong>, <strong className="text-[var(--fg)]">West Bengal</strong>, Northeast India, and pan-India. Register online in Sub-Junior, Junior, Senior, and Group divisions with transparent judge scoring, digital CRG passes, and live scoreboards.
             </p>
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
+              {CIRCUIT_GUIDES.map((c) => (
+                <Link
+                  key={c.slug}
+                  href={`/dance-competition/${c.slug}`}
+                  className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-xs font-bold text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:bg-amber-500/20"
+                >
+                  Competition in {c.cityLabel}
+                </Link>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
               {[
                 { label: "Dance Competitions", href: "/competitions" },
                 { label: "Live Leaderboard", href: "/leaderboard" },
