@@ -870,6 +870,50 @@ export default function BookingFlow({
       }
 
       const normalizedContact = formatRazorpayContact(user?.phone_number);
+      const targetBookingId = String(
+        booking?.booking_id ||
+        booking?._id ||
+        booking?.id ||
+        booking?.booking_reference ||
+        booking?.payment_info?.notes?.booking_id ||
+        ""
+      );
+
+      let releaseHandled = false;
+      const releaseAbandonedCheckout = async (reasonMessage: string) => {
+        if (paymentCapturedRef.current || releaseHandled) return;
+        releaseHandled = true;
+        try {
+          if (targetBookingId) {
+            const rel = await bookingsApi.cancelPending(targetBookingId);
+            if (rel?.confirmed) {
+              paymentCapturedRef.current = true;
+              const confirmedRef = rel?.booking_reference || booking?.booking_reference || targetBookingId || "CONFIRMED";
+              setConfirmedBooking({
+                ...(booking || {}),
+                booking_reference: confirmedRef,
+                payment_status: "PAID",
+                booking_status: "CONFIRMED",
+                seats: booking?.seats || selectedSeats.map((s) => s.seatId),
+                holder_names: booking?.holder_names || attendeeNames,
+              });
+              setStep(3);
+              setError(null);
+              fetchBookedSeats();
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn("Pending checkout release warning:", err);
+        } finally {
+          fetchBookedSeats();
+          if (!paymentCapturedRef.current && selectedSeats.length > 0) {
+            syncHoldWithBackend(selectedSeats);
+          }
+          setSubmitting(false);
+        }
+        setError(reasonMessage);
+      };
 
       const rzp = new window.Razorpay({
         key: keyId,
@@ -890,8 +934,9 @@ export default function BookingFlow({
             // Razorpay fires ondismiss when the sheet closes. Delay check to let handler run if payment was captured.
             setTimeout(() => {
               if (paymentCapturedRef.current) return;
-              setSubmitting(false);
-              setError("Payment cancelled. Your seats are held briefly — retry to confirm.");
+              void releaseAbandonedCheckout(
+                "Payment cancelled — no amount was charged and no booking was confirmed. Try again or choose Cash Spot Pass."
+              );
             }, 350);
           },
         },
@@ -901,15 +946,6 @@ export default function BookingFlow({
           setFinalizing(true);
           // Immediately switch step to 3 and seed confirmed booking so Step 2 is never shown again
           setStep(3);
-
-          const targetBookingId = (
-            booking?.booking_id ||
-            booking?._id ||
-            booking?.id ||
-            booking?.booking_reference ||
-            booking?.payment_info?.notes?.booking_id ||
-            ""
-          );
 
           const initialConfirmedObj = {
             ...(booking || {}),
@@ -974,8 +1010,9 @@ export default function BookingFlow({
       });
 
       rzp.on("payment.failed", (r: any) => {
-        setError(r?.error?.description || "Payment failed. No amount charged — please try again.");
-        setSubmitting(false);
+        void releaseAbandonedCheckout(
+          r?.error?.description || "Payment failed — no amount was charged and seats were not booked. Please try again."
+        );
       });
       rzp.open();
     } catch (e: any) {

@@ -1128,6 +1128,8 @@ export const bookingsApi = {
   my: () => apiFetch<any[]>("/api/bookings/my", { auth: true, cache: "no-store" }),
   cancel: (booking_id: string) =>
     apiFetch<any>(`/api/bookings/${booking_id}/cancel`, { method: "POST", auth: true }),
+  cancelPending: (booking_id: string) =>
+    apiFetch<any>(`/api/bookings/${booking_id}/cancel-pending`, { method: "POST", auth: true }),
   myTickets: () => apiFetch<MyTicket[]>("/api/bookings/my-tickets", { auth: true, cache: "no-store" }),
   ticketQr: (ticket_ref: string) =>
     apiFetch<any>(`/api/bookings/tickets/${ticket_ref}/qr`, { auth: true, cache: "no-store" }),

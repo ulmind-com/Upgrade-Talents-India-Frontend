@@ -787,6 +787,10 @@ export default function DashboardPage() {
                       const bQty = Number(b.quantity || 1);
                       const isCash = b.payment_method === "CASH" || b.cash_payment;
                       const isConfirmed = b.booking_status === "CONFIRMED";
+                      const rawPayStatus = String(b.payment_status || "").toUpperCase();
+                      const rawBookStatus = String(b.booking_status || "").toUpperCase();
+                      const isOnlinePaid = ["PAID", "SUCCESS", "NOT_REQUIRED"].includes(rawPayStatus);
+                      const isAborted = rawBookStatus === "CANCELLED" || rawBookStatus === "EXPIRED" || rawPayStatus === "FAILED";
                       const tix: any[] = Array.isArray(b.tickets) ? b.tickets : [];
                       const checkedInCount = tix.filter((t) => t.is_checked_in).length;
                       const isFullyCheckedIn = b.is_checked_in || (tix.length > 0 && checkedInCount >= tix.length);
@@ -807,9 +811,17 @@ export default function DashboardPage() {
                                   <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
                                     <Banknote className="size-3" /> Cash on Spot
                                   </span>
-                                ) : (
+                                ) : isOnlinePaid ? (
                                   <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
                                     <CreditCard className="size-3" /> Online Paid
+                                  </span>
+                                ) : isAborted ? (
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300">
+                                    <AlertCircle className="size-3" /> {rawBookStatus === "EXPIRED" ? "Expired (Unpaid)" : "Payment Cancelled"}
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                                    <Clock className="size-3" /> Payment Pending
                                   </span>
                                 )}
                               </div>
@@ -862,24 +874,30 @@ export default function DashboardPage() {
                               <span className="font-mono text-[10px] uppercase text-zinc-500">Total Amount</span>
                               <p className="font-mono font-bold text-white">{formatINR(b.total_amount)}</p>
                               <p className="text-[11px] text-zinc-400 font-mono">
-                                Payment: {b.payment_status || "COMPLETED"}
+                                Payment: {b.payment_status || (isConfirmed ? "COMPLETED" : "PENDING")}
                               </p>
                             </div>
 
                             <div className="flex items-center justify-start lg:justify-end">
-                              <button
-                                type="button"
-                                onClick={() => setTicketSubView("passes")}
-                                className={cn(
-                                  "inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 font-mono text-xs font-semibold transition-all cursor-pointer",
-                                  isFullyCheckedIn
-                                    ? "border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
-                                    : "border-white/10 bg-white/[0.05] text-white hover:bg-white/10"
-                                )}
-                              >
-                                <QrCode className={cn("size-3.5", isFullyCheckedIn ? "text-rose-400" : "text-[var(--accent)]")} />
-                                {isFullyCheckedIn ? "View Pass (Already Used)" : "View Pass"}
-                              </button>
+                              {isConfirmed ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setTicketSubView("passes")}
+                                  className={cn(
+                                    "inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 font-mono text-xs font-semibold transition-all cursor-pointer",
+                                    isFullyCheckedIn
+                                      ? "border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
+                                      : "border-white/10 bg-white/[0.05] text-white hover:bg-white/10"
+                                  )}
+                                >
+                                  <QrCode className={cn("size-3.5", isFullyCheckedIn ? "text-rose-400" : "text-[var(--accent)]")} />
+                                  {isFullyCheckedIn ? "View Pass (Already Used)" : "View Pass"}
+                                </button>
+                              ) : (
+                                <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[11px] text-zinc-400">
+                                  No Pass Issued
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
