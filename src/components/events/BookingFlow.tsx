@@ -1089,50 +1089,52 @@ export default function BookingFlow({
       )}
 
       {/* ═══════════ MAIN CONTENT BODY ═══════════ */}
-      <div className="w-full max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-8 2xl:px-10 py-8 sm:py-12">
+      <div className="w-full max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-8 2xl:px-10 pt-5 pb-28 sm:pt-8 sm:pb-24 lg:py-12">
         
         {/* ── STEP 1: RESPONSIVE BOOKING ARENA ── */}
         {step === 1 && (
           <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)_205px] 2xl:grid-cols-[280px_minmax(0,1fr)_230px] gap-5 lg:gap-6 2xl:gap-8 items-start w-full max-w-full min-w-0">
             
-            {/* ── LEFT COLUMN: Floating Poster Card & Selected Seats Cart ── */}
-            <div className="flex flex-col w-full max-w-[280px] lg:max-w-none mx-auto lg:mx-0 lg:sticky lg:top-24 min-w-0">
-              {/* Vertical Poster Card */}
-              <div className="relative overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-2xl aspect-[2/3] w-full max-w-[280px] mx-auto group">
-                <img
-                  src={posterUrl}
-                  alt={event.title}
-                  className="size-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
-                <div className="absolute bottom-4 left-4 right-4">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-red-400">
-                    Official Admission
-                  </span>
-                  <p className="font-bold text-sm text-white truncate">{event.title}</p>
-                  <p className="text-[11px] text-white/70 truncate">{event.venue}</p>
-                </div>
-              </div>
-
-              {/* Compact Event Date & Info Bar (Visible on mobile/tablet/lg where right column is hidden) */}
-              <div className="xl:hidden mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-sm flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface-2)] px-3 py-1.5 text-center shrink-0">
-                    <span className="font-street text-xl font-extrabold text-[var(--fg)] block leading-none">{eventDay}</span>
-                    <span className="font-mono text-[10px] font-bold text-[var(--primary)] uppercase tracking-widest block">{eventMonth}</span>
-                  </div>
-                  <div className="min-w-0">
-                    <span className="font-mono text-[10px] text-[var(--primary)] font-bold uppercase tracking-wider block truncate">
-                      {event.category || "LIVE ARENA PASS"}
+            {/* ── LEFT COLUMN (Desktop sticky sidebar; on mobile unwraps via `contents` so Stage/Seats come 1st, Bill 2nd, Poster/Date 3rd) ── */}
+            <div className="contents lg:flex lg:flex-col lg:w-full lg:sticky lg:top-24 lg:order-1 min-w-0">
+              {/* Block A: Vertical Poster Card & Compact Date Info (bottom on mobile, top of sidebar on desktop) */}
+              <div className="order-3 lg:order-1 flex flex-col w-full max-w-[320px] lg:max-w-none mx-auto lg:mx-0">
+                <div className="relative overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-2xl aspect-[2/3] w-full max-w-[280px] mx-auto group">
+                  <img
+                    src={posterUrl}
+                    alt={event.title}
+                    className="size-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
+                  <div className="absolute bottom-4 left-4 right-4">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-red-400">
+                      Official Admission
                     </span>
-                    <p className="font-bold text-xs text-[var(--fg)] truncate">{event.time || "18:00 IST"}</p>
-                    <p className="text-[11px] text-[var(--fg-muted)] truncate">{event.venue}</p>
+                    <p className="font-bold text-sm text-white truncate">{event.title}</p>
+                    <p className="text-[11px] text-white/70 truncate">{event.venue}</p>
+                  </div>
+                </div>
+
+                {/* Compact Event Date & Info Bar (Visible on mobile/tablet/lg where right column is hidden) */}
+                <div className="xl:hidden mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-sm flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface-2)] px-3 py-1.5 text-center shrink-0">
+                      <span className="font-street text-xl font-extrabold text-[var(--fg)] block leading-none">{eventDay}</span>
+                      <span className="font-mono text-[10px] font-bold text-[var(--primary)] uppercase tracking-widest block">{eventMonth}</span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="font-mono text-[10px] text-[var(--primary)] font-bold uppercase tracking-wider block truncate">
+                        {event.category || "LIVE ARENA PASS"}
+                      </span>
+                      <p className="font-bold text-xs text-[var(--fg)] truncate">{event.time || "18:00 IST"}</p>
+                      <p className="text-[11px] text-[var(--fg-muted)] truncate">{event.venue}</p>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Selected Seats Cart */}
-              <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-md">
+              {/* Block B: Selected Seats Cart / Bill Summary (2nd on mobile right below Stage/Seats, 2nd in desktop sidebar) */}
+              <div className="order-2 lg:order-2 w-full lg:mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-md">
                 {/* 5-Minute Hold Timer Banner */}
                 {holdSecondsLeft !== null && holdSecondsLeft > 0 && selectedSeats.length > 0 && (
                   <div className="mb-3 rounded-xl border border-[color-mix(in_srgb,var(--danger)_45%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] p-2.5 flex items-center justify-between text-xs font-semibold shadow-sm animate-pulse">
@@ -1229,8 +1231,8 @@ export default function BookingFlow({
               </div>
             </div>
 
-            {/* ── CENTER COLUMN: Stage & Category-wise Seating Grid ── */}
-            <div className="flex flex-col items-center w-full min-w-0 overflow-hidden">
+            {/* ── CENTER COLUMN: Stage & Category-wise Seating Grid (1st on mobile right under wizard bar) ── */}
+            <div className="order-1 lg:order-2 flex flex-col items-center w-full min-w-0 overflow-hidden">
               
               {/* 5-Minute Active Hold Notification */}
               {holdSecondsLeft !== null && holdSecondsLeft > 0 && selectedSeats.length > 0 && (
@@ -1503,7 +1505,7 @@ export default function BookingFlow({
             </div>
 
             {/* ── RIGHT COLUMN: Date, Time, Type & Seat Legend (Visible on xl+ screens) ── */}
-            <div className="hidden xl:flex flex-col gap-4 w-full max-w-[205px] 2xl:max-w-[230px] min-w-0 shrink-0 sticky top-24">
+            <div className="hidden xl:flex xl:order-3 flex-col gap-4 w-full max-w-[205px] 2xl:max-w-[230px] min-w-0 shrink-0 sticky top-24">
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 2xl:p-4 w-full min-w-0 overflow-hidden shadow-lg">
                 
                 {/* Date Box */}
