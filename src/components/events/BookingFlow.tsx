@@ -528,6 +528,7 @@ export default function BookingFlow({
       if (seatIds.length === 0) {
         setHoldExpiresAt(null);
         setHoldSecondsLeft(null);
+        setError(null);
         try {
           await activitiesApi.releaseSeats(initialEvent._id, { hold_token: holdToken });
         } catch {}
@@ -541,6 +542,7 @@ export default function BookingFlow({
           hold_token: holdToken,
           user_email: user?.email,
         });
+        setError(null);
         if (res && res.expires_in) {
           const expTime = Date.now() + res.expires_in * 1000;
           setHoldExpiresAt(expTime);

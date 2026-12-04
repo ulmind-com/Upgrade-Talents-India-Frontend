@@ -833,12 +833,12 @@ export const activitiesApi = {
   holdSeats: (eventId: string, data: { seats: string[]; hold_token?: string; user_email?: string }) =>
     apiFetch<{ success: boolean; hold_token: string; held_seats: string[]; expires_in: number; expires_at: string }>(
       `/api/activities/events/${eventId}/hold-seats`,
-      { method: "POST", body: JSON.stringify(data) }
+      { method: "POST", body: data }
     ),
   releaseSeats: (eventId: string, data: { hold_token: string; seats?: string[] }) =>
     apiFetch<{ success: boolean; released_count: number }>(
       `/api/activities/events/${eventId}/release-seats`,
-      { method: "POST", body: JSON.stringify(data) }
+      { method: "POST", body: data }
     ),
   competitions: (p: { skip?: number; limit?: number; search?: string } = {}) =>
     apiFetch<any[]>("/api/activities/competitions", { query: p, ...ssrRevalidateOpts(20) }),
