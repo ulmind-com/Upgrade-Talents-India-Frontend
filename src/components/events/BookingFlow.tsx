@@ -30,7 +30,7 @@ import {
 import { Reveal } from "@/components/motion/Reveal";
 import { cn, formatEventDate, formatINR, isEventExpired, isDeadlinePassed, FALLBACK_IMAGES } from "@/lib/utils";
 import { activitiesApi, bookingsApi, paymentsApi, sanitizePublicEnv, type EventItem, type TicketTier, ApiError } from "@/lib/api";
-import { useAuth, useTheme } from "@/components/motion/Providers";
+import { useAuth, useTheme, scrollPageTo } from "@/components/motion/Providers";
 import FormattedDescription from "@/components/ui/FormattedDescription";
 import { EventCard } from "@/components/home/Sections";
 import { useRealtimeSubscription } from "@/lib/realtime";
@@ -405,6 +405,8 @@ export default function BookingFlow({
   const isLight = theme === "blue" || theme === "light";
 
   const [event, setEvent] = useState<EventItem>(initialEvent);
+  const heroRef = useRef<HTMLDivElement | null>(null);
+  const prevStepRef = useRef<number>(1);
 
   // Initialize tiers immediately from initialEvent.categories so that all tiers (including Free) are present on first render
   const [tiers, setTiers] = useState<TicketTier[]>(() => {
@@ -845,11 +847,33 @@ export default function BookingFlow({
 
       // Online Razorpay Payment
       const info = booking.payment_info;
+      if (!info || info.status === "PENDING_CONFIGURATION" || info.status === "ORDER_CREATION_FAILED") {
+        throw new ApiError(
+          info?.error || "Online payment gateway could not create a payment order right now. Please try again or choose Cash Spot Pass.",
+          0
+        );
+      }
+
       const ok = await loadRazorpay();
       if (!ok) throw new ApiError("Could not reach payment gateway. Check your connection and retry.", 0);
 
       const keyId = info.key_id || info.checkout_data?.key || sanitizePublicEnv(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID);
       if (!keyId) throw new ApiError("Payment gateway is not configured yet. Please contact support.", 0);
+
+      const rawOrderId = info.order_id || info.checkout_data?.order_id;
+      const validOrderId =
+        rawOrderId && String(rawOrderId).startsWith("order_") && !String(rawOrderId).startsWith("order_rzp_")
+          ? String(rawOrderId)
+          : undefined;
+      if (!validOrderId) {
+        throw new ApiError(
+          "Could not initialize a valid Razorpay payment order. Please try again or use Cash Spot Pass.",
+          0
+        );
+      }
+
+      const cleanDigits = String(user?.phone_number || "").replace(/\D/g, "");
+      const normalizedContact = cleanDigits.length >= 10 ? cleanDigits.slice(-10) : "";
 
       const rzp = new window.Razorpay({
         key: keyId,
@@ -857,8 +881,19 @@ export default function BookingFlow({
         currency: info.currency || "INR",
         name: info.checkout_data?.name || "Upgrade Talents India",
         description: info.checkout_data?.description || `Seats ${seatIds.join(", ")} — ${event.title}`,
-        order_id: info.order_id,
-        prefill: { email: user?.email || "", name: user?.name || "", contact: user?.phone_number || "" },
+        order_id: validOrderId,
+        prefill: {
+          email: user?.email || info.checkout_data?.prefill?.email || "",
+          name: user?.name || "",
+          ...(normalizedContact ? { contact: normalizedContact } : {}),
+        },
+        config: {
+          display: {
+            preferences: {
+              show_default_blocks: true,
+            },
+          },
+        },
         theme: { color: "#e50914" },
         modal: {
           ondismiss: () => {
@@ -965,6 +1000,31 @@ export default function BookingFlow({
     }
   };
 
+  // Ensure switching steps (especially tall mobile Step 1 -> shorter Step 2/3)
+  // aligns cleanly to the top of the booking wizard instead of leaving the
+  // browser clamped near the footer.
+  useEffect(() => {
+    if (prevStepRef.current === step) return;
+    prevStepRef.current = step;
+    if (typeof window === "undefined") return;
+
+    const alignToWizardTop = () => {
+      const targetTop = heroRef.current
+        ? Math.max(0, heroRef.current.offsetTop + heroRef.current.offsetHeight - 64)
+        : 0;
+      scrollPageTo(targetTop);
+    };
+
+    alignToWizardTop();
+    const raf = requestAnimationFrame(alignToWizardTop);
+    const timer = window.setTimeout(alignToWizardTop, 70);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [step]);
+
   return (
     <div className="relative min-h-screen bg-[var(--bg)] text-[var(--fg)] overflow-x-clip transition-colors duration-300">
       {/* ── Post-payment verification loader (3–4s): keeps the user on a clear
@@ -991,7 +1051,7 @@ export default function BookingFlow({
       )}
 
       {/* ═══════════ CINEMATIC HERO BACKDROP & HEADING (From Admin Panel) ═══════════ */}
-      <div className="relative w-full h-[280px] sm:h-[340px] md:h-[380px] overflow-hidden select-none border-b border-[var(--border)] bg-[#091124]">
+      <div ref={heroRef} className="relative w-full h-[280px] sm:h-[340px] md:h-[380px] overflow-hidden select-none border-b border-[var(--border)] bg-[#091124]">
         <img
           src={backdropUrl}
           alt={event.title}
@@ -1052,7 +1112,14 @@ export default function BookingFlow({
           </button>
           <button
             type="button"
-            onClick={() => selectedSeats.length > 0 && setStep(2)}
+            onClick={() => {
+              if (selectedSeats.length === 0) return;
+              if (!user) {
+                router.push(`/login?next=/events/${event._id}/book`);
+                return;
+              }
+              setStep(2);
+            }}
             className={cn(
               "flex items-center gap-2 pb-1 transition-all cursor-pointer",
               step === 2 ? "text-[var(--primary)] font-bold border-b-2 border-[var(--primary)]" : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
@@ -1560,7 +1627,7 @@ export default function BookingFlow({
 
         {/* ── STEP 2: GUEST DETAILS & PAYMENT METHOD ── */}
         {step === 2 && (
-          <div className="max-w-3xl mx-auto pb-16">
+          <div className="max-w-3xl mx-auto pb-24 sm:pb-16 min-h-[65vh]">
             <div className="rounded-3xl border border-[var(--border-strong)] bg-[var(--surface)] p-6 sm:p-9 shadow-2xl">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
                 <div>
@@ -1741,7 +1808,7 @@ export default function BookingFlow({
 
         {/* ── STEP 3: BOOKING CONFIRMATION & TICKET ── */}
         {step === 3 && confirmedBooking && (
-          <div className="max-w-2xl mx-auto pb-16">
+          <div className="max-w-2xl mx-auto pb-24 sm:pb-16 min-h-[65vh]">
             <div className="rounded-3xl border border-[color-mix(in_srgb,var(--success)_45%,transparent)] bg-[var(--surface)] p-6 sm:p-9 shadow-2xl text-center">
               <div className="grid size-14 place-items-center rounded-full bg-[color-mix(in_srgb,var(--success)_16%,transparent)] text-[var(--success)] mx-auto border border-[color-mix(in_srgb,var(--success)_40%,transparent)] shadow-lg">
                 <Check className="size-8 stroke-[3]" />

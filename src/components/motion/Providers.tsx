@@ -48,6 +48,19 @@ export function setPageScrollLocked(locked: boolean) {
 }
 
 /**
+ * Scrolls the document immediately to a vertical offset, coordinating with Lenis
+ * on desktop and bypassing smooth-scroll overshoot on mobile layout changes.
+ */
+export function scrollPageTo(top: number) {
+  if (typeof window === "undefined") return;
+  const clamped = Math.max(0, Math.round(top));
+  if (lenisInstance) {
+    lenisInstance.scrollTo(clamped, { immediate: true });
+  }
+  window.scrollTo({ top: clamped, behavior: "instant" as ScrollBehavior });
+}
+
+/**
  * Freezes the page behind an open overlay and, when `onEscape` is given,
  * closes it on Escape. Covers both Lenis and the native scrollbars.
  */
