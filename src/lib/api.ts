@@ -125,6 +125,83 @@ export function clearClientApiCache() {
   clientMemoryCache.clear();
 }
 
+/* ─────────────── SERVER-SIDE SHARED READS ───────────────
+   On Cloudflare Workers one isolate serves many concurrent SSR renders, and the Next.js
+   fetch cache is not persistent there. Without this, N simultaneous renders make N identical
+   calls to the API and each holds its render (and memory) open until the API answers.
+   Here identical public GETs share one in-flight request, successful answers are reused for
+   a short TTL, and failures are remembered briefly so renders fall back to their empty state
+   immediately instead of each waiting out the timeout against an API that is struggling. */
+type SharedRead = { ok: boolean; status: number; data: any };
+type SharedEntry = { expiry: number; promise: Promise<SharedRead> };
+
+const SERVER_SHARED_MAX_ENTRIES = 300;
+const SERVER_SHARED_MAX_TTL_MS = 30_000;
+const SERVER_FAILURE_TTL_MS = 5_000;
+const serverSharedReads = new Map<string, SharedEntry>();
+
+function parseBody(text: string): any {
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+async function serverSharedGet(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+  ttlMs: number
+): Promise<SharedRead> {
+  const now = Date.now();
+  const existing = serverSharedReads.get(url);
+  if (existing && now < existing.expiry) {
+    const shared = await existing.promise;
+    // Each render gets its own copy, so one page mutating the data cannot affect another.
+    return { ...shared, data: shared.data && typeof shared.data === "object" ? structuredClone(shared.data) : shared.data };
+  }
+
+  if (serverSharedReads.size >= SERVER_SHARED_MAX_ENTRIES) {
+    for (const [key, entry] of serverSharedReads) {
+      if (entry.expiry <= now) serverSharedReads.delete(key);
+    }
+    if (serverSharedReads.size >= SERVER_SHARED_MAX_ENTRIES) {
+      const oldestKey = serverSharedReads.keys().next().value;
+      if (oldestKey) serverSharedReads.delete(oldestKey);
+    }
+  }
+
+  const successTtl = Math.min(ttlMs, SERVER_SHARED_MAX_TTL_MS);
+  // The expiry first covers the in-flight window, then becomes the real TTL once the outcome is known.
+  const entry = { expiry: now + timeoutMs + successTtl } as SharedEntry;
+  entry.promise = (async (): Promise<SharedRead> => {
+    try {
+      const res = await fetch(url, {
+        ...init,
+        signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : init.signal,
+      });
+      const data = parseBody(await res.text());
+      const cacheable = res.ok || res.status === 404;
+      entry.expiry = Date.now() + (cacheable ? successTtl : SERVER_FAILURE_TTL_MS);
+      return { ok: res.ok, status: res.status, data };
+    } catch (e: any) {
+      entry.expiry = Date.now() + SERVER_FAILURE_TTL_MS;
+      const isTimeout = e?.name === "TimeoutError" || e?.name === "AbortError";
+      return {
+        ok: false,
+        status: 0,
+        data: { detail: isTimeout ? "The server took too long to respond. Please try again." : "Network connection unreachable." },
+      };
+    }
+  })();
+  serverSharedReads.set(url, entry);
+
+  const shared = await entry.promise;
+  return { ...shared, data: shared.data && typeof shared.data === "object" ? structuredClone(shared.data) : shared.data };
+}
+
 export async function apiFetch<T = any>(path: string, opts: Opts = {}): Promise<T> {
   const { method = "GET", body, auth, regAuth, form, query, cache, revalidate, headers: customHeaders, idempotencyKey } = opts;
 
@@ -178,9 +255,20 @@ export async function apiFetch<T = any>(path: string, opts: Opts = {}): Promise<
   /* A sleeping API instance must not hold a page render hostage — reads give
      up so the caller can fall back to its empty state. Writes are untouched:
      an order must never be abandoned mid-flight. */
-  if (method === "GET" && typeof AbortSignal !== "undefined" && "timeout" in AbortSignal) {
-    const timeoutMs = typeof window === "undefined" ? SERVER_READ_TIMEOUT_MS : CLIENT_READ_TIMEOUT_MS;
-    init.signal = AbortSignal.timeout(timeoutMs);
+  const isServer = typeof window === "undefined";
+  const readTimeoutMs =
+    method === "GET" && typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+      ? isServer
+        ? SERVER_READ_TIMEOUT_MS
+        : CLIENT_READ_TIMEOUT_MS
+      : 0;
+
+  /* Server renders share public reads (see serverSharedGet) and never retry: during a
+     rush every extra second a render waits on the API is memory the isolate holds. */
+  if (isServer && isPublicGet) {
+    const shared = await serverSharedGet(url, init, readTimeoutMs, ttlMs);
+    if (!shared.ok) throw new ApiError(extractDetail(shared.data, `Request failed (${shared.status})`), shared.status);
+    return shared.data as T;
   }
 
   let res: Response | null = null;
@@ -189,6 +277,8 @@ export async function apiFetch<T = any>(path: string, opts: Opts = {}): Promise<
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
+      // A fresh timeout per attempt: a signal that already fired would abort the retry instantly.
+      if (readTimeoutMs) init.signal = AbortSignal.timeout(readTimeoutMs);
       res = await fetch(url, init);
       // Retry once on transient proxy/restart 502-504 for safe reads, idempotent writes,
       // or gateway-dropped requests that never reached FastAPI.
