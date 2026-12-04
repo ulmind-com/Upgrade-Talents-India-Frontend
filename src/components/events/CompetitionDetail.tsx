@@ -408,12 +408,17 @@ export default function CompetitionDetail({
   }, [comp]);
 
   const [step, setStep] = useState<"register" | "submit" | "done">("register");
+  const [isEditingSubmission, setIsEditingSubmission] = useState(false);
   const [checkingEnrollment, setCheckingEnrollment] = useState(false);
   const [enrollmentInfo, setEnrollmentInfo] = useState<{
     reference?: string;
     registered_at?: string;
     submission_id?: string;
+    submission_files?: Record<string, string>;
+    submission_url?: string | null;
+    audio_url?: string | null;
     submitted_at?: string;
+    updated_at?: string | null;
     rank?: number;
     score?: number;
     payment_method?: string;
@@ -801,7 +806,11 @@ export default function CompetitionDetail({
               reference: reg.registration_reference,
               registered_at: reg.registered_at,
               submission_id: reg.submission_id,
-              submitted_at: reg.registered_at,
+              submission_files: reg.submission_files,
+              submission_url: reg.submission_url,
+              audio_url: reg.audio_url,
+              submitted_at: reg.updated_at || reg.submitted_at || reg.registered_at,
+              updated_at: reg.updated_at,
               payment_method: reg.payment_method,
               cash_payment: isCash,
               cash_status: reg.cash_status,
@@ -813,7 +822,7 @@ export default function CompetitionDetail({
             if ((reg as any).category) {
               setSelectedCategory((reg as any).category);
             }
-            if (reg.has_submitted || reg.submission_id) {
+            if (reg.has_submitted) {
               setStep("done");
               setMsg({ tone: "ok", text: "You have submitted your entry for this competition!" });
             } else {
@@ -862,14 +871,18 @@ export default function CompetitionDetail({
                 reference: match.registration_reference,
                 registered_at: match.registered_at,
                 submission_id: match.submission_id,
-                submitted_at: match.submitted_at,
+                submission_files: match.submission_files,
+                submission_url: match.submission_url,
+                audio_url: match.audio_url,
+                submitted_at: match.updated_at || match.submitted_at,
+                updated_at: match.updated_at,
                 rank: match.rank,
                 score: match.score,
                 payment_method: match.payment_method,
                 cash_payment: isCash,
                 cash_status: match.cash_status,
               });
-              if (match.has_submitted || match.submission_id) {
+              if (match.has_submitted) {
                 setStep("done");
                 setMsg({ tone: "ok", text: "You have submitted your entry for this competition!" });
               } else {
@@ -913,11 +926,17 @@ export default function CompetitionDetail({
                 setEnrollmentInfo({
                   reference: match.registration_reference,
                   registered_at: match.registered_at,
+                  submission_id: match.submission_id,
+                  submission_files: match.submission_files,
+                  submission_url: match.submission_url,
+                  audio_url: match.audio_url,
+                  submitted_at: match.updated_at || match.submitted_at,
+                  updated_at: match.updated_at,
                   payment_method: match.payment_method,
                   cash_payment: isCash,
                   cash_status: match.cash_status,
                 });
-                if (match.has_submitted || match.submission_id) {
+                if (match.has_submitted) {
                   setStep("done");
                   setMsg({ tone: "ok", text: "You have submitted your entry for this competition!" });
                 } else {
@@ -952,6 +971,24 @@ export default function CompetitionDetail({
       })
       .catch(() => {});
   }, [user, id, comp.title, comp.name, fields.length]);
+
+  useEffect(() => {
+    if (
+      step === "done" &&
+      !isResultsPublished &&
+      fields.length > 0 &&
+      typeof window !== "undefined" &&
+      window.location.hash === "#edit-submission"
+    ) {
+      setFiles({});
+      setIsEditingSubmission(true);
+      setStep("submit");
+      setMsg(null);
+      setTimeout(() => {
+        document.getElementById("register-action")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 120);
+    }
+  }, [step, isResultsPublished, fields.length]);
 
   // Smooth scroll to voting / contestants section if hash is present
   useEffect(() => {
@@ -1204,9 +1241,12 @@ export default function CompetitionDetail({
       const fieldIdName = f.name;
       const labelName = f.label || f.name;
 
+      const existingUploadedVal = enrollmentInfo?.submission_files?.[f.name];
+      const alreadyUploadedHere = isEditingSubmission && typeof existingUploadedVal === "string" && existingUploadedVal.trim().length > 0;
+
       if (isLinkField || (isDualField && mode === "link")) {
         if (!link) {
-          if (f.required !== false) missing.push(labelName);
+          if (f.required !== false && !alreadyUploadedHere) missing.push(labelName);
         } else {
           if (!/^https?:\/\//i.test(link)) {
             setMsg({ tone: "err", text: `Please enter a valid link starting with http:// or https:// for ${labelName}` });
@@ -1225,7 +1265,7 @@ export default function CompetitionDetail({
         }
       } else {
         if (!file) {
-          if (f.required !== false) missing.push(labelName);
+          if (f.required !== false && !alreadyUploadedHere) missing.push(labelName);
         } else {
           const lowerName = file.name.toLowerCase();
           const isDirectVideo = lowerName.endsWith(".mp4") || lowerName.endsWith(".mov") || lowerName.endsWith(".avi") || lowerName.endsWith(".mkv") || lowerName.endsWith(".webm") || file.type.startsWith("video/");
@@ -1251,7 +1291,12 @@ export default function CompetitionDetail({
     }
 
     if (payloadFiles.length === 0) {
-      setMsg({ tone: "err", text: "Please provide at least one entry file or link to submit." });
+      setMsg({
+        tone: "err",
+        text: isEditingSubmission
+          ? "Please select a new audio file or link to replace your existing entry."
+          : "Please provide at least one entry file or link to submit.",
+      });
       return;
     }
 
@@ -1261,11 +1306,23 @@ export default function CompetitionDetail({
       const subRes = await competeApi.submit(id, payloadFiles, fieldNames);
       setEnrollmentInfo((s) => ({
         ...s,
-        submission_id: subRes?.submission_id,
-        submitted_at: new Date().toISOString(),
+        submission_id: subRes?.submission_id || s?.submission_id,
+        submission_files: subRes?.files || s?.submission_files,
+        submission_url: subRes?.submission_url ?? s?.submission_url,
+        audio_url: subRes?.audio_url ?? s?.audio_url,
+        submitted_at: subRes?.updated_at || new Date().toISOString(),
+        updated_at: subRes?.updated_at || new Date().toISOString(),
       }));
+      setFiles({});
+      const wasEdit = isEditingSubmission;
+      setIsEditingSubmission(false);
       setStep("done");
-      setMsg({ tone: "ok", text: "Entry submitted successfully! It is now being evaluated." });
+      setMsg({
+        tone: "ok",
+        text: wasEdit
+          ? "Music / entry replaced successfully! Admin and Judges now see the updated track."
+          : "Entry submitted successfully! It is now being evaluated.",
+      });
     } catch (e: any) {
       setMsg({ tone: "err", text: e?.message || "Submission failed. Please check your files and try again." });
     } finally {
@@ -2071,15 +2128,58 @@ export default function CompetitionDetail({
                     <Trophy className="size-3.5" /> Results &amp; Feedback
                   </Link>
                 ) : (
-                  <Link
-                    href={`/leaderboard?competition=${id}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--fg)] hover:border-[var(--border-strong)]"
-                  >
-                    Leaderboard →
-                  </Link>
+                  <>
+                    {fields.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFiles({});
+                          setIsEditingSubmission(true);
+                          setStep("submit");
+                          setMsg(null);
+                          setTimeout(() => {
+                            document.getElementById("register-action")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                          }, 80);
+                        }}
+                        className="cursor-pointer inline-flex items-center gap-1.5 rounded-full border border-violet-400/50 bg-violet-500/20 px-4 py-1.5 text-xs font-bold text-violet-100 hover:bg-violet-500/35 transition-colors shadow-xs"
+                      >
+                        <Upload className="size-3.5 text-violet-300" />
+                        <span>Replace / Edit Music</span>
+                      </button>
+                    )}
+                    <Link
+                      href={`/leaderboard?competition=${id}`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--fg)] hover:border-[var(--border-strong)]"
+                    >
+                      Leaderboard →
+                    </Link>
+                  </>
                 )}
               </div>
             </div>
+
+            {/* Uploaded Track / Entry Live Preview */}
+            {(enrollmentInfo?.audio_url || enrollmentInfo?.submission_url) && (
+              <div className="mt-4 rounded-xl border border-emerald-500/25 bg-black/30 p-3 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex items-center gap-2 shrink-0 text-xs font-semibold text-emerald-300">
+                  <Music className="size-4 text-emerald-400" />
+                  <span>Current Uploaded Track:</span>
+                </div>
+                {enrollmentInfo.audio_url ? (
+                  <audio controls src={enrollmentInfo.audio_url} className="w-full sm:flex-1 h-8" />
+                ) : (
+                  <a
+                    href={enrollmentInfo.submission_url || "#"}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs text-sky-300 hover:underline truncate"
+                  >
+                    <ExternalLink className="size-3.5 shrink-0" />
+                    <span className="truncate">{enrollmentInfo.submission_url}</span>
+                  </a>
+                )}
+              </div>
+            )}
           </motion.div>
         )}
 
@@ -2674,7 +2774,7 @@ export default function CompetitionDetail({
             <div className="border-b border-[var(--border)] p-5">
               <p className="font-display text-lg font-bold">
                 {step === "submit"
-                  ? "Submit Your Entry"
+                  ? (isEditingSubmission ? "Replace / Edit Your Music" : "Submit Your Entry")
                   : effectiveComp.round_1_completed
                   ? "Stage 2 in Progress"
                   : !lifecycle.canRegister
@@ -2683,7 +2783,9 @@ export default function CompetitionDetail({
               </p>
               <p className="mt-1 text-[12.5px] text-[var(--fg-muted)]">
                 {step === "submit"
-                  ? "You are enrolled. Upload your performance entry."
+                  ? (isEditingSubmission
+                      ? "Upload a new MP3 track or link to replace your previous submission. Admin and Judges see the change automatically."
+                      : "You are enrolled. Upload your performance entry.")
                   : effectiveComp.round_1_completed
                   ? "Round 1 auditions have ended. Registration is permanently closed."
                   : lifecycle.regMessage}
@@ -3207,11 +3309,32 @@ export default function CompetitionDetail({
                   )}
                 </div>
                 <div className="flex items-center justify-between">
-                  <p className="text-[13px] font-semibold">Submit your entry</p>
+                  <p className="text-[13px] font-semibold">
+                    {isEditingSubmission ? "Choose new audio / entry to replace" : "Submit your entry"}
+                  </p>
                   <span className="text-[11px] text-[var(--fg-subtle)]">
                     {fields.length === 1 ? "Required entry" : `${fields.length} required items`}
                   </span>
                 </div>
+                {isEditingSubmission && (enrollmentInfo?.audio_url || enrollmentInfo?.submission_url) && (
+                  <div className="mt-2.5 rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-xs">
+                    <p className="font-semibold text-violet-200 mb-1.5 flex items-center gap-1.5">
+                      <Music className="size-3.5 text-violet-300" /> Currently Uploaded Track
+                    </p>
+                    {enrollmentInfo.audio_url ? (
+                      <audio controls src={enrollmentInfo.audio_url} className="w-full h-8" />
+                    ) : (
+                      <a
+                        href={enrollmentInfo.submission_url || "#"}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-sky-300 hover:underline truncate block"
+                      >
+                        {enrollmentInfo.submission_url}
+                      </a>
+                    )}
+                  </div>
+                )}
                 <div className="mt-3 flex flex-col gap-3.5">
                   {fields.map((f) => {
                     const fType = String(f.type || "URL").toUpperCase();
@@ -3427,15 +3550,32 @@ export default function CompetitionDetail({
                     );
                   })}
                 </div>
-                <button
-                  onClick={doSubmit}
-                  disabled={busy}
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full py-3 text-[13.5px] font-bold text-[var(--on-accent)] transition-opacity disabled:opacity-50"
-                  style={{ background: "var(--grad-brand)" }}
-                >
-                  {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />}
-                  Submit entry
-                </button>
+                <div className={cn("mt-4 flex gap-2", isEditingSubmission ? "flex-col sm:flex-row" : "")}>
+                  {isEditingSubmission && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        setIsEditingSubmission(false);
+                        setFiles({});
+                        setStep("done");
+                        setMsg(null);
+                      }}
+                      className="inline-flex flex-1 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface-2)] py-3 text-[13px] font-bold text-[var(--fg)] hover:bg-[var(--border)] transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                  <button
+                    onClick={doSubmit}
+                    disabled={busy}
+                    className="inline-flex w-full flex-1 items-center justify-center gap-2 rounded-full py-3 text-[13.5px] font-bold text-[var(--on-accent)] transition-opacity disabled:opacity-50 cursor-pointer"
+                    style={{ background: "var(--grad-brand)" }}
+                  >
+                    {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />}
+                    {isEditingSubmission ? "Save & Replace Music" : "Submit entry"}
+                  </button>
+                </div>
               </>
             ) : (
               /* Step === "done": Enrolled & Entry Submitted Overview */

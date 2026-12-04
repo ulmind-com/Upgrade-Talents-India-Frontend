@@ -695,6 +695,11 @@ export const competeApi = {
       registration_reference?: string;
       has_submitted?: boolean;
       submission_id?: string;
+      submission_files?: Record<string, string>;
+      submission_url?: string | null;
+      audio_url?: string | null;
+      submitted_at?: string | null;
+      updated_at?: string | null;
       registered_at?: string;
     }>(`/api/v1/competitions/${id}/my-registration`, { auth: true, cache: "no-store" }),
   eligibility: (id: string, category?: string, date_of_birth?: string) =>

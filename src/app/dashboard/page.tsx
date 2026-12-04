@@ -13,7 +13,7 @@ import {
   ExternalLink, GraduationCap, ShieldCheck, MapPin, Phone,
   Mail, Flame, Star, Send, Layers, Package, Banknote,
   ChevronLeft, ChevronRight, Share2, Bell, Settings, Eye, Briefcase, LogOut, Search, Radio,
-  Gift, Users, MessageCircle, Zap, TrendingUp, CheckCircle, KeyRound,
+  Gift, Users, MessageCircle, Zap, TrendingUp, CheckCircle, KeyRound, Music,
 } from "lucide-react";
 import {
   bookingsApi, vipApi, profileApi, rewardsApi, certificatesApi, shopApi, publicApi,
@@ -1101,6 +1101,14 @@ export default function DashboardPage() {
                           {!isPaid ? "Complete Payment" : hasSubmitted ? "View Competition" : "Upload Your Entry"}
                           <ArrowUpRight className="size-3.5" />
                         </Link>
+                        {hasSubmitted && (
+                          <Link
+                            href={`/competitions/${compId}#edit-submission`}
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-violet-500/40 bg-violet-500/15 py-2 text-xs font-bold text-violet-200 hover:bg-violet-500/25 transition-colors"
+                          >
+                            <Music className="size-3.5 text-violet-300" /> Replace / Edit Music
+                          </Link>
+                        )}
                         {hasSubmitted && (
                           <Link
                             href={`/competitions/${compId}/results`}
