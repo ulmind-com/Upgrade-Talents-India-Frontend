@@ -7,7 +7,7 @@ import { X, Minus, Plus, Trash2, ShoppingBag, ArrowRight, CheckCircle2, ArrowLef
 import { useAuth, useTheme } from "@/components/motion/Providers";
 import SlideCommit from "@/components/ui/SlideCommit";
 import { sanitizePublicEnv, shopApi } from "@/lib/api";
-import { formatINR } from "@/lib/utils";
+import { formatINR, getValidRazorpayOrderId, formatRazorpayContact, getRazorpayDisplayConfig } from "@/lib/utils";
 
 declare global {
   interface Window {
@@ -310,11 +310,15 @@ function CartDrawer() {
       const checkout = paymentDetails?.checkout_data;
       const keyId =
         checkout?.key ||
-        sanitizePublicEnv(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID) ||
-        "rzp_test_TBRo7AUeaKIhKB";
+        sanitizePublicEnv(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID);
+      if (!keyId) {
+        setBusy(false);
+        setErr("Payment gateway is not configured yet. Please contact support.");
+        return;
+      }
       const rawOrderId = checkout?.order_id || paymentDetails?.provider_order_id;
-      // Only pass order_id to Razorpay SDK if it is a real Razorpay order ID (starts with order_)
-      const validOrderId = rawOrderId && String(rawOrderId).startsWith("order_") ? String(rawOrderId) : undefined;
+      const validOrderId = getValidRazorpayOrderId(rawOrderId);
+      const normalizedContact = formatRazorpayContact(phone || user?.phone_number);
 
       const rzpOptions: any = {
         key: keyId,
@@ -325,9 +329,10 @@ function CartDrawer() {
         prefill: {
           email: user?.email || "",
           name: full_name || user?.name || "",
-          contact: phone || user?.phone_number || "",
+          ...(normalizedContact ? { contact: normalizedContact } : {}),
           ...(checkout?.prefill || {}),
         },
+        config: getRazorpayDisplayConfig(),
         theme: { color: "#ff7a00" },
         modal: {
           ondismiss: () => {

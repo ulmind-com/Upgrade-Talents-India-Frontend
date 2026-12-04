@@ -17,7 +17,7 @@ import { SectionLabel, Badge } from "@/components/ui/Primitives";
 import { useAuth } from "@/components/motion/Providers";
 import FormattedDescription from "@/components/ui/FormattedDescription";
 import { competeApi, profileApi, publicApi, certificatesApi, sanitizePublicEnv } from "@/lib/api";
-import { imageFor, formatEventDate, formatINR, cn } from "@/lib/utils";
+import { imageFor, formatEventDate, formatINR, cn, getValidRazorpayOrderId, formatRazorpayContact, getRazorpayDisplayConfig } from "@/lib/utils";
 import { getCompetitionLifecycle } from "@/lib/competition-lifecycle";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import ShareCompetitionModal from "@/components/events/ShareCompetitionModal";
@@ -1151,18 +1151,22 @@ export default function CompetitionDetail({
 
       const feeAmount = (checkout.amount ? checkout.amount / 100 : 0) || activeCategoryFee;
 
+      const validOrderId = getValidRazorpayOrderId(checkout.order_id || pInfo.order_id);
+      const normalizedContact = formatRazorpayContact(user?.phone_number);
+
       const rzp = new (window as any).Razorpay({
         key: keyId,
         amount: checkout.amount || Math.round(feeAmount * 100),
         currency: checkout.currency || "INR",
         name: "Upgrade Talents India",
         description: `Entry Fee — ${comp.title || comp.name || "Competition"}`,
-        order_id: checkout.order_id || pInfo.order_id,
+        ...(validOrderId ? { order_id: validOrderId } : {}),
         prefill: {
           email: user?.email || "",
           name: user?.name || "",
-          contact: user?.phone_number || "",
+          ...(normalizedContact ? { contact: normalizedContact } : {}),
         },
+        config: getRazorpayDisplayConfig(),
         theme: { color: "#bfff2e" },
         modal: {
           ondismiss: () => {

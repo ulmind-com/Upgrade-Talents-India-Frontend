@@ -25,7 +25,7 @@ import PasskeyManager from "@/components/account/PasskeyManager";
 import ShareReferralModal from "@/components/account/ShareReferralModal";
 import { Badge, Button, SectionLabel, Spotlights } from "@/components/ui/Primitives";
 import { Reveal, SplitHeading } from "@/components/motion/Reveal";
-import { cn, formatEventDate, formatINR, isEventExpired, imageFor, FALLBACK_IMAGES, parseDate, istParts, IST_TZ } from "@/lib/utils";
+import { cn, formatEventDate, formatINR, isEventExpired, imageFor, FALLBACK_IMAGES, parseDate, istParts, IST_TZ, getValidRazorpayOrderId, formatRazorpayContact, getRazorpayDisplayConfig } from "@/lib/utils";
 import { TicketPass } from "@/components/ticket/TicketPass";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { useRealtimeSubscription } from "@/lib/realtime";
@@ -3777,18 +3777,22 @@ function VipDashboardTab({ vipBookings, vipPasses, user }: { vipBookings: any[];
         return;
       }
 
+      const validOrderId = getValidRazorpayOrderId(paymentDetails.order_id);
+      const normalizedContact = formatRazorpayContact(user?.phone_number);
+
       const rzp = new window.Razorpay({
         key: paymentDetails.key_id,
         amount: paymentDetails.amount,
         currency: paymentDetails.currency,
         name: "Upgrade Talents India",
         description: `VIP Booking - ${b.booking_reference}`,
-        order_id: paymentDetails.order_id,
+        ...(validOrderId ? { order_id: validOrderId } : {}),
         prefill: {
           name: user?.name || "",
           email: user?.email || "",
-          contact: user?.phone_number || "",
+          ...(normalizedContact ? { contact: normalizedContact } : {}),
         },
+        config: getRazorpayDisplayConfig(),
         theme: { color: "#bfff2e" },
         handler: async (response: any) => {
           setPaySuccess(bId);

@@ -11,7 +11,7 @@ import { registrationsApi, profileApi, walletApi, sanitizePublicEnv } from "@/li
 import { useAuth } from "@/components/motion/Providers";
 import { Badge, Button, SectionLabel } from "@/components/ui/Primitives";
 import { Reveal } from "@/components/motion/Reveal";
-import { formatEventDate, formatINR, imageFor } from "@/lib/utils";
+import { formatEventDate, formatINR, imageFor, getValidRazorpayOrderId, formatRazorpayContact, getRazorpayDisplayConfig } from "@/lib/utils";
 import CoinRedeem from "@/components/account/CoinRedeem";
 import FormattedDescription from "@/components/ui/FormattedDescription";
 
@@ -110,14 +110,22 @@ export default function LearnDetail({ item, kind }: { item: CourseItem; kind: "c
         return;
       }
 
+      const validOrderId = getValidRazorpayOrderId(checkout.order_id || info.order_id);
+      const normalizedContact = formatRazorpayContact(user?.phone_number);
+
       const rzp = new window.Razorpay({
         key: keyId,
         amount: checkout.amount || Math.round((res.payable_amount ?? item.price) * 100),
         currency: checkout.currency || "INR",
         name: "Upgrade Talents India",
         description: `${label} fee — ${item.title}`,
-        order_id: checkout.order_id || info.order_id,
-        prefill: { email: user?.email || "", name: user?.name || "", contact: user?.phone_number || "" },
+        ...(validOrderId ? { order_id: validOrderId } : {}),
+        prefill: {
+          email: user?.email || "",
+          name: user?.name || "",
+          ...(normalizedContact ? { contact: normalizedContact } : {}),
+        },
+        config: getRazorpayDisplayConfig(),
         theme: { color: "#f97316" },
         modal: {
           ondismiss: () => {

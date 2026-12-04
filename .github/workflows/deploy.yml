@@ -28,6 +28,7 @@ jobs:
       - name: Build for Cloudflare Workers
         env:
           NEXT_PUBLIC_API_BASE_URL: https://event-management-backend-nijj.onrender.com
+          NEXT_PUBLIC_RAZORPAY_KEY_ID: rzp_live_U2UuCkGYokxBvh
         run: npx opennextjs-cloudflare build
 
       - name: Deploy to Cloudflare Workers

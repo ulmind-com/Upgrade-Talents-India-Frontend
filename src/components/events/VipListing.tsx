@@ -9,7 +9,7 @@ import { Reveal, StaggerGroup, StaggerItem } from "@/components/motion/Reveal";
 import { SectionLabel } from "@/components/ui/Primitives";
 import { useAuth } from "@/components/motion/Providers";
 import { vipApi, ApiError, sanitizePublicEnv } from "@/lib/api";
-import { formatINR } from "@/lib/utils";
+import { formatINR, getValidRazorpayOrderId, formatRazorpayContact, getRazorpayDisplayConfig } from "@/lib/utils";
 
 declare global { interface Window { Razorpay?: any } }
 
@@ -231,6 +231,9 @@ function BookingModal({ offering, user, onClose }: { offering: Offering | null; 
         throw new ApiError("Payment gateway is not configured yet. Please contact support.", 0);
       }
 
+      const validOrderId = getValidRazorpayOrderId(checkout.order_id || paymentDetails.provider_order_id);
+      const normalizedContact = formatRazorpayContact(user?.phone_number);
+
       // 6. Open Razorpay Checkout Popup
       const rzp = new window.Razorpay({
         key: keyId,
@@ -238,13 +241,14 @@ function BookingModal({ offering, user, onClose }: { offering: Offering | null; 
         currency: checkout.currency || paymentDetails.currency || "INR",
         name: checkout.name || "Upgrade Talents India",
         description: checkout.description || `VIP Pass — ${offering!.event.title || offering!.event.name}`,
-        order_id: checkout.order_id || paymentDetails.provider_order_id,
+        ...(validOrderId ? { order_id: validOrderId } : {}),
         prefill: {
           email: user?.email || "",
           name: user?.name || "",
-          contact: user?.phone_number || "",
+          ...(normalizedContact ? { contact: normalizedContact } : {}),
           ...(checkout.prefill || {}),
         },
+        config: getRazorpayDisplayConfig(),
         theme: { color: "#bfff2e" },
         modal: {
           ondismiss: () => {

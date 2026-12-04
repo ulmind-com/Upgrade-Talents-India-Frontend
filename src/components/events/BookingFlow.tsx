@@ -28,7 +28,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
-import { cn, formatEventDate, formatINR, isEventExpired, isDeadlinePassed, FALLBACK_IMAGES } from "@/lib/utils";
+import { cn, formatEventDate, formatINR, isEventExpired, isDeadlinePassed, FALLBACK_IMAGES, getValidRazorpayOrderId, formatRazorpayContact, getRazorpayDisplayConfig } from "@/lib/utils";
 import { activitiesApi, bookingsApi, paymentsApi, sanitizePublicEnv, type EventItem, type TicketTier, ApiError } from "@/lib/api";
 import { useAuth, useTheme, scrollPageTo } from "@/components/motion/Providers";
 import FormattedDescription from "@/components/ui/FormattedDescription";
@@ -861,10 +861,7 @@ export default function BookingFlow({
       if (!keyId) throw new ApiError("Payment gateway is not configured yet. Please contact support.", 0);
 
       const rawOrderId = info.order_id || info.checkout_data?.order_id;
-      const validOrderId =
-        rawOrderId && String(rawOrderId).startsWith("order_") && !String(rawOrderId).startsWith("order_rzp_")
-          ? String(rawOrderId)
-          : undefined;
+      const validOrderId = getValidRazorpayOrderId(rawOrderId);
       if (!validOrderId) {
         throw new ApiError(
           "Could not initialize a valid Razorpay payment order. Please try again or use Cash Spot Pass.",
@@ -872,8 +869,7 @@ export default function BookingFlow({
         );
       }
 
-      const cleanDigits = String(user?.phone_number || "").replace(/\D/g, "");
-      const normalizedContact = cleanDigits.length >= 10 ? cleanDigits.slice(-10) : "";
+      const normalizedContact = formatRazorpayContact(user?.phone_number);
 
       const rzp = new window.Razorpay({
         key: keyId,
@@ -887,13 +883,7 @@ export default function BookingFlow({
           name: user?.name || "",
           ...(normalizedContact ? { contact: normalizedContact } : {}),
         },
-        config: {
-          display: {
-            preferences: {
-              show_default_blocks: true,
-            },
-          },
-        },
+        config: getRazorpayDisplayConfig(),
         theme: { color: "#e50914" },
         modal: {
           ondismiss: () => {
@@ -1749,7 +1739,7 @@ export default function BookingFlow({
                       >
                         <CreditCard className="size-6 mb-1.5 text-[var(--primary)]" />
                         <span className="font-mono text-xs font-bold uppercase text-[var(--fg)]">Online Payment</span>
-                        <span className="font-mono text-[10px] text-[var(--fg-subtle)] mt-0.5">UPI, Cards, NetBanking</span>
+                        <span className="font-mono text-[10px] text-[var(--fg-subtle)] mt-0.5">UPI / QR, Cards, NetBanking</span>
                       </button>
 
                       <button

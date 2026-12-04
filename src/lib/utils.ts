@@ -274,3 +274,38 @@ export function onImageError(seed: string | number = 0) {
 export function truncate(text = "", max = 140) {
   return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
 }
+
+/** Returns valid live/test Razorpay order ID, stripping any mock `order_rzp_*` fallback. */
+export function getValidRazorpayOrderId(orderId: unknown): string | undefined {
+  if (!orderId) return undefined;
+  const s = String(orderId).trim();
+  return s.startsWith("order_") && !s.startsWith("order_rzp_") ? s : undefined;
+}
+
+/** Normalizes an Indian mobile number to 10 digits for Razorpay Checkout prefill. */
+export function formatRazorpayContact(phone: unknown): string | undefined {
+  const digits = String(phone || "").replace(/\D/g, "");
+  return digits.length >= 10 ? digits.slice(-10) : undefined;
+}
+
+/**
+ * Places UPI / QR Code first in Razorpay Standard Checkout while retaining
+ * Card, NetBanking and Wallet. Omitting `flows` allows Razorpay to show
+ * Dynamic QR on desktop screens and UPI App Intent on mobile viewports.
+ */
+export function getRazorpayDisplayConfig() {
+  return {
+    display: {
+      blocks: {
+        upi_qr: {
+          name: "UPI / QR Code",
+          instruments: [{ method: "upi" }],
+        },
+      },
+      sequence: ["block.upi_qr", "card", "netbanking", "wallet"],
+      preferences: {
+        show_default_blocks: true,
+      },
+    },
+  };
+}
