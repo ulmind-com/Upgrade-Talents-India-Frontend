@@ -110,19 +110,61 @@ interface CfExecutionContext {
   passThroughOnException?: () => void;
 }
 
+function buildStaleCacheRequest(cacheKey: Request): Request {
+  const staleUrl = new URL(cacheKey.url);
+  staleUrl.searchParams.set("__cf_stale", "1");
+  return new Request(staleUrl.toString(), { method: "GET" });
+}
+
+function transientRecoveryHtml(): Response {
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reconnecting | Upgrade Talents India</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#05060d;color:#fff;font-family:system-ui,-apple-system,sans-serif;padding:24px;text-align:center}.card{max-width:420px;padding:32px;border-radius:24px;border:1px solid rgba(255,255,255,.12);background:#0d1021}button{margin-top:16px;padding:12px 24px;border-radius:999px;border:0;background:#bfff2e;color:#000;font-weight:700;cursor:pointer}</style></head><body><div class="card"><h2>Refreshing Connection...</h2><p style="color:#a1a1aa;font-size:14px">Our server is updating or experiencing high traffic. Automatically retrying in 2 seconds.</p><button onclick="location.reload()">Try Again Now</button></div><script>setTimeout(function(){location.reload()},2000)</script></body></html>`;
+  return new Response(html, {
+    status: 503,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Retry-After": "2",
+    },
+  });
+}
+
+async function fetchOriginWithRetry(
+  request: Request,
+  env: CfEnv,
+  ctx: CfExecutionContext
+): Promise<Response> {
+  const canRetry = request.method === "GET" || request.method === "HEAD";
+  const retryReq = canRetry ? request.clone() : null;
+  try {
+    const resp = await openNextWorker.fetch(request, env, ctx);
+    if (resp.status >= 500 && retryReq) {
+      return await openNextWorker.fetch(retryReq, env, ctx);
+    }
+    return resp;
+  } catch (err) {
+    if (retryReq) {
+      return await openNextWorker.fetch(retryReq, env, ctx);
+    }
+    throw err;
+  }
+}
+
 /**
  * Edge caching wrapper around OpenNext so concurrent traffic spikes hit
- * Cloudflare Cache API in sub-millisecond CPU time instead of invoking SSR.
+ * Cloudflare Cache API in sub-millisecond CPU time instead of invoking SSR,
+ * with stale-if-error protection against transient deploy/origin blips.
  */
 const worker = {
   async fetch(request: Request, env: CfEnv, ctx: CfExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const cacheable = isPublicCacheableGet(request, url);
+    const acceptsHtml = (request.headers.get("accept") || "").includes("text/html");
 
     if (cacheable && typeof caches !== "undefined") {
+      const edgeCache = (caches as unknown as { default: Cache }).default;
+      const cacheKey = buildEdgeCacheRequest(request, url);
+      const staleKey = buildStaleCacheRequest(cacheKey);
       try {
-        const edgeCache = (caches as unknown as { default: Cache }).default;
-        const cacheKey = buildEdgeCacheRequest(request, url);
         const cached = await edgeCache.match(cacheKey);
         if (cached) {
           const hitHeaders = new Headers(cached.headers);
@@ -134,7 +176,7 @@ const worker = {
           });
         }
 
-        const originResp = await openNextWorker.fetch(request, env, ctx);
+        const originResp = await fetchOriginWithRetry(request, env, ctx);
         const hasSetCookie = originResp.headers.has("Set-Cookie");
 
         /* Every route reaching here passed `isPublicCacheableGet` (unpersonalized public shell;
@@ -142,19 +184,31 @@ const worker = {
            even if Next.js emitted `private, no-store` from `searchParams` or dynamic `[id]`. */
         if (originResp.status === 200 && !hasSetCookie) {
           const [clientBody, cacheBody] = originResp.body ? originResp.body.tee() : [null, null];
+          const [freshBody, staleBody] = cacheBody ? cacheBody.tee() : [null, null];
           const headers = new Headers(originResp.headers);
-          headers.set("Cache-Control", "public, max-age=10, s-maxage=30, stale-while-revalidate=120");
-          headers.set("CDN-Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
+          headers.set("Cache-Control", "public, max-age=15, s-maxage=60, stale-while-revalidate=600, stale-if-error=86400");
+          headers.set("CDN-Cache-Control", "public, s-maxage=60, stale-while-revalidate=600, stale-if-error=86400");
           headers.set("Vary", "Accept-Encoding");
           headers.set("X-UTI-Edge-Cache", "MISS");
 
-          if (cacheBody) {
-            const toStore = new Response(cacheBody, {
+          if (freshBody) {
+            const toStore = new Response(freshBody, {
               status: originResp.status,
               statusText: originResp.statusText,
               headers,
             });
             ctx.waitUntil(edgeCache.put(cacheKey, toStore).catch(() => {}));
+          }
+          if (staleBody) {
+            const staleHeaders = new Headers(headers);
+            staleHeaders.set("Cache-Control", "public, max-age=86400");
+            staleHeaders.set("CDN-Cache-Control", "public, max-age=86400");
+            const toStoreStale = new Response(staleBody, {
+              status: originResp.status,
+              statusText: originResp.statusText,
+              headers: staleHeaders,
+            });
+            ctx.waitUntil(edgeCache.put(staleKey, toStoreStale).catch(() => {}));
           }
 
           return new Response(clientBody, {
@@ -163,13 +217,48 @@ const worker = {
             headers,
           });
         }
+
+        if (originResp.status >= 500) {
+          const stale = await edgeCache.match(staleKey).catch(() => undefined);
+          if (stale) {
+            const staleHeaders = new Headers(stale.headers);
+            staleHeaders.set("X-UTI-Edge-Cache", "STALE-IF-ERROR");
+            staleHeaders.set("Cache-Control", "no-store");
+            return new Response(stale.body, {
+              status: 200,
+              headers: staleHeaders,
+            });
+          }
+          if (acceptsHtml) return transientRecoveryHtml();
+        }
         return originResp;
       } catch {
-        return openNextWorker.fetch(request, env, ctx);
+        const stale = await edgeCache.match(staleKey).catch(() => undefined);
+        if (stale) {
+          const staleHeaders = new Headers(stale.headers);
+          staleHeaders.set("X-UTI-Edge-Cache", "STALE-IF-ERROR");
+          staleHeaders.set("Cache-Control", "no-store");
+          return new Response(stale.body, { status: 200, headers: staleHeaders });
+        }
+        if (acceptsHtml) return transientRecoveryHtml();
       }
     }
 
-    return openNextWorker.fetch(request, env, ctx);
+    try {
+      const resp = await fetchOriginWithRetry(request, env, ctx);
+      if (resp.status >= 500 && acceptsHtml && request.method === "GET") {
+        return transientRecoveryHtml();
+      }
+      return resp;
+    } catch {
+      if (acceptsHtml && request.method === "GET") {
+        return transientRecoveryHtml();
+      }
+      return new Response(JSON.stringify({ detail: "Temporary gateway error, please retry." }), {
+        status: 503,
+        headers: { "Content-Type": "application/json", "Retry-After": "2" },
+      });
+    }
   },
 };
 

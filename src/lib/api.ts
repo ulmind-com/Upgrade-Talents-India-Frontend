@@ -185,20 +185,30 @@ export async function apiFetch<T = any>(path: string, opts: Opts = {}): Promise<
 
   let res: Response | null = null;
   let lastError: any = null;
-  const maxAttempts = method === "GET" ? 1 : 2;
+  const maxAttempts = 2;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       res = await fetch(url, init);
+      // Retry once on transient proxy/restart 502-504 for safe reads, idempotent writes,
+      // or gateway-dropped requests that never reached FastAPI.
+      const isTransientGatewayStatus = res.status === 502 || res.status === 503 || res.status === 504;
+      const canRetryStatus = isTransientGatewayStatus && (method === "GET" || method === "HEAD" || Boolean(idempotencyKey));
+      if (canRetryStatus && attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 400));
+        continue;
+      }
       break;
     } catch (e: any) {
       lastError = e;
-      if (e?.name === "TimeoutError" || e?.name === "AbortError") {
-        throw new ApiError("The server took too long to respond. Please try again.", 0);
-      }
-      if (attempt < maxAttempts) {
-        await new Promise((r) => setTimeout(r, 600));
+      const isTimeout = e?.name === "TimeoutError" || e?.name === "AbortError";
+      const canRetryErr = (method === "GET" || method === "HEAD" || Boolean(idempotencyKey)) && attempt < maxAttempts;
+      if (canRetryErr) {
+        await new Promise((r) => setTimeout(r, isTimeout ? 250 : 500));
         continue;
+      }
+      if (isTimeout) {
+        throw new ApiError("The server took too long to respond. Please try again.", 0);
       }
     }
   }
