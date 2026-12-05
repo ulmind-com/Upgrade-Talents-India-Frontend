@@ -1,5 +1,6 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 import Link from "next/link";
 import { AlertCircle, RotateCcw, Home } from "lucide-react";
@@ -13,6 +14,7 @@ export default function ErrorBoundary({
 }) {
   useEffect(() => {
     // Log the error for client diagnostic tracking
+    Sentry.captureException(error);
     console.error("Application error captured:", error);
   }, [error]);
 

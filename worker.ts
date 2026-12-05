@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
+import * as Sentry from "@sentry/nextjs/cloudflare";
 // @ts-ignore — `.open-next/worker.js` is generated during `opennextjs-cloudflare build`.
 import { default as openNextWorker, DOQueueHandler, DOShardedTagCache, BucketCachePurge } from "./.open-next/worker.js";
 
@@ -61,7 +62,7 @@ const APP_SHELL_PREFIXES = [
 ];
 
 /* Never cached: APIs, framework internals, one-off tokens, per-order pages, search. */
-const PRIVATE_PREFIXES = ["/api/", "/_next/", "/verify", "/search", "/shop/orders", "/merchandise"];
+const PRIVATE_PREFIXES = ["/api/", "/_next/", "/monitoring", "/verify", "/search", "/shop/orders", "/merchandise"];
 
 /* Served from cache without a refresh for this long; after that a background render
    refreshes it while users keep receiving the cached copy. */
@@ -414,14 +415,27 @@ const worker = {
 
     try {
       const resp: Response = await openNextWorker.fetch(request, env, ctx);
-      if (resp.status >= 500 && acceptsHtml && request.method === "GET") {
-        return transientRecoveryHtml();
+      if (resp.status >= 500) {
+        Sentry.captureMessage(`Website Worker HTTP ${resp.status} on ${url.pathname}`, "error");
+        if (acceptsHtml && request.method === "GET") {
+          return transientRecoveryHtml();
+        }
       }
       return resp;
-    } catch {
+    } catch (err) {
+      Sentry.captureException(err);
       return gatewayError(acceptsHtml, request.method);
     }
   },
 };
 
-export default worker;
+export default Sentry.withSentry(
+  (env: CfEnv) => ({
+    dsn:
+      (typeof env?.NEXT_PUBLIC_SENTRY_DSN === "string" && env.NEXT_PUBLIC_SENTRY_DSN) ||
+      "https://af9474985b06507ed393212e23eddac1@o4512550471401472.ingest.us.sentry.io/4512550516555776",
+    environment: "production",
+    tracesSampleRate: 0.1,
+  }),
+  worker
+);

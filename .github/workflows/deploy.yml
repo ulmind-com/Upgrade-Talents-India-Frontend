@@ -29,6 +29,8 @@ jobs:
         env:
           NEXT_PUBLIC_API_BASE_URL: https://event-management-backend-nijj.onrender.com
           NEXT_PUBLIC_RAZORPAY_KEY_ID: rzp_live_U2UuCkGYokxBvh
+          NEXT_PUBLIC_SENTRY_DSN: https://af9474985b06507ed393212e23eddac1@o4512550471401472.ingest.us.sentry.io/4512550516555776
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: npx opennextjs-cloudflare build
 
       - name: Deploy to Cloudflare Workers
