@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Reveal, StaggerGroup, StaggerItem } from "@/components/motion/Reveal";
 import { SectionLabel, Badge } from "@/components/ui/Primitives";
-import { useAuth } from "@/components/motion/Providers";
+import { useAuth, scrollPageTo } from "@/components/motion/Providers";
 import FormattedDescription from "@/components/ui/FormattedDescription";
 import { competeApi, profileApi, publicApi, certificatesApi, sanitizePublicEnv } from "@/lib/api";
 import { imageFor, formatEventDate, formatINR, cn, getValidRazorpayOrderId, formatRazorpayContact, getRazorpayDisplayConfig } from "@/lib/utils";
@@ -538,6 +538,23 @@ export default function CompetitionDetail({
     setTimeout(() => {
       myLineupRowRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 120);
+  }, []);
+
+  // On phones the registration panel sits below the long details column. When a
+  // step change (register → upload → done) swaps its content for a shorter one,
+  // the browser stays clamped far below it, so bring the panel's top back into
+  // view. On desktop the panel is sticky and already visible, so this is a no-op.
+  const revealRegisterPanel = useCallback(() => {
+    if (typeof window === "undefined") return;
+    const run = () => {
+      const el = document.getElementById("register-action");
+      if (!el) return;
+      const top = el.getBoundingClientRect().top;
+      if (top >= 72 && top <= window.innerHeight * 0.6) return;
+      scrollPageTo(window.scrollY + top - 96);
+    };
+    requestAnimationFrame(() => requestAnimationFrame(run));
+    window.setTimeout(run, 160);
   }, []);
 
   const loadStageData = useCallback(async () => {
@@ -1121,6 +1138,7 @@ export default function CompetitionDetail({
           category: regRes.category || chosenCat,
         }));
         setStep(fields.length ? "submit" : "done");
+        revealRegisterPanel();
         loadLeaderboard();
         if (isCash) {
           setMsg({
@@ -1192,6 +1210,7 @@ export default function CompetitionDetail({
               category: regRes.category || chosenCat,
             }));
             setStep(fields.length ? "submit" : "done");
+            revealRegisterPanel();
             setMsg({ tone: "ok", text: "Payment verified! You are registered. Please upload your entry below." });
             loadLeaderboard();
           } catch (e: any) {
@@ -1212,6 +1231,7 @@ export default function CompetitionDetail({
       const m = String(e?.message || "");
       if (/already registered and confirmed/i.test(m)) {
         setStep(fields.length ? "submit" : "done");
+        revealRegisterPanel();
         setMsg({ tone: "ok", text: "You're already registered. Upload your entry below." });
         loadLeaderboard();
       } else {
@@ -1321,6 +1341,7 @@ export default function CompetitionDetail({
       const wasEdit = isEditingSubmission;
       setIsEditingSubmission(false);
       setStep("done");
+      revealRegisterPanel();
       setMsg({
         tone: "ok",
         text: wasEdit
@@ -1453,12 +1474,12 @@ export default function CompetitionDetail({
             className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border-2 border-emerald-500/40 bg-emerald-500/10 p-5 shadow-lg"
           >
             <div className="flex items-center gap-3">
-              <div className="grid size-11 place-items-center rounded-xl bg-emerald-500/20 text-emerald-400">
+              <div className="grid size-11 place-items-center rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
                 <Trophy className="size-6" />
               </div>
               <div>
-                <p className="font-display font-bold text-emerald-300 text-base">Official Final Results Published!</p>
-                <p className="text-xs text-emerald-300/80">
+                <p className="font-display font-bold text-emerald-700 dark:text-emerald-300 text-base">Official Final Results Published!</p>
+                <p className="text-xs text-emerald-700/80 dark:text-emerald-300/80">
                   Winners, certified leaderboard and judge reviews are now available.
                 </p>
               </div>
@@ -1479,13 +1500,13 @@ export default function CompetitionDetail({
             <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-[var(--surface-2)] to-amber-500/10 p-5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
                 <div className="flex items-center gap-2.5">
-                  <div className="grid size-9 place-items-center rounded-xl bg-amber-500/20 text-amber-400">
+                  <div className="grid size-9 place-items-center rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-400">
                     <Layers className="size-4.5" />
                   </div>
                   <div>
                     <h3 className="font-display font-bold text-sm sm:text-base text-[var(--fg)] flex items-center gap-2">
                       <span>Knockout Stages &amp; Progression</span>
-                      <span className="rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10.5px] font-black text-amber-300">
+                      <span className="rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10.5px] font-black text-amber-700 dark:text-amber-300">
                         Active: Stage {roundsData.current_round ?? 1} of {roundsData.total_rounds ?? roundsData.rounds.length}
                       </span>
                     </h3>
@@ -1521,10 +1542,10 @@ export default function CompetitionDetail({
                           className={cn(
                             "rounded-full px-2 py-0.5 text-[9.5px] font-extrabold uppercase",
                             isActive
-                              ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 animate-pulse"
+                              ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 animate-pulse"
                               : isCompleted
-                              ? "bg-slate-500/20 text-slate-300 border border-slate-500/30"
-                              : "bg-amber-500/10 text-amber-300 border border-amber-500/20"
+                              ? "bg-slate-500/20 text-slate-700 dark:text-slate-300 border border-slate-500/30"
+                              : "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20"
                           )}
                         >
                           {isActive ? "Active Stage" : isCompleted ? "Completed" : "Upcoming"}
@@ -1535,15 +1556,15 @@ export default function CompetitionDetail({
                       )}
                       <div className="pt-2 border-t border-[var(--border)]/60 text-[11px] font-bold">
                         {rd.is_final_round ? (
-                          <span className="text-yellow-400 flex items-center gap-1">
+                          <span className="text-yellow-700 dark:text-yellow-400 flex items-center gap-1">
                             👑 Grand Finale Championship
                           </span>
                         ) : rd.advancing_count ? (
-                          <span className="text-amber-400">
+                          <span className="text-amber-700 dark:text-amber-400">
                             Top {rd.advancing_count} advance to next stage
                           </span>
                         ) : (
-                          <span className="text-sky-400">Open Auditions</span>
+                          <span className="text-sky-600 dark:text-sky-400">Open Auditions</span>
                         )}
                       </div>
                     </div>
@@ -1566,13 +1587,13 @@ export default function CompetitionDetail({
                 <Crown className="size-6 text-slate-950" />
               </div>
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/30 border border-amber-400/50 px-2.5 py-0.5 text-[11px] font-black text-amber-200 uppercase tracking-wider mb-1">
-                  <Sparkles className="size-3 text-amber-300" /> Stage Qualified
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/30 border border-amber-400/50 px-2.5 py-0.5 text-[11px] font-black text-amber-800 dark:text-amber-200 uppercase tracking-wider mb-1">
+                  <Sparkles className="size-3 text-amber-700 dark:text-amber-300" /> Stage Qualified
                 </span>
-                <h4 className="font-display font-black text-base sm:text-lg text-white">
+                <h4 className="font-display font-black text-base sm:text-lg text-[var(--fg)]">
                   Congratulations! You qualified for Round {enrollmentInfo.current_round}: {roundsData?.rounds?.find((r: any) => r.round_number === enrollmentInfo.current_round)?.name || `Stage ${enrollmentInfo.current_round}`}!
                 </h4>
-                <p className="text-xs text-amber-100/90 mt-0.5">
+                <p className="text-xs text-amber-800/90 dark:text-amber-100/90 mt-0.5">
                   Your performance cleared the qualification cut-off! Check the stage lineup for your next appearance.
                 </p>
               </div>
@@ -1585,7 +1606,7 @@ export default function CompetitionDetail({
           <motion.div
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="mb-8 relative overflow-hidden rounded-3xl border-2 border-rose-500/70 bg-gradient-to-r from-neutral-950 via-rose-950/40 to-neutral-950 p-5 sm:p-6 shadow-[0_0_40px_rgba(244,63,94,0.35)] backdrop-blur-xl"
+            className="mb-8 relative overflow-hidden rounded-3xl border-2 border-rose-500/70 bg-gradient-to-r from-neutral-950 via-[#2a0a1e] dark:via-rose-950/40 to-neutral-950 p-5 sm:p-6 shadow-[0_0_40px_rgba(244,63,94,0.35)] backdrop-blur-xl"
           >
             {/* Ambient Red Studio Spotlight Glow */}
             <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 rounded-full bg-rose-600/20 blur-3xl pointer-events-none" />
@@ -1674,8 +1695,8 @@ export default function CompetitionDetail({
 
             {/* Lower-Third Breaking News Crawl / Up Next in Wings Ticker */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-black/60 border border-white/10 px-4 py-2.5 font-mono text-xs">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="inline-flex items-center gap-1 text-amber-400 font-black uppercase tracking-wider shrink-0">
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1 min-w-0">
+                <span className="inline-flex w-full sm:w-auto items-center gap-1 text-amber-400 font-black uppercase tracking-wider shrink-0">
                   <Clock className="size-3.5 text-amber-400" /> UP NEXT IN WINGS:
                 </span>
                 <span className="text-white font-bold truncate">
@@ -1699,13 +1720,13 @@ export default function CompetitionDetail({
             className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border-2 border-rose-500/30 bg-gradient-to-r from-rose-500/10 via-[var(--surface)] to-[var(--surface)] p-5 shadow-lg"
           >
             <div className="flex items-center gap-3.5">
-              <div className="relative grid size-11 shrink-0 place-items-center rounded-2xl border border-rose-500/40 bg-rose-500/20 text-rose-400">
+              <div className="relative grid size-11 shrink-0 place-items-center rounded-2xl border border-rose-500/40 bg-rose-500/20 text-rose-600 dark:text-rose-400">
                 <Radio className="size-6 animate-pulse" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <p className="font-display font-bold text-rose-200 text-base">Stage is Live • Intermission</p>
-                  <span className="rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-300">
+                  <p className="font-display font-bold text-rose-800 dark:text-rose-200 text-base">Stage is Live • Intermission</p>
+                  <span className="rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
                     Preparing Next Performer
                   </span>
                 </div>
@@ -1717,7 +1738,7 @@ export default function CompetitionDetail({
             <button
               type="button"
               onClick={() => setShowLineupModal(true)}
-              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/20 px-4 py-2 text-xs font-bold text-rose-200 hover:bg-rose-500/30 transition-all shadow-md active:scale-95 shrink-0"
+              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/20 px-4 py-2 text-xs font-bold text-rose-800 dark:text-rose-200 hover:bg-rose-500/30 transition-all shadow-md active:scale-95 shrink-0"
             >
               <Users className="size-3.5" />
               <span>Performance Lineup ({stageData.total_participants || stageData.lineup?.length || 0})</span>
@@ -1746,12 +1767,12 @@ export default function CompetitionDetail({
                 <div className={cn(
                   "grid size-12 shrink-0 place-items-center rounded-2xl border shadow-inner",
                   userQueueInfo.isCurrent
-                    ? "border-rose-500 bg-rose-500/20 text-rose-400"
+                    ? "border-rose-500 bg-rose-500/20 text-rose-600 dark:text-rose-400"
                     : userQueueInfo.isNextUp
-                    ? "border-amber-500 bg-amber-500/20 text-amber-400"
+                    ? "border-amber-500 bg-amber-500/20 text-amber-700 dark:text-amber-400"
                     : userQueueInfo.isCompleted
-                    ? "border-emerald-500 bg-emerald-500/20 text-emerald-400"
-                    : "border-sky-500 bg-sky-500/20 text-sky-400"
+                    ? "border-emerald-500 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+                    : "border-sky-500 bg-sky-500/20 text-sky-600 dark:text-sky-400"
                 )}>
                   {userQueueInfo.isCurrent ? (
                     <Mic className="size-6 animate-pulse" />
@@ -1773,10 +1794,10 @@ export default function CompetitionDetail({
                         : userQueueInfo.isNextUp
                         ? "bg-amber-500 text-black"
                         : userQueueInfo.isCompleted
-                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                        ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40"
                         : userQueueInfo.isPresent
-                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                        : "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                        ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40"
+                        : "bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40"
                     )}>
                       {userQueueInfo.isCurrent
                         ? "🎤 You Are On Stage Now!"
@@ -1818,9 +1839,9 @@ export default function CompetitionDetail({
                   setShowLineupModal(true);
                   scrollToMyLineupRow();
                 }}
-                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2 text-xs font-semibold text-[var(--fg)] hover:text-white transition-all shrink-0 hover:border-[var(--brand)]"
+                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2 text-xs font-semibold text-[var(--fg)] hover:text-[var(--fg)] transition-all shrink-0 hover:border-[var(--brand)]"
               >
-                <Zap className="size-3.5 text-amber-400" />
+                <Zap className="size-3.5 text-amber-700 dark:text-amber-400" />
                 <span>Jump to My Position ({userQueueInfo.order}/{userQueueInfo.totalParticipants})</span>
               </button>
             </div>
@@ -1829,7 +1850,7 @@ export default function CompetitionDetail({
             <div className="mt-4 pt-3.5 border-t border-white/10">
               <div className="flex items-center justify-between text-[10.5px] font-bold uppercase tracking-wider text-[var(--fg-subtle)] mb-2">
                 <span>Stage Queue Progression</span>
-                <span className="text-emerald-400 font-mono">
+                <span className="text-emerald-600 dark:text-emerald-400 font-mono">
                   {stageData?.completed_count || 0} of {stageData?.total_participants || userQueueInfo.totalParticipants} performed
                 </span>
               </div>
@@ -1838,53 +1859,53 @@ export default function CompetitionDetail({
                 <div className={cn(
                   "p-2.5 rounded-xl border flex flex-col gap-1 transition-all",
                   stageData?.has_active_performer
-                    ? "border-rose-500/50 bg-rose-500/15 text-rose-200"
+                    ? "border-rose-500/50 bg-rose-500/15 text-rose-800 dark:text-rose-200"
                     : "border-white/10 bg-white/5 text-[var(--fg-subtle)]"
                 )}>
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-mono font-bold uppercase">1. Active Stage</span>
-                    <Radio className="size-3 text-rose-400 animate-pulse" />
+                    <Radio className="size-3 text-rose-600 dark:text-rose-400 animate-pulse" />
                   </div>
-                  <p className="font-bold text-white truncate text-[11.5px]">
+                  <p className="font-bold text-[var(--fg)] truncate text-[11.5px]">
                     {stageData?.current_performer?.participant_name || stageData?.current_performer?.user_name || "Stage Idle"}
                   </p>
-                  <span className="text-[10px] text-rose-300 font-medium">Currently Performing</span>
+                  <span className="text-[10px] text-rose-700 dark:text-rose-300 font-medium">Currently Performing</span>
                 </div>
 
                 {/* Step 2: Up Next */}
                 <div className={cn(
                   "p-2.5 rounded-xl border flex flex-col gap-1 transition-all",
                   userQueueInfo.isNextUp
-                    ? "border-amber-400 bg-amber-500/20 text-amber-200 ring-2 ring-amber-400/50"
+                    ? "border-amber-400 bg-amber-500/20 text-amber-800 dark:text-amber-200 ring-2 ring-amber-400/50"
                     : "border-white/10 bg-white/5 text-[var(--fg-subtle)]"
                 )}>
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-mono font-bold uppercase">2. Next Performer</span>
-                    <Zap className="size-3 text-amber-400 animate-bounce" />
+                    <Zap className="size-3 text-amber-700 dark:text-amber-400 animate-bounce" />
                   </div>
-                  <p className="font-bold text-white truncate text-[11.5px]">
+                  <p className="font-bold text-[var(--fg)] truncate text-[11.5px]">
                     {userQueueInfo.isNextUp ? "You Are Next Up!" : "Calling to Wings"}
                   </p>
-                  <span className="text-[10px] text-amber-300 font-medium">Prepare Backstage</span>
+                  <span className="text-[10px] text-amber-700 dark:text-amber-300 font-medium">Prepare Backstage</span>
                 </div>
 
                 {/* Step 3: Your Position */}
                 <div className={cn(
                   "p-2.5 rounded-xl border flex flex-col gap-1 transition-all",
                   userQueueInfo.isCurrent
-                    ? "border-rose-400 bg-rose-500/20 text-rose-100 ring-2 ring-rose-400"
+                    ? "border-rose-400 bg-rose-500/20 text-rose-800 dark:text-rose-100 ring-2 ring-rose-400"
                     : userQueueInfo.isCompleted
-                    ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
-                    : "border-sky-400/50 bg-sky-500/15 text-sky-200"
+                    ? "border-emerald-400 bg-emerald-500/20 text-emerald-800 dark:text-emerald-100"
+                    : "border-sky-400/50 bg-sky-500/15 text-sky-800 dark:text-sky-200"
                 )}>
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-mono font-bold uppercase">3. Your Turn</span>
-                    <Crown className="size-3 text-amber-300" />
+                    <Crown className="size-3 text-amber-700 dark:text-amber-300" />
                   </div>
-                  <p className="font-bold text-white truncate text-[11.5px]">
+                  <p className="font-bold text-[var(--fg)] truncate text-[11.5px]">
                     {userQueueInfo.isCurrent ? "Performing Now" : userQueueInfo.isCompleted ? "Completed" : `Queue #${userQueueInfo.order}`}
                   </p>
-                  <span className="text-[10px] text-sky-300 font-medium">
+                  <span className="text-[10px] text-sky-700 dark:text-sky-300 font-medium">
                     {userQueueInfo.isCurrent ? "On Stage" : userQueueInfo.isCompleted ? "Scored by Jury" : `${userQueueInfo.aheadCount} Ahead`}
                   </span>
                 </div>
@@ -1895,7 +1916,7 @@ export default function CompetitionDetail({
                     <span className="text-[10px] font-mono font-bold uppercase">4. Sequence</span>
                     <Users className="size-3 text-[var(--brand)]" />
                   </div>
-                  <p className="font-bold text-white truncate text-[11.5px]">
+                  <p className="font-bold text-[var(--fg)] truncate text-[11.5px]">
                     {userQueueInfo.totalParticipants} In Lineup
                   </p>
                   <button
@@ -1923,17 +1944,17 @@ export default function CompetitionDetail({
               {/* Top status pill row */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-300 shadow-sm">
-                    <CheckCircle2 className="size-3.5 text-emerald-400" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 shadow-sm">
+                    <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                     You Are Registered
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/40 bg-indigo-500/20 px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-indigo-200">
-                    <MapPin className="size-3 text-indigo-300" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/40 bg-indigo-500/20 px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-indigo-800 dark:text-indigo-200">
+                    <MapPin className="size-3 text-indigo-700 dark:text-indigo-300" />
                     Venue Check-In Pending
                   </span>
                   {(enrollmentInfo?.category || selectedCategory) && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-[10.5px] font-bold text-amber-300">
-                      <Trophy className="size-3 text-amber-400" />
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-[10.5px] font-bold text-amber-700 dark:text-amber-300">
+                      <Trophy className="size-3 text-amber-700 dark:text-amber-400" />
                       {enrollmentInfo?.category || selectedCategory}
                     </span>
                   )}
@@ -1942,9 +1963,9 @@ export default function CompetitionDetail({
                 <button
                   type="button"
                   onClick={() => setShowLineupModal(true)}
-                  className="hidden sm:inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/15 bg-[var(--surface-2)] px-4 py-2 text-xs font-semibold text-[var(--fg)] hover:border-indigo-400/50 hover:text-white transition-all shrink-0"
+                  className="hidden sm:inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/15 bg-[var(--surface-2)] px-4 py-2 text-xs font-semibold text-[var(--fg)] hover:border-indigo-400/50 hover:text-[var(--fg)] transition-all shrink-0"
                 >
-                  <Users className="size-3.5 text-indigo-300" />
+                  <Users className="size-3.5 text-indigo-700 dark:text-indigo-300" />
                   <span>View Present Lineup ({stageData?.lineup?.length || 0})</span>
                 </button>
               </div>
@@ -1956,11 +1977,11 @@ export default function CompetitionDetail({
 
               {/* Clear Registration Confirmation Copy */}
               <div className="flex items-start gap-3">
-                <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-indigo-400/35 bg-indigo-500/20 text-indigo-300 mt-0.5">
+                <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-indigo-400/35 bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 mt-0.5">
                   <Ticket className="size-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h4 className="font-display font-bold text-sm sm:text-base text-white">
+                  <h4 className="font-display font-bold text-sm sm:text-base text-[var(--fg)]">
                     You are registered! Show this confirmation number at the venue entrance.
                   </h4>
                   <p className="mt-1 text-xs leading-relaxed text-[var(--fg-muted)]">
@@ -1972,9 +1993,9 @@ export default function CompetitionDetail({
               <button
                 type="button"
                 onClick={() => setShowLineupModal(true)}
-                className="sm:hidden inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/15 bg-[var(--surface-2)] px-4 py-2.5 text-xs font-semibold text-[var(--fg)] hover:text-white transition-all"
+                className="sm:hidden inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/15 bg-[var(--surface-2)] px-4 py-2.5 text-xs font-semibold text-[var(--fg)] hover:text-[var(--fg)] transition-all"
               >
-                <Users className="size-3.5 text-indigo-300" />
+                <Users className="size-3.5 text-indigo-700 dark:text-indigo-300" />
                 <span>View Present Lineup ({stageData?.lineup?.length || 0})</span>
               </button>
             </div>
@@ -1989,14 +2010,14 @@ export default function CompetitionDetail({
             className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border-2 border-rose-500/40 bg-gradient-to-r from-rose-500/15 via-[var(--surface)] to-[var(--surface)] p-5 shadow-lg"
           >
             <div className="flex items-center gap-3.5">
-              <div className="relative grid size-11 shrink-0 place-items-center rounded-2xl border border-rose-500/40 bg-rose-500/20 text-rose-400">
+              <div className="relative grid size-11 shrink-0 place-items-center rounded-2xl border border-rose-500/40 bg-rose-500/20 text-rose-600 dark:text-rose-400">
                 <Radio className="size-6 animate-pulse" />
                 <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-rose-500 animate-ping" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <p className="font-display font-bold text-rose-200 text-base">Competition is LIVE NOW!</p>
-                  <span className="rounded-full bg-rose-500/25 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-300">
+                  <p className="font-display font-bold text-rose-800 dark:text-rose-200 text-base">Competition is LIVE NOW!</p>
+                  <span className="rounded-full bg-rose-500/25 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
                     Live Scoring
                   </span>
                 </div>
@@ -2145,9 +2166,9 @@ export default function CompetitionDetail({
                             document.getElementById("register-action")?.scrollIntoView({ behavior: "smooth", block: "start" });
                           }, 80);
                         }}
-                        className="cursor-pointer inline-flex items-center gap-1.5 rounded-full border border-violet-400/50 bg-violet-500/20 px-4 py-1.5 text-xs font-bold text-violet-100 hover:bg-violet-500/35 transition-colors shadow-xs"
+                        className="cursor-pointer inline-flex items-center gap-1.5 rounded-full border border-violet-400/50 bg-violet-500/20 px-4 py-1.5 text-xs font-bold text-violet-800 dark:text-violet-100 hover:bg-violet-500/35 transition-colors shadow-xs"
                       >
-                        <Upload className="size-3.5 text-violet-300" />
+                        <Upload className="size-3.5 text-violet-700 dark:text-violet-300" />
                         <span>Replace / Edit Music</span>
                       </button>
                     )}
@@ -2165,8 +2186,8 @@ export default function CompetitionDetail({
             {/* Uploaded Track / Entry Live Preview */}
             {(enrollmentInfo?.audio_url || enrollmentInfo?.submission_url) && (
               <div className="mt-4 rounded-xl border border-emerald-500/25 bg-black/30 p-3 flex flex-col sm:flex-row sm:items-center gap-3">
-                <div className="flex items-center gap-2 shrink-0 text-xs font-semibold text-emerald-300">
-                  <Music className="size-4 text-emerald-400" />
+                <div className="flex items-center gap-2 shrink-0 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  <Music className="size-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Current Uploaded Track:</span>
                 </div>
                 {enrollmentInfo.audio_url ? (
@@ -2176,7 +2197,7 @@ export default function CompetitionDetail({
                     href={enrollmentInfo.submission_url || "#"}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs text-sky-300 hover:underline truncate"
+                    className="inline-flex items-center gap-1.5 text-xs text-sky-700 dark:text-sky-300 hover:underline truncate"
                   >
                     <ExternalLink className="size-3.5 shrink-0" />
                     <span className="truncate">{enrollmentInfo.submission_url}</span>
@@ -2201,10 +2222,10 @@ export default function CompetitionDetail({
               <span className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-semibold",
                 lifecycle.isLive
-                  ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
+                  ? "border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300"
                   : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)]"
               )}>
-                <Calendar className={cn("size-3.5", lifecycle.isLive ? "text-rose-400 animate-pulse" : "text-[var(--accent)]")} aria-hidden />{" "}
+                <Calendar className={cn("size-3.5", lifecycle.isLive ? "text-rose-600 dark:text-rose-400 animate-pulse" : "text-[var(--accent)]")} aria-hidden />{" "}
                 {lifecycle.isLive ? "Live right now" : `Starts ${formatEventDate(comp.start_date)}${comp.start_time || comp.time ? ` at ${comp.start_time || comp.time}` : ""}`}
               </span>
             </StaggerItem>
@@ -2355,11 +2376,11 @@ export default function CompetitionDetail({
         <div id="voting" className="scroll-mt-28" />
         <div id="contestants-section" className="scroll-mt-28">
           <Reveal className="mt-12">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+            <div className="flex min-w-0 items-center gap-2">
               <SectionLabel>Leaderboard & Standings</SectionLabel>
               {isVotingOpen ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-400">
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
                   <Radio className="size-2.5 animate-pulse" /> Live
                 </span>
               ) : (
@@ -2369,11 +2390,11 @@ export default function CompetitionDetail({
               )}
             </div>
             {isResultsPublished ? (
-              <Link href={`/competitions/${id}/results`} className="text-[12.5px] font-bold text-[var(--accent)] hover:underline">
+              <Link href={`/competitions/${id}/results`} className="text-[12.5px] font-bold text-[var(--accent)] hover:underline whitespace-nowrap">
                 View Certified Results →
               </Link>
             ) : (
-              <Link href={`/leaderboard?competition=${id}`} className="text-[12.5px] font-semibold text-[var(--accent)] hover:underline">
+              <Link href={`/leaderboard?competition=${id}`} className="text-[12.5px] font-semibold text-[var(--accent)] hover:underline whitespace-nowrap">
                 Full leaderboard →
               </Link>
             )}
@@ -2398,17 +2419,17 @@ export default function CompetitionDetail({
                     className={cn(
                       "cursor-pointer flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-2xs",
                       isSel
-                        ? "border-amber-400 bg-amber-500/20 text-amber-200 ring-2 ring-amber-400/40 font-black shadow-sm"
-                        : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-white"
+                        ? "border-amber-400 bg-amber-500/20 text-amber-800 dark:text-amber-200 ring-2 ring-amber-400/40 font-black shadow-sm"
+                        : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
                     )}
                   >
                     <span>{rd.name || `Round ${rd.round_number}`}</span>
                     {isLiveActive ? (
-                      <span className="rounded-full bg-emerald-500/25 border border-emerald-500/40 px-1.5 py-0.2 text-[9px] font-extrabold text-emerald-300 animate-pulse">
+                      <span className="rounded-full bg-emerald-500/25 border border-emerald-500/40 px-1.5 py-0.2 text-[9px] font-extrabold text-emerald-700 dark:text-emerald-300 animate-pulse">
                         Active Stage
                       </span>
                     ) : isDone ? (
-                      <span className="rounded-full bg-slate-500/20 border border-slate-500/30 px-1.5 py-0.2 text-[9px] font-bold text-slate-300">
+                      <span className="rounded-full bg-slate-500/20 border border-slate-500/30 px-1.5 py-0.2 text-[9px] font-bold text-slate-700 dark:text-slate-300">
                         Completed
                       </span>
                     ) : null}
@@ -2430,7 +2451,7 @@ export default function CompetitionDetail({
                   "cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-all whitespace-nowrap",
                   leaderboardCategory === "ALL"
                     ? "bg-[var(--accent)] text-white shadow-sm font-black"
-                    : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-white"
+                    : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
                 )}
               >
                 All Categories ({rows.length})
@@ -2448,7 +2469,7 @@ export default function CompetitionDetail({
                       "cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-all whitespace-nowrap",
                       leaderboardCategory === cat
                         ? "bg-violet-600 text-white shadow-sm font-black"
-                        : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-violet-300"
+                        : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-violet-700 dark:hover:text-violet-300"
                     )}
                   >
                     {cat} {count > 0 ? `(${count})` : ""}
@@ -2488,7 +2509,7 @@ export default function CompetitionDetail({
                     setLeaderboardRound(1);
                     loadLeaderboard(1);
                   }}
-                  className="mt-3 cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-500/25 transition-all"
+                  className="mt-3 cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 transition-all"
                 >
                   View Round 1 Standings →
                 </button>
@@ -2680,12 +2701,12 @@ export default function CompetitionDetail({
                           </span>
                         )}
                         {r.category && (
-                          <span className="rounded-full bg-violet-500/15 border border-violet-500/30 px-2 py-0.5 text-[10px] font-bold text-violet-300">
+                          <span className="rounded-full bg-violet-500/15 border border-violet-500/30 px-2 py-0.5 text-[10px] font-bold text-violet-700 dark:text-violet-300">
                             {r.category}
                           </span>
                         )}
                         {isFinalist && (
-                          <span className="rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-extrabold text-amber-300 flex items-center gap-1">
+                          <span className="rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300 flex items-center gap-1">
                             <span>👑</span>
                             <span>{leaderboardRound === 2 ? "Semi-Finalist" : leaderboardRound > 2 ? "Finalist" : "Qualifier"}</span>
                           </span>
@@ -2721,7 +2742,7 @@ export default function CompetitionDetail({
                           className={cn(
                             "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-all shadow-xs cursor-pointer active:scale-95",
                             voted.has(pid)
-                              ? "bg-rose-500/20 border border-rose-500/40 text-rose-300 cursor-default"
+                              ? "bg-rose-500/20 border border-rose-500/40 text-rose-700 dark:text-rose-300 cursor-default"
                               : "border border-rose-500/50 bg-rose-500/10 text-rose-800 dark:text-rose-300 hover:bg-rose-500 hover:text-white"
                           )}
                         >
@@ -2747,7 +2768,7 @@ export default function CompetitionDetail({
                 <button
                   type="button"
                   onClick={() => setShowAllLeaderboard(!showAllLeaderboard)}
-                  className="mt-2.5 w-full cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--surface-2)] py-2 text-center text-xs font-bold text-[var(--fg)] hover:text-white hover:bg-[var(--surface-3)] transition-all"
+                  className="mt-2.5 w-full cursor-pointer rounded-xl border border-[var(--border)] bg-[var(--surface-2)] py-2 text-center text-xs font-bold text-[var(--fg)] hover:text-[var(--fg)] hover:bg-[var(--surface-3)] transition-all"
                 >
                   {showAllLeaderboard
                     ? "Show Top 12 Contestants"
@@ -2819,13 +2840,13 @@ export default function CompetitionDetail({
               effectiveComp.round_1_completed ? (
                 <div className="space-y-4">
                   <div className="rounded-2xl border border-violet-500/40 bg-gradient-to-br from-violet-500/20 via-[var(--surface-2)] to-indigo-500/10 p-5 text-center">
-                    <div className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl border border-violet-500/40 bg-violet-500/25 text-violet-300 shadow-lg">
-                      <Trophy className="size-6 text-amber-300" />
+                    <div className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl border border-violet-500/40 bg-violet-500/25 text-violet-700 dark:text-violet-300 shadow-lg">
+                      <Trophy className="size-6 text-amber-700 dark:text-amber-300" />
                     </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/25 border border-violet-400/40 px-3 py-0.5 text-[10px] font-black text-violet-200 uppercase tracking-wider">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/25 border border-violet-400/40 px-3 py-0.5 text-[10px] font-black text-violet-800 dark:text-violet-200 uppercase tracking-wider">
                       Tournament Stage 2 (Knockout)
                     </span>
-                    <h4 className="mt-2.5 font-display font-bold text-base text-white">
+                    <h4 className="mt-2.5 font-display font-bold text-base text-[var(--fg)]">
                       Round 1 Completed — Registration Closed
                     </h4>
                     <p className="mt-1 text-xs text-[var(--fg-muted)] leading-relaxed">
@@ -2835,7 +2856,7 @@ export default function CompetitionDetail({
                       href="#leaderboard-section"
                       className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold text-white bg-violet-600 hover:bg-violet-500 transition-colors shadow-md"
                     >
-                      <Trophy className="size-3.5 text-amber-300" /> View Stage 2 Finalists &amp; Standings
+                      <Trophy className="size-3.5 text-amber-700 dark:text-amber-300" /> View Stage 2 Finalists &amp; Standings
                     </a>
                   </div>
                 </div>
@@ -2843,10 +2864,10 @@ export default function CompetitionDetail({
                 <div className="space-y-4">
                   {lifecycle.isLive ? (
                     <div className="rounded-2xl border border-rose-500/40 bg-gradient-to-br from-rose-500/15 via-[var(--surface-2)] to-[var(--surface-2)] p-4 text-center">
-                      <div className="mx-auto mb-2.5 grid size-12 place-items-center rounded-2xl border border-rose-500/40 bg-rose-500/20 text-rose-400">
+                      <div className="mx-auto mb-2.5 grid size-12 place-items-center rounded-2xl border border-rose-500/40 bg-rose-500/20 text-rose-600 dark:text-rose-400">
                         <Radio className="size-6 animate-pulse" />
                       </div>
-                      <h4 className="font-display font-bold text-[15px] text-rose-200">Competition is LIVE NOW</h4>
+                      <h4 className="font-display font-bold text-[15px] text-rose-800 dark:text-rose-200">Competition is LIVE NOW</h4>
                       <p className="mt-1 text-[12px] text-[var(--fg-muted)] leading-relaxed">
                         {comp.registration_deadline
                           ? `The registration window closed on ${formatEventDate(comp.registration_deadline)}.`
@@ -2917,7 +2938,7 @@ export default function CompetitionDetail({
                   {availableCategories.length > 0 && (
                     <div className="mb-4">
                       <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--fg-subtle)] flex items-center gap-1.5">
-                        <Trophy className="size-3.5 text-amber-400" />
+                        <Trophy className="size-3.5 text-amber-700 dark:text-amber-400" />
                         Select Age Division / Category
                       </p>
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -3014,8 +3035,8 @@ export default function CompetitionDetail({
                         : "border-amber-500/30 bg-amber-500/10"
                     )}>
                       <div className="flex items-center justify-between gap-1 text-[11.5px] font-semibold">
-                        <span className="flex items-center gap-1.5 text-amber-200">
-                          <Calendar className="size-3.5 text-amber-400" />
+                        <span className="flex items-center gap-1.5 text-amber-800 dark:text-amber-200">
+                          <Calendar className="size-3.5 text-amber-700 dark:text-amber-400" />
                           Participant Date of Birth
                         </span>
                         <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--surface)] text-[var(--fg)] border border-[var(--border)]">
@@ -3056,7 +3077,7 @@ export default function CompetitionDetail({
                                     setSelectedCategory(matchingCategory.name || matchingCategory);
                                     setMsg(null);
                                   }}
-                                  className="inline-flex items-center gap-1 text-[10.5px] font-bold text-amber-300 hover:text-amber-200 underline cursor-pointer"
+                                  className="inline-flex items-center gap-1 text-[10.5px] font-bold text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200 underline cursor-pointer"
                                 >
                                   👉 Click here to switch to {matchingCategory.name || matchingCategory} division ({parseAgeRange(matchingCategory).label})
                                 </button>
@@ -3076,7 +3097,7 @@ export default function CompetitionDetail({
                     <div className="mb-4 space-y-3">
                       <div className="flex items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface-2)]/90 px-4 py-3.5 shadow-sm">
                         <div className="flex items-center gap-2">
-                          <Ticket className="size-4.5 text-amber-400" />
+                          <Ticket className="size-4.5 text-amber-700 dark:text-amber-400" />
                           <div>
                             <span className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-[var(--fg)]">
                               Entry Fee
@@ -3141,7 +3162,7 @@ export default function CompetitionDetail({
                             </div>
                             <div className="mt-2.5 flex items-center justify-between border-t border-[var(--border)]/60 pt-2">
                               <span className="text-[10px] text-[var(--fg-subtle)]">Instant Entry</span>
-                              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-400">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-600 dark:text-emerald-400">
                                 <Zap className="size-2.5" /> Instant
                               </span>
                             </div>
@@ -3189,7 +3210,7 @@ export default function CompetitionDetail({
                             </div>
                             <div className="mt-2.5 flex items-center justify-between border-t border-[var(--border)]/60 pt-2">
                               <span className="text-[10px] text-[var(--fg-subtle)]">Gate Counter</span>
-                              <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-400">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-700 dark:text-amber-400">
                                 <Clock className="size-2.5" /> Venue
                               </span>
                             </div>
@@ -3198,12 +3219,12 @@ export default function CompetitionDetail({
                       </div>
 
                       {paymentMode === "CASH" && (
-                        <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11.5px] text-amber-300">
-                          <p className="flex items-center gap-1.5 font-semibold text-amber-200">
-                            <Banknote className="size-3.5 text-amber-400 shrink-0" />
+                        <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11.5px] text-amber-700 dark:text-amber-300">
+                          <p className="flex items-center gap-1.5 font-semibold text-amber-800 dark:text-amber-200">
+                            <Banknote className="size-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
                             Cash on Spot (Venue Payment)
                           </p>
-                          <p className="mt-1 text-[11px] text-amber-200/90 leading-relaxed">
+                          <p className="mt-1 text-[11px] text-amber-800/90 dark:text-amber-200/90 leading-relaxed">
                             Your participation slot is reserved immediately. You can upload your audition entry now and deposit {formatINR(activeCategoryFee)} cash at the venue counter on event day.
                           </p>
                         </div>
@@ -3212,13 +3233,13 @@ export default function CompetitionDetail({
                   ) : (
                     <div className="mb-4 flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3.5 shadow-sm">
                       <div className="flex items-center gap-2">
-                        <Sparkles className="size-4.5 text-emerald-400" />
+                        <Sparkles className="size-4.5 text-emerald-600 dark:text-emerald-400" />
                         <div>
-                          <span className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-emerald-300">
+                          <span className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                             Free Registration
                           </span>
                           {selectedCategory && (
-                            <span className="ml-2 inline-flex items-center rounded-md bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-300 border border-emerald-500/30">
+                            <span className="ml-2 inline-flex items-center rounded-md bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                               {selectedCategory}
                             </span>
                           )}
@@ -3247,14 +3268,14 @@ export default function CompetitionDetail({
                       animate={{ opacity: 1, y: 0 }}
                       className={`mt-3 flex items-start gap-2 rounded-xl p-3 text-[12px] leading-relaxed ${
                         msg.tone === "ok"
-                          ? "border border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
-                          : "border border-rose-500/30 bg-rose-500/15 text-rose-300"
+                          ? "border border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          : "border border-rose-500/30 bg-rose-500/15 text-rose-700 dark:text-rose-300"
                       }`}
                     >
                       {msg.tone === "ok" ? (
-                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-400" />
+                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                       ) : (
-                        <AlertCircle className="mt-0.5 size-4 shrink-0 text-rose-400" />
+                        <AlertCircle className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400" />
                       )}
                       <div>{msg.text}</div>
                     </motion.div>
@@ -3266,7 +3287,7 @@ export default function CompetitionDetail({
                     className={cn(
                       "mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full py-3 text-[13.5px] font-bold transition-all shadow-md",
                       !selectedCatEligibility.eligible
-                        ? "bg-rose-950/40 border border-rose-500/40 text-rose-300 cursor-not-allowed opacity-85"
+                        ? "bg-rose-950/40 border border-rose-500/40 text-rose-700 dark:text-rose-300 cursor-not-allowed opacity-85"
                         : "text-[var(--on-accent)] cursor-pointer disabled:opacity-50"
                     )}
                     style={selectedCatEligibility.eligible ? { background: "var(--grad-brand)" } : undefined}
@@ -3274,7 +3295,7 @@ export default function CompetitionDetail({
                     {busy ? (
                       <Loader2 className="size-4 animate-spin" aria-hidden />
                     ) : !selectedCatEligibility.eligible ? (
-                      <AlertCircle className="size-4 text-rose-400" aria-hidden />
+                      <AlertCircle className="size-4 text-rose-600 dark:text-rose-400" aria-hidden />
                     ) : (
                       <ShieldCheck className="size-4" aria-hidden />
                     )}
@@ -3292,21 +3313,21 @@ export default function CompetitionDetail({
               )
             ) : step === "submit" ? (
               <>
-                <div className="mb-4 flex flex-col gap-2.5 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-xs text-emerald-300">
+                <div className="mb-4 flex flex-col gap-2.5 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-xs text-emerald-700 dark:text-emerald-300">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 font-bold text-emerald-200">
-                      <CheckCircle2 className="size-4 text-emerald-400" /> You Are Registered &amp; Confirmed
+                    <span className="flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-200">
+                      <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" /> You Are Registered &amp; Confirmed
                     </span>
                   </div>
                   {enrollmentInfo?.reference && (
                     <RegistrationPassHighlight reference={enrollmentInfo.reference} compact />
                   )}
                   {enrollmentInfo?.cash_payment && (
-                    <div className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 text-[11px] text-amber-300">
+                    <div className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 text-[11px] text-amber-700 dark:text-amber-300">
                       <span className="flex items-center gap-1 font-medium">
-                        <Banknote className="size-3.5 text-amber-400" /> Mode: Cash on Spot
+                        <Banknote className="size-3.5 text-amber-700 dark:text-amber-400" /> Mode: Cash on Spot
                       </span>
-                      <span className="font-semibold text-amber-300">
+                      <span className="font-semibold text-amber-700 dark:text-amber-300">
                         ₹{comp.participation_fee || comp.fee} Pending at Venue
                       </span>
                     </div>
@@ -3322,8 +3343,8 @@ export default function CompetitionDetail({
                 </div>
                 {isEditingSubmission && (enrollmentInfo?.audio_url || enrollmentInfo?.submission_url) && (
                   <div className="mt-2.5 rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-xs">
-                    <p className="font-semibold text-violet-200 mb-1.5 flex items-center gap-1.5">
-                      <Music className="size-3.5 text-violet-300" /> Currently Uploaded Track
+                    <p className="font-semibold text-violet-800 dark:text-violet-200 mb-1.5 flex items-center gap-1.5">
+                      <Music className="size-3.5 text-violet-700 dark:text-violet-300" /> Currently Uploaded Track
                     </p>
                     {enrollmentInfo.audio_url ? (
                       <audio controls src={enrollmentInfo.audio_url} className="w-full h-8" />
@@ -3332,7 +3353,7 @@ export default function CompetitionDetail({
                         href={enrollmentInfo.submission_url || "#"}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-sky-300 hover:underline truncate block"
+                        className="text-sky-700 dark:text-sky-300 hover:underline truncate block"
                       >
                         {enrollmentInfo.submission_url}
                       </a>
@@ -3364,11 +3385,11 @@ export default function CompetitionDetail({
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[12.5px] font-semibold text-[var(--fg)] flex items-center gap-1.5">
                             {isLinkField ? (
-                              <Link2 className="size-3.5 text-sky-400" />
+                              <Link2 className="size-3.5 text-sky-600 dark:text-sky-400" />
                             ) : isAudioField ? (
-                              <Music className="size-3.5 text-violet-400" />
+                              <Music className="size-3.5 text-violet-600 dark:text-violet-400" />
                             ) : (
-                              <FileUp className="size-3.5 text-amber-400" />
+                              <FileUp className="size-3.5 text-amber-700 dark:text-amber-400" />
                             )}
                             {displayName}
                             {f.required !== false && <span className="text-[var(--accent)] font-bold">*</span>}
@@ -3403,10 +3424,10 @@ export default function CompetitionDetail({
                             <span className={cn(
                               "rounded-full px-2 py-0.5 text-[10px] font-semibold",
                               isLinkField
-                                ? "bg-sky-500/15 text-sky-300"
+                                ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
                                 : isAudioField
-                                ? "bg-violet-500/15 text-violet-300"
-                                : "bg-amber-500/15 text-amber-300"
+                                ? "bg-violet-500/15 text-violet-700 dark:text-violet-300"
+                                : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
                             )}>
                               {isLinkField ? "Drive / YouTube Link" : isAudioField ? "MP3 Audio Only" : "File Upload"}
                             </span>
@@ -3443,15 +3464,15 @@ export default function CompetitionDetail({
 
                             <div className="flex items-center justify-between text-[11px] px-1">
                               {isDrive ? (
-                                <span className="inline-flex items-center gap-1 font-semibold text-sky-400">
+                                <span className="inline-flex items-center gap-1 font-semibold text-sky-600 dark:text-sky-400">
                                   <HardDrive className="size-3" /> Google Drive Link Detected
                                 </span>
                               ) : isYoutube ? (
-                                <span className="inline-flex items-center gap-1 font-semibold text-rose-400">
+                                <span className="inline-flex items-center gap-1 font-semibold text-rose-600 dark:text-rose-400">
                                   <Youtube className="size-3" /> YouTube Video Detected
                                 </span>
                               ) : isValidUrl ? (
-                                <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
+                                <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
                                   <CheckCircle2 className="size-3" /> Web Link Verified
                                 </span>
                               ) : (
@@ -3468,7 +3489,7 @@ export default function CompetitionDetail({
                               <div className="rounded-xl border border-violet-500/30 bg-[var(--surface)] p-2.5 text-[12px]">
                                 <div className="flex items-center justify-between">
                                   <div className="flex min-w-0 items-center gap-2 mr-2">
-                                    <div className="grid size-7 place-items-center rounded bg-violet-500/20 text-violet-400 shrink-0">
+                                    <div className="grid size-7 place-items-center rounded bg-violet-500/20 text-violet-600 dark:text-violet-400 shrink-0">
                                       <Music className="size-3.5" />
                                     </div>
                                     <div className="min-w-0 truncate">
@@ -3491,7 +3512,7 @@ export default function CompetitionDetail({
                               </div>
                             ) : (
                               <label className="group flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-violet-500/30 bg-[var(--surface)] px-3.5 py-3 text-[12px] text-[var(--fg-muted)] transition-colors hover:border-violet-400 hover:text-[var(--fg)]">
-                                <Music className="size-4 shrink-0 text-violet-400" />
+                                <Music className="size-4 shrink-0 text-violet-600 dark:text-violet-400" />
                                 <span className="truncate">Choose MP3 audio file (.mp3 only)…</span>
                                 <input
                                   type="file"
@@ -3514,7 +3535,7 @@ export default function CompetitionDetail({
                             {selectedFile ? (
                               <div className="flex items-center justify-between rounded-xl border border-amber-500/30 bg-[var(--surface)] px-3 py-2 text-[12px]">
                                 <div className="flex min-w-0 flex-1 items-center gap-2 mr-2">
-                                  <FileUp className="size-4 text-amber-400 shrink-0" />
+                                  <FileUp className="size-4 text-amber-700 dark:text-amber-400 shrink-0" />
                                   <div className="min-w-0 truncate">
                                     <p className="truncate font-medium">{selectedFile.name}</p>
                                     <p className="text-[10px] text-[var(--fg-subtle)]">
@@ -3532,7 +3553,7 @@ export default function CompetitionDetail({
                               </div>
                             ) : (
                               <label className="group flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-amber-500/30 bg-[var(--surface)] px-3.5 py-3 text-[12px] text-[var(--fg-muted)] transition-colors hover:border-amber-400 hover:text-[var(--fg)]">
-                                <FileUp className="size-4 text-amber-400 shrink-0" />
+                                <FileUp className="size-4 text-amber-700 dark:text-amber-400 shrink-0" />
                                 <span>Choose document or photos (PDF, PNG, JPG, ZIP)…</span>
                                 <input
                                   type="file"
@@ -3563,6 +3584,7 @@ export default function CompetitionDetail({
                         setIsEditingSubmission(false);
                         setFiles({});
                         setStep("done");
+                        revealRegisterPanel();
                         setMsg(null);
                       }}
                       className="inline-flex flex-1 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface-2)] py-3 text-[13px] font-bold text-[var(--fg)] hover:bg-[var(--border)] transition-colors cursor-pointer"
@@ -3584,11 +3606,11 @@ export default function CompetitionDetail({
             ) : (
               /* Step === "done": Enrolled & Entry Submitted Overview */
               <div className="flex flex-col gap-4 text-xs">
-                <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4 text-emerald-300">
-                  <CheckCircle2 className="size-8 shrink-0 text-emerald-400" />
+                <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4 text-emerald-700 dark:text-emerald-300">
+                  <CheckCircle2 className="size-8 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <div>
-                    <p className="font-display text-sm font-bold text-emerald-200">You Are Registered &amp; Confirmed</p>
-                    <p className="text-[11px] text-emerald-300/85">
+                    <p className="font-display text-sm font-bold text-emerald-800 dark:text-emerald-200">You Are Registered &amp; Confirmed</p>
+                    <p className="text-[11px] text-emerald-700/85 dark:text-emerald-300/85">
                       Your registration and audition entry are securely stored. Keep your confirmation number handy for venue check-in.
                     </p>
                   </div>
@@ -3602,8 +3624,8 @@ export default function CompetitionDetail({
                   {enrollmentInfo?.cash_payment && (
                     <div className="flex items-center justify-between">
                       <span className="text-[var(--fg-subtle)]">Payment Mode</span>
-                      <span className="inline-flex items-center gap-1 font-semibold text-amber-400">
-                        <Banknote className="size-3.5 text-amber-400" />
+                      <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400">
+                        <Banknote className="size-3.5 text-amber-700 dark:text-amber-400" />
                         Cash on Spot (₹{comp.participation_fee || comp.fee} at Venue)
                       </span>
                     </div>
@@ -3616,7 +3638,7 @@ export default function CompetitionDetail({
                   )}
                   <div className="flex items-center justify-between">
                     <span className="text-[var(--fg-subtle)]">Status</span>
-                    <span className="font-semibold text-emerald-400">
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                       {isResultsPublished ? "Completed & Judged" : "Under Review"}
                     </span>
                   </div>
@@ -3646,7 +3668,7 @@ export default function CompetitionDetail({
                     <button
                       onClick={handleDownloadCert}
                       disabled={downloadingCert}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-yellow-500/40 bg-yellow-500/10 py-2.5 text-xs font-bold text-yellow-300 transition-colors hover:bg-yellow-500/20"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-yellow-500/40 bg-yellow-500/10 py-2.5 text-xs font-bold text-yellow-700 dark:text-yellow-300 transition-colors hover:bg-yellow-500/20"
                     >
                       {downloadingCert ? <Loader2 className="size-3.5 animate-spin" /> : <Award className="size-3.5" />}
                       Download Official Certificate
@@ -3663,9 +3685,9 @@ export default function CompetitionDetail({
                   <button
                     type="button"
                     onClick={() => setShareOpen(true)}
-                    className="cursor-pointer inline-flex w-full items-center justify-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 py-2.5 text-xs font-bold text-amber-200 hover:text-white transition-all shadow-sm active:scale-95 group"
+                    className="cursor-pointer inline-flex w-full items-center justify-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 py-2.5 text-xs font-bold text-amber-800 dark:text-amber-200 hover:text-[var(--fg)] transition-all shadow-sm active:scale-95 group"
                   >
-                    <Share2 className="size-3.5 text-amber-400 group-hover:scale-110 transition-transform" />
+                    <Share2 className="size-3.5 text-amber-700 dark:text-amber-400 group-hover:scale-110 transition-transform" />
                     <span>Share Competition</span>
                   </button>
                 </div>
@@ -3715,7 +3737,7 @@ export default function CompetitionDetail({
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.95, opacity: 0 }}
                 onClick={(e) => e.stopPropagation()}
-                className="relative max-h-[90vh] w-full max-w-2xl overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 shadow-2xl flex flex-col"
+                className="relative max-h-[88dvh] w-full max-w-2xl overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6 shadow-2xl flex flex-col"
               >
               {/* Header */}
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-3.5">
@@ -3724,7 +3746,7 @@ export default function CompetitionDetail({
                     <Users className="size-5" />
                   </div>
                   <div>
-                    <h3 className="font-display font-bold text-base text-white">
+                    <h3 className="font-display font-bold text-base text-[var(--fg)]">
                       Live Stage Lineup &amp; Performance Queue
                     </h3>
                     <p className="text-xs text-[var(--fg-muted)]">
@@ -3735,7 +3757,7 @@ export default function CompetitionDetail({
                 <button
                   type="button"
                   onClick={() => setShowLineupModal(false)}
-                  className="grid size-8 cursor-pointer place-items-center rounded-full text-[var(--fg-muted)] hover:bg-[var(--surface-2)] hover:text-white transition-colors"
+                  className="grid size-8 cursor-pointer place-items-center rounded-full text-[var(--fg-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)] transition-colors"
                 >
                   <X className="size-4" />
                 </button>
@@ -3750,7 +3772,7 @@ export default function CompetitionDetail({
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-white text-xs truncate">
+                        <span className="font-bold text-[var(--fg)] text-xs truncate">
                           {userQueueInfo.isCurrent
                             ? "You Are Performing on Stage Now!"
                             : userQueueInfo.isNextUp
@@ -3764,8 +3786,8 @@ export default function CompetitionDetail({
                         <span className={cn(
                           "rounded-full px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wider",
                           userQueueInfo.isPresent
-                            ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                            : "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                            ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40"
+                            : "bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40"
                         )}>
                           {userQueueInfo.isPresent ? "✓ Venue Checked In" : "⏳ Check-In Pending"}
                         </span>
@@ -3797,13 +3819,13 @@ export default function CompetitionDetail({
                   value={lineupSearch}
                   onChange={(e) => setLineupSearch(e.target.value)}
                   placeholder="Search by contestant name, email, chest #, or CRG ref..."
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] pl-10 pr-9 py-2 text-xs text-white placeholder-[var(--fg-subtle)] focus:border-[var(--brand)] focus:outline-none"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] pl-10 pr-9 py-2 text-xs text-[var(--fg)] placeholder-[var(--fg-subtle)] focus:border-[var(--brand)] focus:outline-none"
                 />
                 {lineupSearch && (
                   <button
                     type="button"
                     onClick={() => setLineupSearch("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--fg-subtle)] hover:text-white"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--fg-subtle)] hover:text-[var(--fg)]"
                   >
                     <X className="size-3.5" />
                   </button>
@@ -3819,7 +3841,7 @@ export default function CompetitionDetail({
                     "cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all",
                     lineupStatusFilter === "ALL"
                       ? "bg-[var(--brand)] text-white shadow-sm font-black"
-                      : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-white"
+                      : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
                   )}
                 >
                   All ({stageData?.total_participants || stageData?.lineup?.length || 0})
@@ -3831,7 +3853,7 @@ export default function CompetitionDetail({
                     "cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all",
                     lineupStatusFilter === "PRESENT"
                       ? "bg-emerald-600 text-white shadow-sm font-black"
-                      : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-white"
+                      : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
                   )}
                 >
                   ✓ Checked In ({stageData?.present_count ?? (stageData?.lineup || []).filter((p: any) => p.is_present).length})
@@ -3843,7 +3865,7 @@ export default function CompetitionDetail({
                     "cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all",
                     lineupStatusFilter === "WAITING"
                       ? "bg-amber-600 text-white shadow-sm font-black"
-                      : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-white"
+                      : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
                   )}
                 >
                   ⏳ Waiting Check-In ({Math.max(0, (stageData?.total_participants || (stageData?.lineup || []).length) - (stageData?.present_count ?? (stageData?.lineup || []).filter((p: any) => p.is_present).length))})
@@ -3851,7 +3873,7 @@ export default function CompetitionDetail({
               </div>
 
               {/* Scrollable Lineup List */}
-              <div className="mt-3 flex-1 overflow-y-auto pr-1 custom-scrollbar">
+              <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 custom-scrollbar">
                 {(() => {
                   let list: any[] = Array.isArray(stageData?.lineup) ? stageData.lineup : [];
                   
@@ -3926,7 +3948,7 @@ export default function CompetitionDetail({
                             <div className="flex items-center gap-3 min-w-0">
                               <span className={cn(
                                 "font-mono text-xs font-bold w-7 text-center shrink-0 rounded-md py-0.5",
-                                isPresent ? "bg-emerald-500/20 text-emerald-300 font-extrabold" : "bg-neutral-800 text-[var(--fg-muted)]"
+                                isPresent ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-extrabold" : "bg-[var(--surface-2)] text-[var(--fg-muted)]"
                               )}>
                                 #{p.order || idx + 1}
                               </span>
@@ -3950,7 +3972,7 @@ export default function CompetitionDetail({
                               </div>
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <p className="font-semibold text-xs text-white truncate">
+                                  <p className="font-semibold text-xs text-[var(--fg)] truncate">
                                     {p.participant_name || p.user_name}
                                   </p>
                                   {isMe && (
@@ -3960,17 +3982,17 @@ export default function CompetitionDetail({
                                   )}
                                   {(p.is_verified || p.verified_badge) && <VerifiedBadge size="xs" />}
                                   {p.category && (
-                                    <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-2 py-0.2 text-[9px] font-bold text-violet-300">
+                                    <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-2 py-0.2 text-[9px] font-bold text-violet-700 dark:text-violet-300">
                                       {p.category}
                                     </span>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-2 mt-0.5 text-[10.5px] font-mono text-[var(--fg-subtle)]">
-                                  <span>{p.registration_reference}</span>
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[10.5px] font-mono text-[var(--fg-subtle)]">
+                                  <span className="whitespace-nowrap">{p.registration_reference}</span>
                                   {p.attended_at && isPresent && (
                                     <>
                                       <span>•</span>
-                                      <span className="text-emerald-400 font-sans flex items-center gap-1">
+                                      <span className="text-emerald-600 dark:text-emerald-400 font-sans flex items-center gap-1 whitespace-nowrap">
                                         <Clock className="size-2.5" /> Arrived {new Date(p.attended_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                       </span>
                                     </>
@@ -3981,19 +4003,19 @@ export default function CompetitionDetail({
 
                             <div className="shrink-0 text-right">
                               {isOnStage ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 border border-rose-500/40 px-2.5 py-0.5 text-[10px] font-extrabold text-rose-300 animate-pulse whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 border border-rose-500/40 px-2.5 py-0.5 text-[10px] font-extrabold text-rose-700 dark:text-rose-300 animate-pulse whitespace-nowrap">
                                   <Radio className="size-2.5" /> On Stage
                                 </span>
                               ) : isDone ? (
-                                <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-400 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                                   <CheckCircle2 className="size-3" /> Completed
                                 </span>
                               ) : isPresent ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-300 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
                                   <CheckCircle2 className="size-2.5" /> Checked In
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 text-[10px] font-medium text-amber-300/80 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 text-[10px] font-medium text-amber-700/80 dark:text-amber-300/80 whitespace-nowrap">
                                   <Clock className="size-2.5" /> Waiting Check-In
                                 </span>
                               )}
@@ -4014,7 +4036,7 @@ export default function CompetitionDetail({
                 <button
                   type="button"
                   onClick={() => setShowLineupModal(false)}
-                  className="cursor-pointer rounded-xl bg-[var(--surface-2)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--surface-3)] transition-colors"
+                  className="cursor-pointer rounded-xl bg-[var(--surface-2)] px-4 py-2 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--surface-3)] transition-colors"
                 >
                   Close
                 </button>

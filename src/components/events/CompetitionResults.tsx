@@ -362,7 +362,7 @@ export default function CompetitionResults({
           <LiveOnStageTicker compId={compId} />
         </div>
         <div className="mx-auto max-w-lg rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8 md:p-12 shadow-2xl text-center">
-          <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-amber-500/10 text-amber-400">
+          <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-amber-500/10 text-amber-700 dark:text-amber-400">
             <Trophy className="size-8" />
           </div>
           <h2 className="mt-6 font-display text-2xl font-bold">Results Pending Publication</h2>
@@ -402,7 +402,7 @@ export default function CompetitionResults({
         >
           <ArrowLeft className="size-3.5" /> Back to competition details
         </Link>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-400">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
           <CheckCircle2 className="size-3.5" /> Official Final Results
         </span>
       </div>
@@ -548,7 +548,7 @@ export default function CompetitionResults({
           <div className="flex flex-col gap-2.5 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-[var(--surface-2)] to-amber-500/10 p-4 shadow-md">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[12px] font-black uppercase tracking-wider text-[var(--fg)] flex items-center gap-2">
-                <Layers className="size-4 text-amber-400" />
+                <Layers className="size-4 text-amber-700 dark:text-amber-400" />
                 Tournament Stages &amp; Final Rankings
               </span>
               <span className="text-xs text-[var(--fg-muted)]">
@@ -566,8 +566,8 @@ export default function CompetitionResults({
                     onClick={() => handleSelectRound(rd.round_number)}
                     className={`cursor-pointer rounded-xl p-3 text-left transition-all border relative flex flex-col justify-between gap-1.5 ${
                       isSelected
-                        ? "border-amber-400 bg-amber-500/20 ring-2 ring-amber-400/40 shadow-lg text-white font-bold"
-                        : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-white"
+                        ? "border-amber-400 bg-amber-500/20 ring-2 ring-amber-400/40 shadow-lg text-[var(--fg)] font-bold"
+                        : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5">
@@ -575,11 +575,11 @@ export default function CompetitionResults({
                         {rd.name || `Round ${rd.round_number}`}
                       </span>
                       {rd.is_final_round ? (
-                        <span className="rounded-full bg-yellow-500/20 border border-yellow-500/40 px-2 py-0.5 text-[9.5px] font-extrabold text-yellow-300">
+                        <span className="rounded-full bg-yellow-500/20 border border-yellow-500/40 px-2 py-0.5 text-[9.5px] font-extrabold text-yellow-700 dark:text-yellow-300">
                           👑 Final
                         </span>
                       ) : (
-                        <span className="rounded-full bg-slate-500/20 px-2 py-0.5 text-[9.5px] font-bold text-slate-300">
+                        <span className="rounded-full bg-slate-500/20 px-2 py-0.5 text-[9.5px] font-bold text-slate-700 dark:text-slate-300">
                           Qualifying
                         </span>
                       )}
@@ -601,7 +601,7 @@ export default function CompetitionResults({
           <div className="flex flex-col gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11.5px] font-bold uppercase tracking-wider text-[var(--fg-muted)] flex items-center gap-1.5">
-                <Sparkles className="size-3.5 text-amber-400" />
+                <Sparkles className="size-3.5 text-amber-700 dark:text-amber-400" />
                 Select Result Category
               </span>
               <span className="text-[11.5px] text-[var(--fg-subtle)] font-medium">
@@ -618,7 +618,7 @@ export default function CompetitionResults({
                 className={`cursor-pointer rounded-full px-4 py-2 text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
                   activeCategory === "ALL"
                     ? "bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 shadow-[0_0_20px_rgba(245,158,11,0.45)] ring-2 ring-amber-400/50 font-black"
-                    : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-white"
+                    : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
                 }`}
               >
                 <span>All Categories</span>
@@ -642,7 +642,7 @@ export default function CompetitionResults({
                     className={`cursor-pointer rounded-full px-4 py-2 text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
                       isActive
                         ? "bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 shadow-[0_0_20px_rgba(245,158,11,0.45)] ring-2 ring-amber-400/50 font-black"
-                        : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-white"
+                        : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
                     }`}
                   >
                     <span>{cat}</span>
@@ -862,7 +862,7 @@ export default function CompetitionResults({
                         </div>
                       </td>
                       <td className="px-3 py-3.5 whitespace-nowrap">
-                        <span className="inline-flex items-center rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-0.5 text-[10.5px] font-bold text-violet-300">
+                        <span className="inline-flex items-center rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-0.5 text-[10.5px] font-bold text-violet-700 dark:text-violet-300">
                           {row.category || "General"}
                         </span>
                       </td>
@@ -954,7 +954,7 @@ function LiveOnStageTicker({ compId }: { compId: string }) {
           <span className="inline-flex items-center gap-1.5 rounded-md bg-rose-600 px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-white">
             <span className="size-2 rounded-full bg-white motion-safe:animate-pulse" aria-hidden /> Live
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-400">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
             <Radio className="size-3.5 motion-safe:animate-pulse" aria-hidden /> On Stage Now
           </span>
           <div className="flex min-w-0 items-center gap-2">

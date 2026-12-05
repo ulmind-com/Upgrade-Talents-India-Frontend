@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { formatEventDate, formatINR, imageFor, cn } from "@/lib/utils";
 import { getCompetitionLifecycle } from "@/lib/competition-lifecycle";
+import { useLiteMotion } from "@/components/motion/Reveal";
 import ShareCompetitionModal from "@/components/events/ShareCompetitionModal";
 
 interface CompetitionHeroProps {
@@ -53,6 +54,9 @@ export default function CompetitionHero({ comp }: CompetitionHeroProps) {
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], ["0%", "25%"]);
   const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0.1]);
+  // Scroll-linked transforms run on the main thread and trail native touch
+  // scrolling, which reads as jitter on phones — keep the hero static there.
+  const lite = useLiteMotion();
 
   const lifecycle = getCompetitionLifecycle(comp);
 
@@ -113,7 +117,7 @@ export default function CompetitionHero({ comp }: CompetitionHeroProps) {
       </button>
 
       {/* ── Background Media Container with Dual 16:9 & 9:16 support ── */}
-      <motion.div style={{ y }} className="absolute inset-0 -z-20 size-full overflow-hidden">
+      <motion.div style={lite ? undefined : { y }} className="absolute inset-0 -z-20 size-full overflow-hidden">
         <picture className="size-full">
           {mobileImg && (
             <source media="(max-width: 640px)" srcSet={mobileImg} />
@@ -142,7 +146,7 @@ export default function CompetitionHero({ comp }: CompetitionHeroProps) {
       />
 
       {/* ── Content Container (Ultra Pro, Elegant Scale) ── */}
-      <motion.div style={{ opacity }} className="container-x relative z-10 w-full">
+      <motion.div style={lite ? undefined : { opacity }} className="container-x relative z-10 w-full">
         <div className="max-w-4xl">
           {/* ── Badges & Live Status Row ── */}
           <div className="flex flex-wrap items-center gap-2.5 mb-3.5">

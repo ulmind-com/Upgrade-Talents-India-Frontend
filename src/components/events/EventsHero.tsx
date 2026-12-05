@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { imageFor } from "@/lib/utils";
+import { useLiteMotion } from "@/components/motion/Reveal";
 
 /** Full-bleed crowd banner with a glitched wordmark and gradient rule. */
 export default function EventsHero({
@@ -20,10 +21,11 @@ export default function EventsHero({
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], ["0%", "24%"]);
   const scale = useTransform(scrollYProgress, [0, 1], [1, 1.14]);
+  const lite = useLiteMotion();
 
   return (
     <section ref={ref} className="on-media relative isolate flex min-h-[62vh] items-center justify-center overflow-hidden md:min-h-[74vh]">
-      <motion.div style={{ y, scale }} className="absolute inset-0 -z-20">
+      <motion.div style={lite ? undefined : { y, scale }} className="absolute inset-0 -z-20">
         <img src={imageFor(image, seed)} alt="" aria-hidden className="size-full object-cover object-[center_30%]" />
       </motion.div>
 

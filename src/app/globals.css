@@ -76,6 +76,10 @@
   --spot-1: rgba(255, 122, 51, 0.22);
   --spot-2: rgba(255, 154, 77, 0.18);
   --spot-3: rgba(56, 189, 248, 0.12);
+
+  /* Aliases referenced by the competition lineup / skeleton UI. */
+  --brand: var(--primary);
+  --surface-3: #1c3260;
 }
 
 /* ── BLUE THEME (light counterpart — blue instead of white) ── */
@@ -121,6 +125,9 @@
   --spot-1: rgba(240, 72, 28, 0.2);
   --spot-2: rgba(255, 122, 51, 0.16);
   --spot-3: rgba(224, 57, 10, 0.1);
+
+  --brand: var(--primary);
+  --surface-3: #ffe4d2;
 }
 
 @theme inline {
@@ -219,6 +226,14 @@ p { text-wrap: pretty; overflow-wrap: anywhere; }
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.4);
+}
+:root[data-theme="blue"] .custom-scrollbar::-webkit-scrollbar-track,
+:root[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(120, 60, 20, 0.06);
+}
+:root[data-theme="blue"] .custom-scrollbar::-webkit-scrollbar-thumb,
+:root[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(120, 60, 20, 0.28);
 }
 
 /* ── UTILITIES ───────────────────────────────────────── */
@@ -1083,6 +1098,16 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 }
 
 /* ── RESPONSIVE ── */
+
+/* The floating nav sits above every page layer (z 99990), so while a
+   full-screen dialog is open it would cover the dialog's footer buttons and
+   swallow taps meant for them. Step aside until the dialog closes.
+   Decorative fixed layers are pointer-events-none / aria-hidden. */
+@media (max-width: 767px) {
+  body:has(.fixed.inset-0:not(.pointer-events-none):not([aria-hidden="true"])) .lg-bottom-wrapper {
+    visibility: hidden;
+  }
+}
 
 @media (max-width: 480px) {
   .lg-bottom-wrapper {

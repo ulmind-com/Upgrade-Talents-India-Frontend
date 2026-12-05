@@ -141,7 +141,7 @@ export default function Navbar({ brandName = "UPGRADE TALENTS INDIA", logo }: { 
           className={cn(
             "pointer-events-none absolute inset-0 -z-10 transition-opacity duration-300",
             scrolled
-              ? "opacity-100 bg-[var(--bg)]/95 backdrop-blur-2xl border-b border-[var(--border)] shadow-[0_12px_32px_-10px_rgba(0,0,0,0.5)]"
+              ? "opacity-100 bg-[var(--bg)]/95 md:backdrop-blur-2xl border-b border-[var(--border)] shadow-[0_12px_32px_-10px_rgba(0,0,0,0.5)]"
               : "opacity-0"
           )}
         />

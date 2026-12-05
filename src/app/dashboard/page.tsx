@@ -713,8 +713,8 @@ export default function DashboardPage() {
                       className={cn(
                         "rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
                         ticketFilter === "all"
-                          ? "bg-white/10 text-white border border-white/20"
-                          : "text-zinc-400 hover:text-white"
+                          ? "bg-[var(--surface)] dark:bg-white/10 text-[var(--fg)] border border-[var(--border-strong)] dark:border-white/20"
+                          : "text-zinc-600 dark:text-zinc-400 hover:text-[var(--fg)]"
                       )}
                     >
                       All ({tickets.length})
@@ -725,8 +725,8 @@ export default function DashboardPage() {
                       className={cn(
                         "rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
                         ticketFilter === "active"
-                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                          : "text-zinc-400 hover:text-emerald-400"
+                          ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40"
+                          : "text-zinc-600 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400"
                       )}
                     >
                       Active ({activeTicketsList.length})
@@ -737,8 +737,8 @@ export default function DashboardPage() {
                       className={cn(
                         "rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
                         ticketFilter === "used"
-                          ? "bg-rose-500/20 text-rose-300 border border-rose-500/40"
-                          : "text-zinc-400 hover:text-rose-400"
+                          ? "bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/40"
+                          : "text-zinc-600 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400"
                       )}
                     >
                       Already Used / Past ({usedTicketsList.length})
@@ -808,24 +808,24 @@ export default function DashboardPage() {
                                   {b.booking_reference}
                                 </span>
                                 {isCash ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-700 dark:text-amber-300">
                                     <Banknote className="size-3" /> Cash on Spot
                                   </span>
                                 ) : isOnlinePaid ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-700 dark:text-cyan-300">
                                     <CreditCard className="size-3" /> Online Paid
                                   </span>
                                 ) : isAborted ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300">
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-700 dark:text-rose-300">
                                     <AlertCircle className="size-3" /> {rawBookStatus === "EXPIRED" ? "Expired (Unpaid)" : "Payment Cancelled"}
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-700 dark:text-amber-300">
                                     <Clock className="size-3" /> Payment Pending
                                   </span>
                                 )}
                               </div>
-                              <p className="mt-1 font-mono text-[11px] text-zinc-400">
+                              <p className="mt-1 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
                                 Booked on: {formatEventDate(b.booked_at || b.created_at)}
                               </p>
                             </div>
@@ -833,15 +833,15 @@ export default function DashboardPage() {
                             {/* Status badges */}
                             <div className="flex items-center gap-2">
                               {isFullyCheckedIn ? (
-                                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/15 px-3 py-1 font-mono text-[11px] font-bold text-rose-300">
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/15 px-3 py-1 font-mono text-[11px] font-bold text-rose-700 dark:text-rose-300">
                                   <CheckCircle2 className="size-3" /> Already Used ({bQty} Admitted)
                                 </span>
                               ) : isConfirmed ? (
-                                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 font-mono text-[11px] font-bold text-emerald-300">
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                                   <ShieldCheck className="size-3" /> Active Pass Ready
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-1 font-mono text-[11px] font-bold text-amber-300">
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-1 font-mono text-[11px] font-bold text-amber-700 dark:text-amber-300">
                                   <Clock className="size-3" /> {b.booking_status}
                                 </span>
                               )}
@@ -852,9 +852,9 @@ export default function DashboardPage() {
                           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
                             <div>
                               <span className="font-mono text-[10px] uppercase text-zinc-500">Event</span>
-                              <p className="font-semibold text-white truncate">{b.event_title || "Official Event"}</p>
+                              <p className="font-semibold text-[var(--fg)] truncate">{b.event_title || "Official Event"}</p>
                               {b.event_venue && (
-                                <p className="text-[11px] text-zinc-400 truncate flex items-center gap-1 mt-0.5">
+                                <p className="text-[11px] text-zinc-600 dark:text-zinc-400 truncate flex items-center gap-1 mt-0.5">
                                   <MapPin className="size-3" /> {b.event_venue}
                                 </p>
                               )}
@@ -862,18 +862,18 @@ export default function DashboardPage() {
 
                             <div>
                               <span className="font-mono text-[10px] uppercase text-zinc-500">Admissions / Capacity</span>
-                              <p className="font-bold text-white">
+                              <p className="font-bold text-[var(--fg)]">
                                 {bQty} {bQty > 1 ? "Persons (Group Admission)" : "Person"}
                               </p>
-                              <p className="text-[11px] text-zinc-400">
+                              <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
                                 {isFullyCheckedIn ? "Already Used — All attendees admitted" : `${checkedInCount} / ${bQty} checked in`}
                               </p>
                             </div>
 
                             <div>
                               <span className="font-mono text-[10px] uppercase text-zinc-500">Total Amount</span>
-                              <p className="font-mono font-bold text-white">{formatINR(b.total_amount)}</p>
-                              <p className="text-[11px] text-zinc-400 font-mono">
+                              <p className="font-mono font-bold text-[var(--fg)]">{formatINR(b.total_amount)}</p>
+                              <p className="text-[11px] text-zinc-600 dark:text-zinc-400 font-mono">
                                 Payment: {b.payment_status || (isConfirmed ? "COMPLETED" : "PENDING")}
                               </p>
                             </div>
@@ -886,15 +886,15 @@ export default function DashboardPage() {
                                   className={cn(
                                     "inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 font-mono text-xs font-semibold transition-all cursor-pointer",
                                     isFullyCheckedIn
-                                      ? "border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
-                                      : "border-white/10 bg-white/[0.05] text-white hover:bg-white/10"
+                                      ? "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20"
+                                      : "border-white/10 bg-white/[0.05] text-[var(--fg)] hover:bg-white/10"
                                   )}
                                 >
-                                  <QrCode className={cn("size-3.5", isFullyCheckedIn ? "text-rose-400" : "text-[var(--accent)]")} />
+                                  <QrCode className={cn("size-3.5", isFullyCheckedIn ? "text-rose-600 dark:text-rose-400" : "text-[var(--accent)]")} />
                                   {isFullyCheckedIn ? "View Pass (Already Used)" : "View Pass"}
                                 </button>
                               ) : (
-                                <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[11px] text-zinc-400">
+                                <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
                                   No Pass Issued
                                 </span>
                               )}
@@ -933,20 +933,20 @@ export default function DashboardPage() {
                         <Trophy className="size-8" />
                       </div>
                       <div>
-                        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-yellow-400">Official Leaderboard Standing</span>
-                        <h3 className="font-display text-2xl font-bold uppercase text-white">
+                        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-yellow-700 dark:text-yellow-400">Official Leaderboard Standing</span>
+                        <h3 className="font-display text-2xl font-bold uppercase text-[var(--fg)]">
                           Rank #{ranks[0].rank} — {ranks[0].competition_title || "Competition"}
                         </h3>
                         {ranks[0].score != null && (
                           <p className="mt-1 text-sm text-[var(--fg-muted)]">
-                            Jury Final Score: <span className="font-bold text-white">{ranks[0].score}/100</span>
+                            Jury Final Score: <span className="font-bold text-[var(--fg)]">{ranks[0].score}/100</span>
                           </p>
                         )}
                       </div>
                     </div>
                     <Link
                       href={`/competitions/${ranks[0].competition_id || ""}`}
-                      className="inline-flex items-center gap-2 self-start rounded-full border border-yellow-500/30 bg-yellow-500/20 px-5 py-2.5 text-xs font-bold text-yellow-300 hover:bg-yellow-500/30 md:self-auto"
+                      className="inline-flex items-center gap-2 self-start rounded-full border border-yellow-500/30 bg-yellow-500/20 px-5 py-2.5 text-xs font-bold text-yellow-700 dark:text-yellow-300 hover:bg-yellow-500/30 md:self-auto"
                     >
                       View Full Standings <ArrowUpRight className="size-3.5" />
                     </Link>
@@ -977,11 +977,11 @@ export default function DashboardPage() {
                             {isCash ? "Cash on Venue" : isPaid ? "Confirmed" : "Payment Pending"}
                           </Badge>
                           {c.stage_status === "ON_STAGE" ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 border border-rose-500/40 px-2.5 py-0.5 font-mono text-[10.5px] font-extrabold text-rose-300 animate-pulse">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 border border-rose-500/40 px-2.5 py-0.5 font-mono text-[10.5px] font-extrabold text-rose-700 dark:text-rose-300 animate-pulse">
                               <Radio className="size-3" /> Live on Stage
                             </span>
                           ) : c.rank ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-yellow-400/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-yellow-300">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-yellow-400/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-yellow-700 dark:text-yellow-300">
                               <Medal className="size-3" /> Rank #{c.rank} {c.score != null ? `(${c.score} pts)` : ""}
                             </span>
                           ) : null}
@@ -1002,8 +1002,8 @@ export default function DashboardPage() {
                             Registered: {formatEventDate(c.registered_at || c.created_at)}
                           </p>
                           {isCash && (
-                            <p className="flex items-center gap-1.5 font-semibold text-amber-400">
-                              <Banknote className="size-3.5 text-amber-400" />
+                            <p className="flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-400">
+                              <Banknote className="size-3.5 text-amber-700 dark:text-amber-400" />
                               Entry Fee: ₹{c.fee || 0} (Pay in Cash at Venue)
                             </p>
                           )}
@@ -1016,7 +1016,7 @@ export default function DashboardPage() {
                           <div className="flex items-center gap-2 pt-1">
                             <span className="text-[var(--fg-subtle)]">Entry Status:</span>
                             {!isPaid ? (
-                              <span className="inline-flex items-center gap-1 font-semibold text-rose-400">
+                              <span className="inline-flex items-center gap-1 font-semibold text-rose-600 dark:text-rose-400">
                                 <AlertCircle className="size-3.5" /> Payment Required
                               </span>
                             ) : hasSubmitted ? (
@@ -1024,7 +1024,7 @@ export default function DashboardPage() {
                                 <CheckCircle2 className="size-3.5" /> Entry Submitted
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 font-semibold text-amber-400">
+                              <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400">
                                 <AlertCircle className="size-3.5" /> Entry Submission Pending
                               </span>
                             )}
@@ -1033,15 +1033,15 @@ export default function DashboardPage() {
                           {(c.is_present || c.attendance_status === "PRESENT") ? (
                             <div className="mt-3 rounded-2xl border border-emerald-500/40 bg-gradient-to-r from-emerald-500/15 via-emerald-500/5 to-transparent p-3 shadow-sm">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-emerald-400">
-                                  <CheckCircle2 className="size-3.5 text-emerald-400" />
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                                  <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                                   Checked In &amp; In Lineup
                                 </span>
-                                <span className="rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 font-mono text-[11px] font-black text-emerald-300">
+                                <span className="rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 font-mono text-[11px] font-black text-emerald-700 dark:text-emerald-300">
                                   {c.stage_status === "ON_STAGE" ? "LIVE ON STAGE" : c.stage_status === "COMPLETED" ? "PERFORMANCE COMPLETED" : c.stage_order ? `Lineup #${c.stage_order}` : "In Queue"}
                                 </span>
                               </div>
-                              <p className="mt-1 text-xs text-emerald-200/90 font-medium">
+                              <p className="mt-1 text-xs text-emerald-800/90 dark:text-emerald-200/90 font-medium">
                                 {c.stage_status === "ON_STAGE"
                                   ? "🎤 It's your turn! You are currently performing on the live stage."
                                   : c.stage_status === "COMPLETED"
@@ -1052,11 +1052,11 @@ export default function DashboardPage() {
                           ) : (
                             <div className="mt-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-2.5">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-amber-400">
-                                  <Clock className="size-3 text-amber-400" />
+                                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-amber-700 dark:text-amber-400">
+                                  <Clock className="size-3 text-amber-700 dark:text-amber-400" />
                                   Venue Check-In Required
                                 </span>
-                                <span className="text-[10px] text-amber-300 font-mono font-bold">Awaiting Check-In</span>
+                                <span className="text-[10px] text-amber-700 dark:text-amber-300 font-mono font-bold">Awaiting Check-In</span>
                               </div>
                               <p className="mt-0.5 text-[11px] text-[var(--fg-subtle)]">
                                 Please mark attendance at the venue registration desk to receive your live stage performance number.
@@ -1067,17 +1067,17 @@ export default function DashboardPage() {
                           {(c.rank != null || c.score != null) && (
                             <div className="mt-3 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-500/15 via-amber-400/5 to-transparent p-3 shadow-sm">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-amber-400">
-                                  <Trophy className="size-3.5 text-amber-400" />
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                                  <Trophy className="size-3.5 text-amber-700 dark:text-amber-400" />
                                   Official Score &amp; Ranking
                                 </span>
-                                <span className="rounded-full bg-amber-400/20 border border-amber-400/50 px-2 py-0.5 font-mono text-[11px] font-black text-amber-300">
+                                <span className="rounded-full bg-amber-400/20 border border-amber-400/50 px-2 py-0.5 font-mono text-[11px] font-black text-amber-700 dark:text-amber-300">
                                   {c.rank ? `Rank #${c.rank}` : "Scored by Jury"}
                                 </span>
                               </div>
                               <div className="mt-1 flex items-center justify-between text-xs">
                                 <span className="text-[var(--fg-muted)]">Official Jury Points:</span>
-                                <span className="font-mono font-black text-amber-300 text-sm">★ {c.score ?? "—"} pts</span>
+                                <span className="font-mono font-black text-amber-700 dark:text-amber-300 text-sm">★ {c.score ?? "—"} pts</span>
                               </div>
                             </div>
                           )}
@@ -1085,16 +1085,16 @@ export default function DashboardPage() {
                           {c.current_performer && (
                             <div className="mt-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-2.5">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-rose-400">
+                                <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">
                                   <Radio className="size-3 animate-pulse" /> Live on Stage
                                 </span>
                                 {c.current_performer.stage_order && (
-                                  <span className="font-mono text-[10px] font-bold text-rose-300">
+                                  <span className="font-mono text-[10px] font-bold text-rose-700 dark:text-rose-300">
                                     Order #{c.current_performer.stage_order}
                                   </span>
                                 )}
                               </div>
-                              <p className="mt-0.5 text-xs font-bold text-white truncate">
+                              <p className="mt-0.5 text-xs font-bold text-[var(--fg)] truncate">
                                 {c.current_performer.user_name || "Active Performer"}
                               </p>
                             </div>
@@ -1106,9 +1106,9 @@ export default function DashboardPage() {
                         <button
                           type="button"
                           onClick={() => handleOpenDashboardLineup(compId, c.title || c.name || "Competition")}
-                          className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-rose-500/40 bg-rose-500/15 py-2 text-xs font-bold text-rose-200 hover:bg-rose-500/25 transition-all cursor-pointer shadow-sm active:scale-95"
+                          className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-rose-500/40 bg-rose-500/15 py-2 text-xs font-bold text-rose-800 dark:text-rose-200 hover:bg-rose-500/25 transition-all cursor-pointer shadow-sm active:scale-95"
                         >
-                          <Users className="size-3.5 text-rose-400" />
+                          <Users className="size-3.5 text-rose-600 dark:text-rose-400" />
                           <span>Live Performance Lineup</span>
                         </button>
                         <Link
@@ -1122,9 +1122,9 @@ export default function DashboardPage() {
                         {hasSubmitted && (
                           <Link
                             href={`/competitions/${compId}#edit-submission`}
-                            className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-violet-500/40 bg-violet-500/15 py-2 text-xs font-bold text-violet-200 hover:bg-violet-500/25 transition-colors"
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-violet-500/40 bg-violet-500/15 py-2 text-xs font-bold text-violet-800 dark:text-violet-200 hover:bg-violet-500/25 transition-colors"
                           >
-                            <Music className="size-3.5 text-violet-300" /> Replace / Edit Music
+                            <Music className="size-3.5 text-violet-700 dark:text-violet-300" /> Replace / Edit Music
                           </Link>
                         )}
                         {hasSubmitted && (
@@ -1330,7 +1330,7 @@ export default function DashboardPage() {
                         <div className="flex items-center gap-4">
                           <div className="text-right">
                             <span className="text-[11px] uppercase tracking-wider text-[var(--fg-subtle)]">Total</span>
-                            <p className="font-display text-lg font-bold text-white">{formatINR(ord.total_amount)}</p>
+                            <p className="font-display text-lg font-bold text-[var(--fg)]">{formatINR(ord.total_amount)}</p>
                           </div>
                           {isPending && !isCancelled && (
                             <Link
@@ -1366,7 +1366,7 @@ export default function DashboardPage() {
                                 <p className="font-semibold text-sm line-clamp-1">{it.title || it.name || "Merchandise Item"}</p>
                                 {itemVariant && <p className="text-xs text-[var(--fg-subtle)]">{itemVariant}</p>}
                                 <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
-                                  Qty: <span className="font-semibold text-white">{it.quantity}</span> × {formatINR(it.price || it.unit_price || 0)}
+                                  Qty: <span className="font-semibold text-[var(--fg)]">{it.quantity}</span> × {formatINR(it.price || it.unit_price || 0)}
                                 </p>
                               </div>
                               <p className="font-display font-bold text-sm">
@@ -1383,7 +1383,7 @@ export default function DashboardPage() {
                           <div className="flex items-start gap-2 text-xs text-[var(--fg-muted)]">
                             <MapPin className="size-4 shrink-0 text-[var(--accent)] mt-0.5" />
                             <div className="min-w-0">
-                              <span className="font-semibold text-white">{ord.shipping_address.full_name || ord.user_name}</span>
+                              <span className="font-semibold text-[var(--fg)]">{ord.shipping_address.full_name || ord.user_name}</span>
                               <span className="ml-1 text-[var(--fg-subtle)]">
                                 · {[ord.shipping_address.city, ord.shipping_address.state].filter(Boolean).join(", ")}
                               </span>
@@ -1430,12 +1430,12 @@ export default function DashboardPage() {
 
               {/* Incomplete Profile Alert if needed */}
               {(user?.requires_profile_completion || !user?.is_profile_completed || !user?.phone_number || !user?.date_of_birth || !user?.address || !user?.parent_phone_number) && (
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 text-xs text-amber-200">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 text-xs text-amber-800 dark:text-amber-200">
                   <div className="flex items-start gap-3">
-                    <AlertCircle className="size-5 shrink-0 text-amber-400 mt-0.5" />
+                    <AlertCircle className="size-5 shrink-0 text-amber-700 dark:text-amber-400 mt-0.5" />
                     <div>
-                      <p className="font-bold text-amber-100 text-sm">Action Required: Complete Your Profile Details</p>
-                      <p className="mt-1 text-amber-300/80 leading-relaxed">
+                      <p className="font-bold text-amber-800 dark:text-amber-100 text-sm">Action Required: Complete Your Profile Details</p>
+                      <p className="mt-1 text-amber-700/80 dark:text-amber-300/80 leading-relaxed">
                         Please provide your full name, 10-digit mobile number, date of birth, residential address, and parent/guardian phone number to activate full account capabilities.
                       </p>
                     </div>
@@ -1468,7 +1468,7 @@ export default function DashboardPage() {
                         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                         <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
                       </span>
-                      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-400">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
                         Active Artist Pass
                       </span>
                     </div>
@@ -1496,7 +1496,7 @@ export default function DashboardPage() {
                       <button
                         onClick={() => setEditOpen(true)}
                         aria-label="Change photo"
-                        className="absolute bottom-0 right-0 grid size-7 place-items-center rounded-full text-white shadow-lg active:scale-90 transition-transform cursor-pointer"
+                        className="absolute bottom-0 right-0 grid size-7 place-items-center rounded-full text-[var(--fg)] shadow-lg active:scale-90 transition-transform cursor-pointer"
                         style={{ background: "var(--grad-brand)" }}
                       >
                         <Camera className="size-3.5" />
@@ -1512,20 +1512,20 @@ export default function DashboardPage() {
                       ) : null}
                     </div>
 
-                    <p className="mt-0.5 text-xs font-semibold text-cyan-400">
+                    <p className="mt-0.5 text-xs font-semibold text-cyan-600 dark:text-cyan-400">
                       Performing Artist <span className="text-[var(--fg-subtle)] font-normal">• State Stage</span>
                     </p>
 
                     {/* Government ID Verified pill */}
                     <div className="mt-2 flex items-center gap-2">
                       {(user?.is_verified || user?.verified_badge || user?.verified_tick) ? (
-                        <span className="rounded-full bg-sky-500/15 border border-sky-500/40 px-3 py-0.5 text-[10px] font-bold text-sky-300 font-mono flex items-center gap-1.5 shadow-sm">
+                        <span className="rounded-full bg-sky-500/15 border border-sky-500/40 px-3 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300 font-mono flex items-center gap-1.5 shadow-sm">
                           <VerifiedBadge size="xs" />
                           Aadhaar Verified
                         </span>
                       ) : (
-                        <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-0.5 text-[10px] font-bold text-emerald-400 font-mono flex items-center gap-1.5">
-                          <ShieldCheck className="size-3 text-emerald-400" />
+                        <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 font-mono flex items-center gap-1.5">
+                          <ShieldCheck className="size-3 text-emerald-600 dark:text-emerald-400" />
                           Stage Identity Verified
                         </span>
                       )}
@@ -1538,12 +1538,12 @@ export default function DashboardPage() {
                         className="mt-3.5 w-full flex items-center justify-between gap-2 rounded-2xl border border-amber-500/35 bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-transparent p-2.5 px-3.5 cursor-pointer active:scale-[0.99] transition-transform shadow-sm"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="grid size-7 shrink-0 place-items-center rounded-xl bg-amber-500/20 text-amber-400">
+                          <span className="grid size-7 shrink-0 place-items-center rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-400">
                             <Sparkles className="size-3.5" />
                           </span>
                           <div className="text-left min-w-0">
-                            <span className="block text-[9.5px] font-mono uppercase tracking-wider text-amber-300/80">Invite Code</span>
-                            <span className="font-mono text-xs font-bold text-amber-300 tracking-wider truncate block">
+                            <span className="block text-[9.5px] font-mono uppercase tracking-wider text-amber-700/80 dark:text-amber-300/80">Invite Code</span>
+                            <span className="font-mono text-xs font-bold text-amber-700 dark:text-amber-300 tracking-wider truncate block">
                               {user.referral_code}
                             </span>
                           </div>
@@ -1563,7 +1563,7 @@ export default function DashboardPage() {
                     onClick={() => setTab("tickets")}
                     className="flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2.5 text-center shadow-sm active:scale-95 transition-all cursor-pointer hover:border-[var(--accent)]"
                   >
-                    <Ticket className="size-4 text-cyan-400 mb-1" />
+                    <Ticket className="size-4 text-cyan-600 dark:text-cyan-400 mb-1" />
                     <span className="font-display text-base font-bold text-[var(--fg)] leading-none">{tickets.length}</span>
                     <span className="mt-1 text-[10px] font-mono text-[var(--fg-subtle)] uppercase">Passes</span>
                   </button>
@@ -1573,7 +1573,7 @@ export default function DashboardPage() {
                     onClick={() => setTab("competitions")}
                     className="flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2.5 text-center shadow-sm active:scale-95 transition-all cursor-pointer hover:border-[var(--accent)]"
                   >
-                    <Trophy className="size-4 text-amber-400 mb-1" />
+                    <Trophy className="size-4 text-amber-700 dark:text-amber-400 mb-1" />
                     <span className="font-display text-base font-bold text-[var(--fg)] leading-none">{competitions.length}</span>
                     <span className="mt-1 text-[10px] font-mono text-[var(--fg-subtle)] uppercase">Contests</span>
                   </button>
@@ -1583,7 +1583,7 @@ export default function DashboardPage() {
                     onClick={() => setTab("certificates")}
                     className="flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2.5 text-center shadow-sm active:scale-95 transition-all cursor-pointer hover:border-[var(--accent)]"
                   >
-                    <Award className="size-4 text-emerald-400 mb-1" />
+                    <Award className="size-4 text-emerald-600 dark:text-emerald-400 mb-1" />
                     <span className="font-display text-base font-bold text-[var(--fg)] leading-none">{certificates.length}</span>
                     <span className="mt-1 text-[10px] font-mono text-[var(--fg-subtle)] uppercase">Certs</span>
                   </button>
@@ -1593,9 +1593,9 @@ export default function DashboardPage() {
                     onClick={() => setTab("rewards")}
                     className="flex flex-col items-center justify-center rounded-2xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-center shadow-sm active:scale-95 transition-all cursor-pointer hover:border-amber-400"
                   >
-                    <Coins className="size-4 text-amber-400 mb-1" />
-                    <span className="font-display text-base font-bold text-amber-300 font-mono leading-none">{coinsData.total_coins}</span>
-                    <span className="mt-1 text-[10px] font-mono text-amber-400/90 uppercase">Coins</span>
+                    <Coins className="size-4 text-amber-700 dark:text-amber-400 mb-1" />
+                    <span className="font-display text-base font-bold text-amber-700 dark:text-amber-300 font-mono leading-none">{coinsData.total_coins}</span>
+                    <span className="mt-1 text-[10px] font-mono text-amber-700/90 dark:text-amber-400/90 uppercase">Coins</span>
                   </button>
                 </div>
 
@@ -1604,7 +1604,7 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => setEditOpen(true)}
-                    className="flex items-center justify-center gap-2 rounded-2xl py-3 px-4 text-xs font-bold text-white shadow-md active:scale-98 transition-transform cursor-pointer"
+                    className="flex items-center justify-center gap-2 rounded-2xl py-3 px-4 text-xs font-bold text-[var(--fg)] shadow-md active:scale-98 transition-transform cursor-pointer"
                     style={{ background: "var(--grad-brand)" }}
                   >
                     <Edit3 className="size-3.5" /> Edit Profile
@@ -1613,7 +1613,7 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => setShareModalOpen(true)}
-                    className="flex items-center justify-center gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 py-3 px-4 text-xs font-bold text-amber-300 shadow-sm active:scale-98 transition-transform cursor-pointer hover:bg-amber-500/20"
+                    className="flex items-center justify-center gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 py-3 px-4 text-xs font-bold text-amber-700 dark:text-amber-300 shadow-sm active:scale-98 transition-transform cursor-pointer hover:bg-amber-500/20"
                   >
                     <Share2 className="size-3.5" /> Invite &amp; Earn
                   </button>
@@ -1638,7 +1638,7 @@ export default function DashboardPage() {
                     {/* Mobile Number */}
                     <div className="flex items-center justify-between p-3.5 px-4">
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-400">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
                           <Phone className="size-4" />
                         </span>
                         <div className="min-w-0">
@@ -1653,9 +1653,9 @@ export default function DashboardPage() {
                           type="button"
                           onClick={handleCopyPhone}
                           title="Copy phone"
-                          className="p-1.5 text-[var(--fg-subtle)] hover:text-emerald-400 transition-colors cursor-pointer"
+                          className="p-1.5 text-[var(--fg-subtle)] hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
                         >
-                          {copiedPhone ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}
+                          {copiedPhone ? <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="size-3.5" />}
                         </button>
                       )}
                     </div>
@@ -1663,7 +1663,7 @@ export default function DashboardPage() {
                     {/* Email Address */}
                     <div className="flex items-center justify-between p-3.5 px-4">
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-sky-500/15 text-sky-400">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400">
                           <Mail className="size-4" />
                         </span>
                         <div className="min-w-0 pr-2">
@@ -1678,9 +1678,9 @@ export default function DashboardPage() {
                           type="button"
                           onClick={handleCopyEmail}
                           title="Copy email"
-                          className="p-1.5 text-[var(--fg-subtle)] hover:text-sky-400 transition-colors cursor-pointer shrink-0"
+                          className="p-1.5 text-[var(--fg-subtle)] hover:text-sky-600 dark:hover:text-sky-400 transition-colors cursor-pointer shrink-0"
                         >
-                          {copiedEmail ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}
+                          {copiedEmail ? <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="size-3.5" />}
                         </button>
                       )}
                     </div>
@@ -1688,7 +1688,7 @@ export default function DashboardPage() {
                     {/* Parent Phone */}
                     <div className="flex items-center justify-between p-3.5 px-4">
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-purple-500/15 text-purple-400">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-400">
                           <Users className="size-4" />
                         </span>
                         <div className="min-w-0">
@@ -1698,14 +1698,14 @@ export default function DashboardPage() {
                           </span>
                         </div>
                       </div>
-                      <span className="rounded-md bg-purple-500/10 px-2 py-0.5 text-[9.5px] font-mono font-semibold text-purple-300 shrink-0">
+                      <span className="rounded-md bg-purple-500/10 px-2 py-0.5 text-[9.5px] font-mono font-semibold text-purple-700 dark:text-purple-300 shrink-0">
                         Emergency
                       </span>
                     </div>
 
                     {/* Date of Birth */}
                     <div className="flex items-center gap-3 p-3.5 px-4">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-rose-500/15 text-rose-400">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400">
                         <Calendar className="size-4" />
                       </span>
                       <div className="min-w-0">
@@ -1718,7 +1718,7 @@ export default function DashboardPage() {
 
                     {/* Residential Address */}
                     <div className="flex items-start gap-3 p-3.5 px-4">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-400 mt-0.5">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-400 mt-0.5">
                         <MapPin className="size-4" />
                       </span>
                       <div className="min-w-0">
@@ -1735,7 +1735,7 @@ export default function DashboardPage() {
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-sm">
                   <div className="p-3.5 px-4 bg-[var(--surface-2)]/60 border-b border-[var(--border)]">
                     <span className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--fg)] flex items-center gap-2">
-                      <ShieldCheck className="size-3.5 text-emerald-400" /> Talent Credentials
+                      <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" /> Talent Credentials
                     </span>
                   </div>
 
@@ -1746,11 +1746,11 @@ export default function DashboardPage() {
                     </div>
                     <div className="p-3 px-3.5 border-t-0">
                       <span className="block text-[10px] font-mono text-[var(--fg-subtle)] uppercase">Talent Track</span>
-                      <span className="font-bold text-cyan-400 text-xs mt-0.5 block truncate">Contestant</span>
+                      <span className="font-bold text-cyan-600 dark:text-cyan-400 text-xs mt-0.5 block truncate">Contestant</span>
                     </div>
                     <div className="p-3 px-3.5">
                       <span className="block text-[10px] font-mono text-[var(--fg-subtle)] uppercase">Govt ID Status</span>
-                      <span className="font-bold text-emerald-400 text-xs mt-0.5 flex items-center gap-1 truncate">
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400 text-xs mt-0.5 flex items-center gap-1 truncate">
                         <CheckCircle2 className="size-3 shrink-0" /> Verified Pass
                       </span>
                     </div>
@@ -1768,7 +1768,7 @@ export default function DashboardPage() {
                   <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm space-y-3">
                     <div className="flex items-center justify-between pb-1">
                       <span className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--fg)] flex items-center gap-1.5">
-                        <Trophy className="size-3.5 text-amber-400" /> Upcoming Stage
+                        <Trophy className="size-3.5 text-amber-700 dark:text-amber-400" /> Upcoming Stage
                       </span>
                       <Link
                         href="/competitions"
@@ -1819,7 +1819,7 @@ export default function DashboardPage() {
                     className="w-full flex items-center justify-between p-3.5 px-4 hover:bg-[var(--surface-2)] active:bg-[var(--surface-2)] transition-colors cursor-pointer text-left"
                   >
                     <div className="flex items-center gap-3">
-                      <span className="grid size-8 place-items-center rounded-xl bg-cyan-400/15 text-cyan-400">
+                      <span className="grid size-8 place-items-center rounded-xl bg-cyan-400/15 text-cyan-600 dark:text-cyan-400">
                         <QrCode className="size-4" />
                       </span>
                       <div>
@@ -1836,7 +1836,7 @@ export default function DashboardPage() {
                     className="flex items-center justify-between p-3.5 px-4 hover:bg-[var(--surface-2)] active:bg-[var(--surface-2)] transition-colors text-left"
                   >
                     <div className="flex items-center gap-3">
-                      <span className="grid size-8 place-items-center rounded-xl bg-amber-400/15 text-amber-400">
+                      <span className="grid size-8 place-items-center rounded-xl bg-amber-400/15 text-amber-700 dark:text-amber-400">
                         <KeyRound className="size-4" />
                       </span>
                       <div>
@@ -1854,12 +1854,12 @@ export default function DashboardPage() {
                     className="w-full flex items-center justify-between p-3.5 px-4 hover:bg-red-500/5 active:bg-red-500/10 transition-colors cursor-pointer text-left group"
                   >
                     <div className="flex items-center gap-3">
-                      <span className="grid size-8 place-items-center rounded-xl bg-red-500/15 text-red-400">
+                      <span className="grid size-8 place-items-center rounded-xl bg-red-500/15 text-red-600 dark:text-red-400">
                         <LogOut className="size-4" />
                       </span>
-                      <span className="font-bold text-red-400 text-xs">Sign Out of Dashboard</span>
+                      <span className="font-bold text-red-600 dark:text-red-400 text-xs">Sign Out of Dashboard</span>
                     </div>
-                    <ChevronRight className="size-4 text-red-400/60 group-hover:translate-x-0.5 transition-transform" />
+                    <ChevronRight className="size-4 text-red-600/60 dark:text-red-400/60 group-hover:translate-x-0.5 transition-transform" />
                   </button>
                 </div>
 
@@ -1932,12 +1932,12 @@ export default function DashboardPage() {
                             )}
                           </h3>
                           {(user?.is_verified || user?.verified_badge || user?.verified_tick) ? (
-                            <span className="rounded-md bg-sky-500/15 border border-sky-500/40 px-2.5 py-0.5 text-[10.5px] font-bold text-sky-300 font-mono flex items-center gap-1.5 shadow-sm">
+                            <span className="rounded-md bg-sky-500/15 border border-sky-500/40 px-2.5 py-0.5 text-[10.5px] font-bold text-sky-700 dark:text-sky-300 font-mono flex items-center gap-1.5 shadow-sm">
                               <VerifiedBadge size="xs" />
                               Aadhaar Verified
                             </span>
                           ) : (
-                            <span className="rounded-md bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-400 font-mono flex items-center gap-1">
+                            <span className="rounded-md bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 font-mono flex items-center gap-1">
                               <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
                               Active
                             </span>
@@ -1952,7 +1952,7 @@ export default function DashboardPage() {
                             </span>
                             <span className="inline-flex items-center gap-1">
                               <strong className="text-[var(--fg-subtle)] font-normal">Position:</strong>
-                              <span className="font-semibold text-cyan-400">Performing Artist</span>
+                              <span className="font-semibold text-cyan-600 dark:text-cyan-400">Performing Artist</span>
                             </span>
                           </div>
 
@@ -1966,7 +1966,7 @@ export default function DashboardPage() {
                                 aria-label="Copy email"
                                 className="p-0.5 text-[var(--fg-subtle)] hover:text-[var(--accent)] transition-colors cursor-pointer"
                               >
-                                {copiedEmail ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
+                                {copiedEmail ? <Check className="size-3 text-emerald-600 dark:text-emerald-400" /> : <Copy className="size-3" />}
                               </button>
                             )}
                           </div>
@@ -1977,7 +1977,7 @@ export default function DashboardPage() {
                               {user?.phone_number ? `+91 ${user.phone_number}` : "Not linked"}
                             </span>
                             {user?.phone_number && (
-                              <span className="rounded bg-emerald-500/10 px-1.5 py-0.2 text-[9px] font-mono font-semibold text-emerald-400">
+                              <span className="rounded bg-emerald-500/10 px-1.5 py-0.2 text-[9px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
                                 Verified
                               </span>
                             )}
@@ -1999,11 +1999,11 @@ export default function DashboardPage() {
                         <button
                           onClick={() => setShareModalOpen(true)}
                           title="Invite friends & earn 100 UTI Coins"
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 to-transparent px-3.5 py-1.5 text-xs font-mono font-bold text-amber-300 hover:border-amber-400 hover:bg-amber-500/25 transition-all cursor-pointer shadow-sm group"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 to-transparent px-3.5 py-1.5 text-xs font-mono font-bold text-amber-700 dark:text-amber-300 hover:border-amber-400 hover:bg-amber-500/25 transition-all cursor-pointer shadow-sm group"
                         >
-                          <Sparkles className="size-3.5 text-amber-400 group-hover:rotate-12 transition-transform" />
+                          <Sparkles className="size-3.5 text-amber-700 dark:text-amber-400 group-hover:rotate-12 transition-transform" />
                           <span>Code: {user.referral_code}</span>
-                          <span className="hidden sm:inline-block ml-1 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-sans font-semibold text-amber-300">
+                          <span className="hidden sm:inline-block ml-1 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-sans font-semibold text-amber-700 dark:text-amber-300">
                             +100 Coins
                           </span>
                         </button>
@@ -2012,7 +2012,7 @@ export default function DashboardPage() {
                         onClick={() => setShareModalOpen(true)}
                         title="Share profile invite & QR Code"
                         aria-label="Share profile referral"
-                        className="grid size-8 place-items-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-400 hover:text-white hover:bg-amber-500/30 transition-all cursor-pointer shadow-sm"
+                        className="grid size-8 place-items-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:text-[var(--fg)] hover:bg-amber-500/30 transition-all cursor-pointer shadow-sm"
                       >
                         <Share2 className="size-4" />
                       </button>
@@ -2020,7 +2020,7 @@ export default function DashboardPage() {
 
                     <button
                       onClick={() => setEditOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm cursor-pointer transition-all active:scale-95"
+                      className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-[var(--fg)] shadow-sm cursor-pointer transition-all active:scale-95"
                       style={{ background: "var(--grad-brand)" }}
                     >
                       <Edit3 className="size-3.5" /> Edit Profile
@@ -2099,14 +2099,14 @@ export default function DashboardPage() {
                     <div className="flex items-center justify-between mb-3.5">
                       <div>
                         <h4 className="font-display text-sm font-bold text-[var(--fg)] flex items-center gap-1.5">
-                          <Trophy className="size-3.5 text-amber-400" />
+                          <Trophy className="size-3.5 text-amber-700 dark:text-amber-400" />
                           Upcoming Competitions
                         </h4>
                         <span className="text-[10px] text-[var(--fg-subtle)] font-mono">Season 2026 • Live Stages</span>
                       </div>
                       <Link
                         href="/competitions"
-                        className="rounded-full px-3 py-1 text-[10px] font-bold text-white shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
+                        className="rounded-full px-3 py-1 text-[10px] font-bold text-[var(--fg)] shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
                         style={{ background: "var(--grad-brand)" }}
                       >
                         View All
@@ -2168,7 +2168,7 @@ export default function DashboardPage() {
                                   {compDate}
                                 </span>
                                 <span className="flex items-center gap-1 truncate text-[var(--fg-subtle)]">
-                                  <Clock className="size-3 shrink-0 text-cyan-400" />
+                                  <Clock className="size-3 shrink-0 text-cyan-600 dark:text-cyan-400" />
                                   {compTime}
                                 </span>
                               </div>
@@ -2197,8 +2197,8 @@ export default function DashboardPage() {
                       <strong className="text-xs font-bold text-[var(--fg)]">{tickets.length}</strong>
                     </div>
                     <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 py-1.5 px-2">
-                      <span className="block text-[9px] font-mono uppercase text-amber-300/80">Coins</span>
-                      <strong className="text-xs font-bold text-amber-400 font-mono">{coinsData.total_coins}</strong>
+                      <span className="block text-[9px] font-mono uppercase text-amber-700/80 dark:text-amber-300/80">Coins</span>
+                      <strong className="text-xs font-bold text-amber-700 dark:text-amber-400 font-mono">{coinsData.total_coins}</strong>
                     </div>
                   </div>
                 </div>
@@ -2218,7 +2218,7 @@ export default function DashboardPage() {
                           <ShieldCheck className="size-4 text-[var(--accent)]" />
                           Talent Credentials <span className="font-normal text-xs text-[var(--fg-subtle)]">(Official)</span>
                         </h4>
-                        <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-mono font-bold text-emerald-400">
+                        <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
                           Active Account
                         </span>
                       </div>
@@ -2236,7 +2236,7 @@ export default function DashboardPage() {
                         {/* Talent Track */}
                         <div>
                           <span className="block text-[10px] font-medium text-[var(--fg-subtle)] mb-1.5">Talent Track</span>
-                          <div className="rounded-xl bg-[var(--surface-2)] border border-[var(--border)] px-2.5 py-2 text-center text-[11px] font-mono font-bold text-cyan-400 shadow-sm">
+                          <div className="rounded-xl bg-[var(--surface-2)] border border-[var(--border)] px-2.5 py-2 text-center text-[11px] font-mono font-bold text-cyan-600 dark:text-cyan-400 shadow-sm">
                             Contestant
                           </div>
                         </div>
@@ -2248,9 +2248,9 @@ export default function DashboardPage() {
                             type="button"
                             onClick={() => setShareModalOpen(true)}
                             title="Click to share your Talent Referral Code & earn coins"
-                            className="w-full rounded-xl bg-amber-500/10 border border-amber-500/30 hover:border-amber-400 hover:bg-amber-500/20 px-2 py-2 text-center text-[11px] font-mono font-bold text-amber-400 shadow-sm cursor-pointer transition-all flex items-center justify-center gap-1.5"
+                            className="w-full rounded-xl bg-amber-500/10 border border-amber-500/30 hover:border-amber-400 hover:bg-amber-500/20 px-2 py-2 text-center text-[11px] font-mono font-bold text-amber-700 dark:text-amber-400 shadow-sm cursor-pointer transition-all flex items-center justify-center gap-1.5"
                           >
-                            <Sparkles className="size-3 text-amber-400" />
+                            <Sparkles className="size-3 text-amber-700 dark:text-amber-400" />
                             {user?.referral_code || "UTI-ARTIST"}
                           </button>
                         </div>
@@ -2258,7 +2258,7 @@ export default function DashboardPage() {
                         {/* Govt ID Verification */}
                         <div>
                           <span className="block text-[10px] font-medium text-[var(--fg-subtle)] mb-1.5">Govt ID Status</span>
-                          <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-2 py-2 text-center text-[11px] font-mono font-bold text-emerald-400 shadow-sm flex items-center justify-center gap-1">
+                          <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-2 py-2 text-center text-[11px] font-mono font-bold text-emerald-600 dark:text-emerald-400 shadow-sm flex items-center justify-center gap-1">
                             <CheckCircle2 className="size-3 shrink-0" /> Verified
                           </div>
                         </div>
@@ -2310,8 +2310,8 @@ export default function DashboardPage() {
                         </div>
                         <div>
                           <span className="block text-[10px] font-medium text-[var(--fg-subtle)] mb-1.5">Emergency Contact Status</span>
-                          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs font-mono text-emerald-400">
-                            <CheckCircle2 className="size-3.5 text-emerald-400 shrink-0" />
+                          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs font-mono text-emerald-600 dark:text-emerald-400">
+                            <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                             <span className="font-semibold">Linked &amp; Verified</span>
                           </div>
                         </div>
@@ -2319,7 +2319,7 @@ export default function DashboardPage() {
                           <span className="block text-[10px] font-medium text-[var(--fg-subtle)] mb-1.5">Aadhaar &amp; Blue Badge</span>
                           <div className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-mono ${
                             user?.is_verified || user?.verified_badge || user?.verified_tick
-                              ? "border-sky-500/30 bg-sky-500/10 text-sky-300"
+                              ? "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300"
                               : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-subtle)]"
                           }`}>
                             {user?.is_verified || user?.verified_badge || user?.verified_tick ? (
@@ -2327,7 +2327,7 @@ export default function DashboardPage() {
                                 <VerifiedBadge size="xs" /> Lifetime Verified
                               </span>
                             ) : (
-                              <span className="font-medium text-amber-300 truncate">Venue Check Pending</span>
+                              <span className="font-medium text-amber-700 dark:text-amber-300 truncate">Venue Check Pending</span>
                             )}
                           </div>
                         </div>
@@ -2338,14 +2338,14 @@ export default function DashboardPage() {
                     <div className="pt-5 border-t border-[var(--border)]">
                       <div className="mb-3">
                         <h4 className="text-sm font-bold text-[var(--fg)] flex items-center gap-2">
-                          <Sparkles className="size-4 text-amber-400" />
+                          <Sparkles className="size-4 text-amber-700 dark:text-amber-400" />
                           Talent Profile &amp; Representation
                         </h4>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-3">
-                          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-cyan-400/15 text-cyan-400">
+                          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-cyan-400/15 text-cyan-600 dark:text-cyan-400">
                             <Sparkles className="size-5" />
                           </div>
                           <div className="min-w-0">
@@ -2355,7 +2355,7 @@ export default function DashboardPage() {
                         </div>
 
                         <div className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-3">
-                          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-amber-400/15 text-amber-400">
+                          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-amber-400/15 text-amber-700 dark:text-amber-400">
                             <Trophy className="size-5" />
                           </div>
                           <div className="min-w-0">
@@ -2365,7 +2365,7 @@ export default function DashboardPage() {
                         </div>
 
                         <div className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-3">
-                          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-400/15 text-emerald-400">
+                          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-400/15 text-emerald-600 dark:text-emerald-400">
                             <MapPin className="size-5" />
                           </div>
                           <div className="min-w-0">
@@ -2392,7 +2392,7 @@ export default function DashboardPage() {
                         </h4>
                         <span className="text-[11px] text-[var(--fg-subtle)] font-mono">Official verification checkpoints</span>
                       </div>
-                      <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 font-mono text-xs font-bold text-emerald-400 flex items-center gap-1.5 shadow-sm">
+                      <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 shadow-sm">
                         <CheckCircle2 className="size-3.5" /> 5/5 Verified
                       </span>
                     </div>
@@ -2415,7 +2415,7 @@ export default function DashboardPage() {
                       ].map((row, i) => (
                         <div key={i} className="grid sm:grid-cols-12 gap-2 items-center py-3.5 text-xs">
                           <div className="sm:col-span-6 flex items-start gap-2.5 min-w-0">
-                            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 mt-0.5">
+                            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 mt-0.5">
                               <Check className="size-3 stroke-[2.5]" />
                             </span>
                             <div className="min-w-0">
@@ -2435,7 +2435,7 @@ export default function DashboardPage() {
                           </div>
 
                           <div className="sm:col-span-3 flex items-center justify-end gap-1.5">
-                            <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-mono font-bold text-emerald-400">
+                            <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
                               {row.status}
                             </span>
                           </div>
@@ -2454,10 +2454,10 @@ export default function DashboardPage() {
                     </Link>
                     <Link
                       href="/competitions"
-                      className="inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2 text-xs font-bold text-white shadow-md active:scale-95 transition-all cursor-pointer self-start sm:self-auto"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2 text-xs font-bold text-[var(--fg)] shadow-md active:scale-95 transition-all cursor-pointer self-start sm:self-auto"
                       style={{ background: "var(--grad-brand)" }}
                     >
-                      <Trophy className="size-3.5 text-amber-200" /> Explore Competitions &rarr;
+                      <Trophy className="size-3.5 text-amber-800 dark:text-amber-200" /> Explore Competitions &rarr;
                     </Link>
                   </div>
                 </div>
@@ -2470,7 +2470,7 @@ export default function DashboardPage() {
               {/* ── ACCOUNT ACTIONS & SIGN OUT (Placed cleanly at the very bottom) ── */}
               <div className="rounded-[28px] border border-red-500/20 bg-gradient-to-r from-red-500/[0.04] to-transparent p-5 sm:p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="grid size-11 shrink-0 place-items-center rounded-2xl border border-red-500/30 bg-red-500/10 text-red-400">
+                  <div className="grid size-11 shrink-0 place-items-center rounded-2xl border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400">
                     <LogOut className="size-5" />
                   </div>
                   <div>
@@ -2484,7 +2484,7 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={logout}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-5 py-2.5 text-xs font-bold text-red-400 hover:bg-red-500/20 hover:text-red-300 active:scale-95 transition-all cursor-pointer shadow-sm self-start sm:self-auto"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-5 py-2.5 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-500/20 hover:text-red-700 dark:hover:text-red-300 active:scale-95 transition-all cursor-pointer shadow-sm self-start sm:self-auto"
                 >
                   <LogOut className="size-4" />
                   Log Out
@@ -2542,7 +2542,7 @@ export default function DashboardPage() {
               initial={{ opacity: 0, scale: 0.95, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 16 }}
-              className="relative z-10 flex max-h-[85vh] w-full max-w-xl flex-col rounded-3xl border border-white/15 bg-neutral-950 p-6 shadow-2xl"
+              className="relative z-10 flex max-h-[85dvh] w-full max-w-xl flex-col rounded-3xl border border-white/15 bg-neutral-950 p-4 sm:p-6 shadow-2xl"
             >
               {/* Header */}
               <div className="flex items-start justify-between border-b border-white/10 pb-4">
@@ -2668,7 +2668,7 @@ export default function DashboardPage() {
               )}
 
               {/* Lineup List */}
-              <div className="mt-4 flex-1 overflow-y-auto pr-1">
+              <div className="mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
                 {loadingDashboardStage ? (
                   <div className="flex min-h-[220px] items-center justify-center">
                     <Loader2 className="size-6 animate-spin text-rose-500" />
@@ -2825,7 +2825,7 @@ function CertificateCard({ cert, index }: { cert: any; index: number }) {
     >
       <div>
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border border-yellow-500/40 bg-yellow-500/20 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-yellow-300">
+          <span className="inline-flex items-center gap-1 rounded-full border border-yellow-500/40 bg-yellow-500/20 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-yellow-700 dark:text-yellow-300">
             <Award className="size-3" /> {cert.certificate_type || "Official Certificate"}
           </span>
           {cert.rank && (
@@ -2835,7 +2835,7 @@ function CertificateCard({ cert, index }: { cert: any; index: number }) {
           )}
         </div>
 
-        <h3 className="mt-4 font-display text-lg font-bold uppercase text-white">
+        <h3 className="mt-4 font-display text-lg font-bold uppercase text-[var(--fg)]">
           {cert.award_title || "Certificate of Excellence"}
         </h3>
         <p className="mt-1 text-sm font-semibold text-[var(--accent)]">
@@ -2844,7 +2844,7 @@ function CertificateCard({ cert, index }: { cert: any; index: number }) {
 
         <div className="mt-4 space-y-1.5 text-xs text-[var(--fg-muted)]">
           <p className="font-mono text-[11px]">
-            ID: <span className="text-white">{certId}</span>
+            ID: <span className="text-[var(--fg)]">{certId}</span>
           </p>
           <p>Issued: {formatEventDate(cert.issued_at || cert.issue_date_str)}</p>
         </div>
@@ -2865,9 +2865,9 @@ function CertificateCard({ cert, index }: { cert: any; index: number }) {
             href={cert.verification_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[var(--fg-muted)] hover:text-white"
+            className="inline-flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)]"
           >
-            <ShieldCheck className="size-3 text-green-400" /> Verify Authenticity <ExternalLink className="size-3" />
+            <ShieldCheck className="size-3 text-green-600 dark:text-green-400" /> Verify Authenticity <ExternalLink className="size-3" />
           </a>
         )}
       </div>
@@ -3081,56 +3081,56 @@ function RewardsTab({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Available Balance */}
         <div className="relative overflow-hidden rounded-3xl border border-amber-500/30 bg-gradient-to-b from-amber-500/10 to-transparent p-5 sm:p-6">
-          <div className="flex items-center justify-between text-amber-400">
+          <div className="flex items-center justify-between text-amber-700 dark:text-amber-400">
             <span className="font-mono text-xs uppercase font-bold tracking-wider">Available Coins</span>
             <Coins className="size-5" />
           </div>
-          <div className="mt-3 font-display text-3xl sm:text-4xl font-black text-amber-300 tabular-nums">
+          <div className="mt-3 font-display text-3xl sm:text-4xl font-black text-amber-700 dark:text-amber-300 tabular-nums">
             {totalCoins}
           </div>
-          <p className="mt-1 text-xs text-amber-200/70">
+          <p className="mt-1 text-xs text-amber-800/70 dark:text-amber-200/70">
             ₹{(totalCoins * coinValuation).toFixed(2)} available for checkout discounts
           </p>
         </div>
 
         {/* Total Earned Coins */}
         <div className="relative overflow-hidden rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-emerald-500/10 to-transparent p-5 sm:p-6">
-          <div className="flex items-center justify-between text-emerald-400">
+          <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400">
             <span className="font-mono text-xs uppercase font-bold tracking-wider">Lifetime Earned</span>
             <TrendingUp className="size-5" />
           </div>
-          <div className="mt-3 font-display text-3xl sm:text-4xl font-black text-emerald-300 tabular-nums">
+          <div className="mt-3 font-display text-3xl sm:text-4xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums">
             {totalEarned}
           </div>
-          <p className="mt-1 text-xs text-emerald-200/70">
+          <p className="mt-1 text-xs text-emerald-800/70 dark:text-emerald-200/70">
             All-time rewards from invites &amp; events
           </p>
         </div>
 
         {/* Friends Joined */}
         <div className="relative overflow-hidden rounded-3xl border border-sky-500/30 bg-gradient-to-b from-sky-500/10 to-transparent p-5 sm:p-6">
-          <div className="flex items-center justify-between text-sky-400">
+          <div className="flex items-center justify-between text-sky-600 dark:text-sky-400">
             <span className="font-mono text-xs uppercase font-bold tracking-wider">Friends Invited</span>
             <Users className="size-5" />
           </div>
-          <div className="mt-3 font-display text-3xl sm:text-4xl font-black text-sky-300 tabular-nums">
+          <div className="mt-3 font-display text-3xl sm:text-4xl font-black text-sky-700 dark:text-sky-300 tabular-nums">
             {totalReferrals}
           </div>
-          <p className="mt-1 text-xs text-sky-200/70">
+          <p className="mt-1 text-xs text-sky-800/70 dark:text-sky-200/70">
             {qualifiedReferrals} verified • {pendingReferrals} pending
           </p>
         </div>
 
         {/* Total Redeemed */}
         <div className="relative overflow-hidden rounded-3xl border border-rose-500/30 bg-gradient-to-b from-rose-500/10 to-transparent p-5 sm:p-6">
-          <div className="flex items-center justify-between text-rose-400">
+          <div className="flex items-center justify-between text-rose-600 dark:text-rose-400">
             <span className="font-mono text-xs uppercase font-bold tracking-wider">Coins Redeemed</span>
             <Zap className="size-5" />
           </div>
-          <div className="mt-3 font-display text-3xl sm:text-4xl font-black text-rose-300 tabular-nums">
+          <div className="mt-3 font-display text-3xl sm:text-4xl font-black text-rose-700 dark:text-rose-300 tabular-nums">
             {totalRedeemed}
           </div>
-          <p className="mt-1 text-xs text-rose-200/70">
+          <p className="mt-1 text-xs text-rose-800/70 dark:text-rose-200/70">
             Saved ₹{(totalRedeemed * coinValuation).toFixed(2)} on courses &amp; entries
           </p>
         </div>
@@ -3578,7 +3578,7 @@ function EditProfileModal({
             className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 py-6"
           >
           {err && (
-            <div className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-400">
+            <div className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-600 dark:text-red-400">
               <AlertCircle className="size-4 shrink-0" />
               <span>{err}</span>
             </div>
@@ -3730,7 +3730,7 @@ function EditProfileModal({
               type="button"
               onClick={onClose}
               disabled={busy}
-              className="rounded-full px-5 py-2.5 text-xs font-semibold text-[var(--fg-muted)] hover:text-white"
+              className="rounded-full px-5 py-2.5 text-xs font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)]"
             >
               Cancel
             </button>
@@ -3934,7 +3934,7 @@ function VipDashboardTab({ vipBookings, vipPasses, user }: { vipBookings: any[];
             <CreditCard className="size-5 text-[var(--accent)]" /> VIP Orders & Bookings
           </h3>
           {payErr && (
-            <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-xs text-red-400">
+            <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-xs text-red-600 dark:text-red-400">
               <AlertCircle className="mt-0.5 size-4 shrink-0" />
               <span>{payErr}</span>
             </div>
@@ -4103,7 +4103,7 @@ function QrCodeModal({ pass, onClose }: { pass: any | null; onClose: () => void 
                 <p className="mt-3 text-xs text-[var(--fg-muted)]">Generating secure QR pass...</p>
               </div>
             )}
-            {error && !qrSrc && <p className="text-xs text-red-400 py-6">{error}</p>}
+            {error && !qrSrc && <p className="text-xs text-red-600 dark:text-red-400 py-6">{error}</p>}
             {!loading && qrSrc && (
               <>
                 <div className="mx-auto overflow-hidden rounded-2xl border border-[var(--border)] bg-white p-3 size-52 flex items-center justify-center shadow-inner">

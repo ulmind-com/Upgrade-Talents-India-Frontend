@@ -393,11 +393,11 @@ function EventCard({ ev, index }: { ev: EventItem; index: number }) {
             {closed ? (
               <span className="text-[var(--danger)]">{expired ? "Event ended" : "Registration closed"}</span>
             ) : isLive ? (
-              <span className="flex items-center gap-1.5 font-semibold text-rose-400">
+              <span className="flex items-center gap-1.5 font-semibold text-rose-600 dark:text-rose-400">
                 <span className="size-1.5 rounded-full bg-rose-500 animate-ping" /> Live now
               </span>
             ) : lowStock ? (
-              <span className="font-semibold text-amber-400">{ev.capacity} passes left</span>
+              <span className="font-semibold text-amber-700 dark:text-amber-400">{ev.capacity} passes left</span>
             ) : (
               <span>Passes available</span>
             )}

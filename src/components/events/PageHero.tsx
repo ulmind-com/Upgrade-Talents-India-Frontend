@@ -3,6 +3,7 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
 import { imageFor } from "@/lib/utils";
+import { useLiteMotion } from "@/components/motion/Reveal";
 
 /** Reusable glitch-style page banner used across inner pages. */
 export default function PageHero({
@@ -27,6 +28,9 @@ export default function PageHero({
   const y = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
   const scale = useTransform(scrollYProgress, [0, 1], [1, 1.2]);
   const opacity = useTransform(scrollYProgress, [0, 0.85], [1, 0]);
+  // Scroll-linked transforms run on the main thread and trail native touch
+  // scrolling, which reads as jitter on phones — keep the hero static there.
+  const lite = useLiteMotion();
 
   return (
     <section
@@ -35,7 +39,7 @@ export default function PageHero({
         compact ? "min-h-[34vh] sm:min-h-[38vh] md:min-h-[40vh]" : "min-h-[60vh] md:min-h-[68vh]"
       } ${className || ""}`}
     >
-      <motion.div style={{ y, scale }} className="absolute inset-0 -z-20">
+      <motion.div style={lite ? undefined : { y, scale }} className="absolute inset-0 -z-20">
         <img src={imageFor(image, seed)} alt="" aria-hidden className="size-full object-cover" />
       </motion.div>
 
@@ -48,7 +52,7 @@ export default function PageHero({
       <div aria-hidden className="hero-fade absolute inset-0 -z-10" />
 
       <motion.div
-        style={{ opacity }}
+        style={lite ? undefined : { opacity }}
         className={`on-media container-x relative z-10 ${
           compact ? "pb-6 sm:pb-8 pt-28 sm:pt-32 md:pt-36" : "pb-12 pt-36 md:pt-40"
         }`}
@@ -68,7 +72,7 @@ export default function PageHero({
             initial={{ opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-3.5 max-w-xl text-sm italic text-[var(--fg-muted)] sm:text-base md:text-lg"
+            className="mt-3.5 max-w-xl text-sm italic text-[var(--fg-muted)] drop-shadow-[0_1px_10px_rgba(0,0,0,0.65)] sm:text-base md:text-lg"
           >
             {subtitle}
           </motion.p>
