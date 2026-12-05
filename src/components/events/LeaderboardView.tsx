@@ -136,12 +136,14 @@ export default function LeaderboardView({
   initialRows,
   initialCategories,
   initialCategoryLeaderboards,
+  initialIsScorePublic,
 }: {
   competitions: Comp[];
   initialCompId?: string;
   initialRows: Row[];
   initialCategories?: string[];
   initialCategoryLeaderboards?: Record<string, Row[]>;
+  initialIsScorePublic?: boolean;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -160,22 +162,31 @@ export default function LeaderboardView({
     competitions?.[0]?.id ||
     "";
 
+  const initialCompObj = useMemo(
+    () => (competitions || []).find((c) => (c._id || c.id) === effectiveInitialId),
+    [competitions, effectiveInitialId]
+  );
+  const resolvedInitialPub =
+    initialIsScorePublic !== undefined
+      ? Boolean(initialIsScorePublic)
+      : Boolean((initialCompObj as any)?.score_visible_for_public ?? (initialCompObj as any)?.results_published ?? false);
+
   const { user } = useAuth();
   const { theme } = useTheme();
   const isLight = theme === "blue" || theme === "light";
   const [compId, setCompId] = useState<string>(effectiveInitialId);
   const [compList, setCompList] = useState<Comp[]>(competitions || []);
-  const [rows, setRows] = useState<Row[]>(initialRows || []);
+  const [rows, setRows] = useState<Row[]>(resolvedInitialPub ? initialRows || [] : []);
   const [activeCategory, setActiveCategory] = useState<string>("ALL");
   const [categories, setCategories] = useState<string[]>(initialCategories || []);
   const [categoryLeaderboards, setCategoryLeaderboards] = useState<Record<string, Row[]>>(
-    initialCategoryLeaderboards || {}
+    resolvedInitialPub ? initialCategoryLeaderboards || {} : {}
   );
   const [loading, setLoading] = useState(false);
   const [q, setQ] = useState("");
   const [roundsData, setRoundsData] = useState<any | null>(null);
   const [activeRoundNumber, setActiveRoundNumber] = useState<number | null>(null);
-  const [isScorePublic, setIsScorePublic] = useState<boolean>(true);
+  const [isScorePublic, setIsScorePublic] = useState<boolean>(resolvedInitialPub);
   const reqIdRef = useRef(0);
   const compListRef = useRef<Comp[]>(compList);
   useEffect(() => {
@@ -306,12 +317,12 @@ export default function LeaderboardView({
         : Boolean(
             (activeCompObj as any)?.score_visible_for_public ??
               (activeCompObj as any)?.results_published ??
-              true
+              false
           );
-    const nextRows = Array.isArray(d?.leaderboard) ? d.leaderboard : [];
+    const nextRows = isPub && Array.isArray(d?.leaderboard) ? d.leaderboard : [];
     const nextCats = Array.isArray(d?.categories) ? d.categories : [];
     const nextCatLbs =
-      d?.category_leaderboards && typeof d.category_leaderboards === "object"
+      isPub && d?.category_leaderboards && typeof d.category_leaderboards === "object"
         ? d.category_leaderboards
         : {};
 
@@ -344,12 +355,12 @@ export default function LeaderboardView({
 
   // Seed cache with SSR-provided initial competition so switching back to it is instant
   useEffect(() => {
-    if (initialCompId && Array.isArray(initialRows) && initialRows.length > 0 && !boardCacheRef.current.has(initialCompId)) {
+    if (initialCompId && resolvedInitialPub && Array.isArray(initialRows) && initialRows.length > 0 && !boardCacheRef.current.has(initialCompId)) {
       boardCacheRef.current.set(initialCompId, {
         rows: initialRows,
         categories: initialCategories || [],
         categoryLeaderboards: initialCategoryLeaderboards || {},
-        isScorePublic: true,
+        isScorePublic: resolvedInitialPub,
         roundsData: null,
         roundNum: 1,
       });
@@ -392,11 +403,11 @@ export default function LeaderboardView({
             ? Boolean(d.score_visible_for_public)
             : d?.is_published !== undefined
             ? Boolean(d.is_published)
-            : Boolean((activeCompObj as any)?.score_visible_for_public ?? (activeCompObj as any)?.results_published ?? true);
+            : Boolean((activeCompObj as any)?.score_visible_for_public ?? (activeCompObj as any)?.results_published ?? false);
         boardCacheRef.current.set(id, {
-          rows: Array.isArray(d?.leaderboard) ? d.leaderboard : [],
+          rows: isPub && Array.isArray(d?.leaderboard) ? d.leaderboard : [],
           categories: Array.isArray(d?.categories) ? d.categories : [],
-          categoryLeaderboards: d?.category_leaderboards && typeof d.category_leaderboards === "object" ? d.category_leaderboards : {},
+          categoryLeaderboards: isPub && d?.category_leaderboards && typeof d.category_leaderboards === "object" ? d.category_leaderboards : {},
           isScorePublic: isPub,
           roundsData: rData,
           roundNum: activeR,
@@ -554,7 +565,29 @@ export default function LeaderboardView({
         const matchesCurrentRound =
           !isMultiRound || !eventRound || !activeRoundNumber || eventRound === Number(activeRoundNumber);
 
-        if (Array.isArray(data.leaderboard) && data.leaderboard.length > 0 && matchesCurrentRound) {
+        const evtName = String(data.type || evt.event || "").toUpperCase();
+        if (evtName === "SCORES_VISIBILITY_CHANGED" || evtName === "RESULTS_PUBLISHED") {
+          const nextPub = Boolean(data.score_visible_for_public ?? data.results_published ?? false);
+          setIsScorePublic(nextPub);
+          if (!nextPub) {
+            setRows([]);
+            setCategoryLeaderboards({});
+          }
+          if (compId) {
+            boardCacheRef.current.delete(compId);
+            fetchRoundOrOverallBoard(compId, activeRoundNumber, isMultiRound)
+              .then((d: any) => applyBoard(d, compId, roundsData, activeRoundNumber ?? undefined))
+              .catch(() => {});
+          }
+          return;
+        }
+
+        if (
+          Array.isArray(data.leaderboard) &&
+          data.leaderboard.length > 0 &&
+          matchesCurrentRound &&
+          (data.score_visible_for_public === true || data.is_published === true)
+        ) {
           applyBoard(data, compId, roundsData, activeRoundNumber ?? undefined);
         } else if (compId) {
           fetchRoundOrOverallBoard(compId, activeRoundNumber, isMultiRound)
@@ -1045,6 +1078,13 @@ export default function LeaderboardView({
               loading={qualified === null}
               roundName={roundInfo?.name || `Round ${currentRoundNum}`}
               isLight={isLight}
+            />
+          ) : !isScorePublic ? (
+            <Empty
+              icon={<Lock className="size-7" style={{ color: goldInk }} />}
+              title="Leaderboard is currently private"
+              subtitle="Judges are evaluating performances behind the scenes. Official rankings and scores will unlock once Admin turns Public Leaderboard ON."
+              action={compId ? { href: `/competitions/${compId}`, label: "View competition" } : undefined}
             />
           ) : data.length === 0 ? (
             <Empty

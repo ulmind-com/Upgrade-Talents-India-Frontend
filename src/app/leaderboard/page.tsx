@@ -46,6 +46,16 @@ export default async function LeaderboardPage({ searchParams }: Props) {
   const selectedComp = targetComp || comps?.[0];
   const selectedId = selectedComp?._id || selectedComp?.id || requestedCompId || "";
   const initial = selectedId ? await safe(publicApi.leaderboard(selectedId), { leaderboard: [] }) : { leaderboard: [] };
+  const initialIsScorePublic =
+    typeof initial?.score_visible_for_public === "boolean"
+      ? initial.score_visible_for_public
+      : typeof initial?.is_published === "boolean"
+      ? initial.is_published
+      : Boolean(
+          selectedComp?.score_visible_for_public ??
+            selectedComp?.results_published ??
+            false
+        );
 
   return (
     <>
@@ -59,9 +69,10 @@ export default async function LeaderboardPage({ searchParams }: Props) {
         <LeaderboardView
           competitions={comps || []}
           initialCompId={selectedId}
-          initialRows={initial?.leaderboard || []}
+          initialRows={initialIsScorePublic ? initial?.leaderboard || [] : []}
           initialCategories={initial?.categories}
-          initialCategoryLeaderboards={initial?.category_leaderboards}
+          initialCategoryLeaderboards={initialIsScorePublic ? initial?.category_leaderboards : {}}
+          initialIsScorePublic={initialIsScorePublic}
         />
       </Suspense>
     </>

@@ -514,12 +514,13 @@ export default function CompetitionDetail({
         }))
       : [];
 
-  const [rows, setRows] = useState<Row[]>(initialRowsList);
+  const initialScorePub = Boolean((comp as any)?.score_visible_for_public ?? comp?.results_published ?? false);
+  const [rows, setRows] = useState<Row[]>(initialScorePub ? initialRowsList : []);
   const [leaderboardRound, setLeaderboardRound] = useState<number>(1);
   const [leaderboardCategory, setLeaderboardCategory] = useState<string>("ALL");
   const [showAllLeaderboard, setShowAllLeaderboard] = useState(false);
   const [categoryLeaderboards, setCategoryLeaderboards] = useState<Record<string, any[]>>({});
-  const [isScorePublic, setIsScorePublic] = useState<boolean>(true);
+  const [isScorePublic, setIsScorePublic] = useState<boolean>(initialScorePub);
   const [voted, setVoted] = useState<Set<string>>(new Set());
   const [votingId, setVotingId] = useState<string | null>(null);
   const [userCert, setUserCert] = useState<any | null>(null);
@@ -708,8 +709,14 @@ export default function CompetitionDetail({
 
       const pub = data?.score_visible_for_public !== undefined
         ? Boolean(data.score_visible_for_public)
-        : (data?.is_published !== undefined ? Boolean(data.is_published) : Boolean((comp as any)?.score_visible_for_public ?? comp?.results_published ?? true));
+        : (data?.is_published !== undefined ? Boolean(data.is_published) : Boolean((comp as any)?.score_visible_for_public ?? comp?.results_published ?? false));
       setIsScorePublic(pub);
+
+      if (!pub) {
+        setCategoryLeaderboards({});
+        setRows([]);
+        return;
+      }
 
       setCategoryLeaderboards(
         data?.category_leaderboards && typeof data.category_leaderboards === "object"
@@ -1051,8 +1058,24 @@ export default function CompetitionDetail({
       ws.onmessage = (event) => {
         try {
           const payload = JSON.parse(event.data);
-          if (payload.type === "INITIAL_STATE" && Array.isArray(payload.leaderboard)) {
-            if (!isMultiRoundRef.current) {
+          const evtType = String(payload.type || payload.event || "").toUpperCase();
+          if (evtType === "SCORES_VISIBILITY_CHANGED" || evtType === "RESULTS_PUBLISHED") {
+            const nextPub = Boolean(payload.score_visible_for_public ?? payload.results_published ?? false);
+            setIsScorePublic(nextPub);
+            if (!nextPub) {
+              setRows([]);
+              setCategoryLeaderboards({});
+            }
+            loadLeaderboardRef.current(leaderboardRoundRef.current);
+          } else if (evtType === "INITIAL_STATE" && Array.isArray(payload.leaderboard)) {
+            const initPub = payload.score_visible_for_public !== undefined
+              ? Boolean(payload.score_visible_for_public)
+              : (payload.is_published !== undefined ? Boolean(payload.is_published) : false);
+            setIsScorePublic(initPub);
+            if (!initPub) {
+              setRows([]);
+              setCategoryLeaderboards({});
+            } else if (!isMultiRoundRef.current) {
               setRows(
                 payload.leaderboard.map((r: any) => ({
                   ...r,
@@ -1062,10 +1085,18 @@ export default function CompetitionDetail({
               );
             }
           } else if (
-            payload.type === "LEADERBOARD_UPDATED" ||
-            payload.type === "SCORE_SUBMITTED" ||
-            payload.type === "LIVE_SCORE_BROADCAST"
+            evtType === "LEADERBOARD_UPDATED" ||
+            evtType === "SCORE_SUBMITTED" ||
+            evtType === "LIVE_SCORE_BROADCAST"
           ) {
+            if (payload.score_visible_for_public !== undefined) {
+              const nextPub = Boolean(payload.score_visible_for_public);
+              setIsScorePublic(nextPub);
+              if (!nextPub) {
+                setRows([]);
+                setCategoryLeaderboards({});
+              }
+            }
             loadLeaderboardRef.current(leaderboardRoundRef.current);
           }
         } catch {}
@@ -2495,7 +2526,7 @@ export default function CompetitionDetail({
             </div>
           )}
 
-          {!isScorePublic && displayedRows.length === 0 ? (
+          {!isScorePublic ? (
             <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-center">
               <Lock className="size-6 text-amber-500 mb-2" />
               <p className="text-sm font-bold text-[var(--fg)]">Scores are currently private</p>

@@ -117,6 +117,10 @@ export default function CompetitionResults({
     try {
       const data = await publicApi.roundLeaderboard(compId, rNum);
       if (data) {
+        if (data.score_visible_for_public === false || data.is_published === false) {
+          setSnapshot(null);
+          return;
+        }
         setSnapshot((prev) => ({
           ...prev,
           category: data.category,
@@ -126,7 +130,7 @@ export default function CompetitionResults({
         }));
       }
     } catch {
-      // ignore
+      setSnapshot(null);
     } finally {
       setLoading(false);
     }
@@ -153,9 +157,18 @@ export default function CompetitionResults({
       if (compId && targetCid && targetCid !== String(compId)) {
         return;
       }
+      const evtName = String(data.type || evt.event || "").toUpperCase();
+      if ((evtName === "SCORES_VISIBILITY_CHANGED" || evtName === "RESULTS_PUBLISHED") && data.score_visible_for_public === false) {
+        setSnapshot(null);
+        return;
+      }
       if (selectedRound) {
         publicApi.roundLeaderboard(compId, selectedRound).then((res: any) => {
           if (res) {
+            if (res.score_visible_for_public === false || res.is_published === false) {
+              setSnapshot(null);
+              return;
+            }
             setSnapshot((prev) => ({
               ...prev,
               category: res.category,
@@ -164,11 +177,15 @@ export default function CompetitionResults({
               leaderboard: res.leaderboard || [],
             }));
           }
-        }).catch(() => {});
+        }).catch(() => setSnapshot(null));
       } else {
         publicApi.results(compId).then((data) => {
-          if (data) setSnapshot(data);
-        }).catch(() => {});
+          if (data && data.score_visible_for_public !== false && data.is_published !== false) {
+            setSnapshot(data);
+          } else {
+            setSnapshot(null);
+          }
+        }).catch(() => setSnapshot(null));
       }
     },
     8000
