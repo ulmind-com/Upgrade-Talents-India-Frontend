@@ -106,7 +106,9 @@ const handle = (r: Row) =>
   "@" + ((r.email || r.participant_id || r.name || "player").split("@")[0].replace(/\s+/g, "_").toLowerCase());
 
 const ALLOWED_AUDIO_EXTENSIONS = [
-  ".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".wma", ".opus", ".aiff"
+  ".mp3", ".wav", ".wave", ".m4a", ".aac", ".flac", ".ogg", ".oga",
+  ".wma", ".opus", ".amr", ".awb", ".aiff", ".aif", ".caf",
+  ".3gp", ".3gpp", ".weba", ".webm", ".mka", ".mpga", ".mp2",
 ];
 
 function parseAgeRange(cat: any): { minAge: number | null; maxAge: number | null; label: string } {
@@ -377,12 +379,12 @@ export default function CompetitionDetail({
     if (comp.allow_audio_upload || (comp.submission_formats && comp.submission_formats.includes("AUDIO"))) {
       list.push({
         name: "Audition Audio File",
-        label: "MP3 Audio Track",
+        label: "Audio / Music Track",
         type: "AUDIO",
         required: true,
-        allowed_formats: ["mp3"],
-        max_size_mb: 20,
-        description: "Upload an MP3 audio file (.mp3 only)",
+        allowed_formats: ["mp3", "wav", "m4a", "aac", "ogg", "opus", "flac", "amr", "wma", "aiff"],
+        max_size_mb: 25,
+        description: "Upload any audio or music file (MP3, WAV, M4A, AAC, OGG, OPUS, WhatsApp Audio, etc.)",
       });
     }
     if (comp.allow_file_upload || (comp.submission_formats && comp.submission_formats.includes("FILE"))) {
@@ -1292,14 +1294,28 @@ export default function CompetitionDetail({
           if (f.required !== false && !alreadyUploadedHere) missing.push(labelName);
         } else {
           const lowerName = file.name.toLowerCase();
-          const isDirectVideo = lowerName.endsWith(".mp4") || lowerName.endsWith(".mov") || lowerName.endsWith(".avi") || lowerName.endsWith(".mkv") || lowerName.endsWith(".webm") || file.type.startsWith("video/");
+          const mimeLower = (file.type || "").toLowerCase();
+          const isAllowedAudioExt = ALLOWED_AUDIO_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
+          const isAllowedAudioMime = mimeLower.startsWith("audio/") || mimeLower === "application/ogg";
+          const isAudioFile = isAllowedAudioExt || isAllowedAudioMime;
+          const isStrictVideoExt =
+            lowerName.endsWith(".mp4") ||
+            lowerName.endsWith(".mov") ||
+            lowerName.endsWith(".avi") ||
+            lowerName.endsWith(".mkv") ||
+            lowerName.endsWith(".m4v") ||
+            lowerName.endsWith(".flv") ||
+            lowerName.endsWith(".wmv");
+          const isDirectVideo =
+            isStrictVideoExt ||
+            (mimeLower.startsWith("video/") && !isAudioFile && !isAudioField);
           if (isDirectVideo) {
             setMsg({ tone: "err", text: `Direct video file uploads are not supported for ${labelName}. Please switch to the Link option and provide a YouTube or Google Drive link instead.` });
             return;
           }
           if (isAudioField || (isDualField && mode === "file")) {
-            if (!lowerName.endsWith(".mp3")) {
-              setMsg({ tone: "err", text: `Only MP3 audio files (.mp3) are permitted for ${labelName}. For video performances, please provide a YouTube or Google Drive link.` });
+            if (!isAudioFile) {
+              setMsg({ tone: "err", text: `Please choose a valid music or audio file (MP3, WAV, M4A, AAC, OGG, OPUS, WhatsApp Audio, FLAC, etc.) for ${labelName}.` });
               return;
             }
           }
@@ -2361,7 +2377,7 @@ export default function CompetitionDetail({
                         {isVideo
                           ? "Accepts YouTube or Google Drive performance link"
                           : isAudio
-                          ? "Accepts high quality audio (.mp3, .wav, .m4a) or link"
+                          ? "Accepts any audio or music file (MP3, WAV, M4A, WhatsApp Audio, etc.)"
                           : "Upload audio file or provide public web link"}
                       </p>
                     </div>
@@ -3417,7 +3433,7 @@ export default function CompetitionDetail({
                                     : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
                                 }`}
                               >
-                                <Music className="size-3" /> Audio (MP3)
+                                <Music className="size-3" /> Audio / Music
                               </button>
                             </div>
                           ) : (
@@ -3429,7 +3445,7 @@ export default function CompetitionDetail({
                                 ? "bg-violet-500/15 text-violet-700 dark:text-violet-300"
                                 : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
                             )}>
-                              {isLinkField ? "Drive / YouTube Link" : isAudioField ? "MP3 Audio Only" : "File Upload"}
+                              {isLinkField ? "Drive / YouTube Link" : isAudioField ? "Audio / Music Track" : "File Upload"}
                             </span>
                           )}
                         </div>
@@ -3495,7 +3511,7 @@ export default function CompetitionDetail({
                                     <div className="min-w-0 truncate">
                                       <p className="truncate font-medium text-[var(--fg)]">{selectedFile.name}</p>
                                       <p className="text-[10px] text-[var(--fg-subtle)]">
-                                        {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB · MP3 Audio
+                                        {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB · Audio Track (Auto-optimized for stage playback)
                                       </p>
                                     </div>
                                   </div>
@@ -3513,10 +3529,10 @@ export default function CompetitionDetail({
                             ) : (
                               <label className="group flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-violet-500/30 bg-[var(--surface)] px-3.5 py-3 text-[12px] text-[var(--fg-muted)] transition-colors hover:border-violet-400 hover:text-[var(--fg)]">
                                 <Music className="size-4 shrink-0 text-violet-600 dark:text-violet-400" />
-                                <span className="truncate">Choose MP3 audio file (.mp3 only)…</span>
+                                <span className="truncate">Choose music / audio file (MP3, WAV, M4A, WhatsApp Audio)…</span>
                                 <input
                                   type="file"
-                                  accept=".mp3,audio/mpeg,audio/mp3"
+                                  accept="audio/*,application/ogg,.mp3,.wav,.wave,.m4a,.aac,.ogg,.oga,.opus,.amr,.awb,.flac,.wma,.aiff,.aif,.caf,.3gp,.3gpp,.weba,.mka"
                                   className="hidden"
                                   onChange={(e) => {
                                     const fl = e.target.files?.[0] || null;
@@ -3526,7 +3542,7 @@ export default function CompetitionDetail({
                               </label>
                             )}
                             <p className="mt-1 text-[10px] text-[var(--fg-subtle)] px-1">
-                              Strictly MP3 audio files only. Direct video uploads are not supported.
+                              Supports all music &amp; WhatsApp audio formats (.mp3, .opus, .ogg, .m4a, .aac, .wav, .flac, etc.). Auto-converted for smooth stage &amp; admin playback.
                             </p>
                           </div>
                         ) : (

@@ -37,7 +37,7 @@ function getYouTubeEmbedUrl(url?: string): string | null {
 
 function isAudio(url?: string): boolean {
   if (!url) return false;
-  return /\.mp3(\?.*)?$/i.test(url) || url.includes("/audio/") || url.includes("format=mp3");
+  return /\.(mp3|wav|wave|aac|ogg|oga|m4a|flac|opus|amr|awb|wma|aiff|aif|caf|weba|mka)(\?.*)?$/i.test(url) || url.includes("/audio/") || url.includes("format=mp3");
 }
 
 export default function JudgeDashboardPage() {
@@ -890,7 +890,7 @@ export default function JudgeDashboardPage() {
           <div>
             <p className="font-bold text-sm text-amber-200">Awaiting Performance Media</p>
             <p className="mt-1 text-amber-300/80 leading-relaxed">
-              This contestant is officially registered in this competition, but has not yet uploaded their performance audition (YouTube link or MP3 audio).
+              This contestant is officially registered in this competition, but has not yet uploaded their performance audition (YouTube link or audio track).
             </p>
           </div>
         </div>
