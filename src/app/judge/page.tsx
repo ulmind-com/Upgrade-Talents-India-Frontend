@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Poppins } from "next/font/google";
 import { useEffect, useState, useMemo, useCallback, useRef, Fragment } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -9,7 +10,8 @@ import {
   Lock, Unlock, ChevronRight, Award, Trophy, Star, ExternalLink,
   Save, SkipForward, LogOut, ArrowLeft, RefreshCw, Send, Check,
   Play, Music, Video, User, FileText, Crown, Sparkles, MessageSquare,
-  Flame, Filter, ChevronLeft, Radio, Layers, Minus, Plus, ChevronUp, ChevronDown
+  Flame, Filter, ChevronLeft, Radio, Layers, Minus, Plus, ChevronUp, ChevronDown,
+  X, Heart, ArrowUpRight, Users
 } from "lucide-react";
 import {
   judgeCompetitionsApi,
@@ -20,12 +22,20 @@ import {
   type JudgingCriterion,
   type JudgeScoreboardResponse
 } from "@/lib/api";
-import { useAuth } from "@/components/motion/Providers";
+import { useAuth, useTheme } from "@/components/motion/Providers";
 import { Badge, Button, Spotlights } from "@/components/ui/Primitives";
 import { cn, imageFor, formatEventDate } from "@/lib/utils";
 import { getCompetitionLifecycle } from "@/lib/competition-lifecycle";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { useRealtimeSubscription } from "@/lib/realtime";
+import { Podium3D, RankLaurel, type PodiumContestant } from "@/components/events/Podium3D";
+
+const poppins = Poppins({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-lb-display", display: "swap" });
+const DISPLAY: React.CSSProperties = { fontFamily: "var(--font-lb-display), 'Inter', system-ui, sans-serif" };
+const LB_RED = "#FF385C";
+const LB_GOLD = "#F5C542";
+const LB_OK = "#22C55E";
+const LB_RING = ["#06B6D4", "#EC4899", "#F59E0B", "#A855F7", "#3B82F6", "#10B981", "#F97316"];
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -43,6 +53,8 @@ function isAudio(url?: string): boolean {
 export default function JudgeDashboardPage() {
   const router = useRouter();
   const { user, loading: authLoading, logout } = useAuth();
+  const { theme } = useTheme();
+  const isLight = theme === "light";
 
   const [competitions, setCompetitions] = useState<JudgeCompetition[]>([]);
   const [selectedComp, setSelectedComp] = useState<JudgeCompetition | null>(null);
@@ -51,6 +63,7 @@ export default function JudgeDashboardPage() {
   const selectedRoundRef = useRef<number>(1);
   selectedRoundRef.current = selectedRound;
   const [contestants, setContestants] = useState<JudgeContestant[]>([]);
+  const [roundLeaderboard, setRoundLeaderboard] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [contestantsLoading, setContestantsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +76,8 @@ export default function JudgeDashboardPage() {
 
   // View Mode: Evaluation vs Live Scoreboard (1st, 2nd, 3rd)
   const [activeTab, setActiveTab] = useState<"evaluate" | "scoreboard">("evaluate");
-  const scoreboardLoading = false;
+  const [scoreboardSearch, setScoreboardSearch] = useState("");
+  const [expandedJudgeRow, setExpandedJudgeRow] = useState<string | null>(null);
 
   // Live Stage State for Active On-Stage Performer
   const [stageCard, setStageCard] = useState<any | null>(null);
@@ -193,14 +207,21 @@ export default function JudgeDashboardPage() {
     setContestantsLoading(true);
     try {
       const activeR = roundNum ?? selectedRoundRef.current ?? 1;
-      const [data, lb] = await Promise.all([
+      const [data, judgeLb, lb] = await Promise.all([
         judgeCompetitionsApi.listContestants(compId, { round_number: activeR }),
+        judgeCompetitionsApi.roundLeaderboard(compId, activeR).catch(() => null),
         activeR > 1
           ? publicApi.roundLeaderboard(compId, activeR).catch(() => ({ leaderboard: [] }))
           : publicApi.leaderboard(compId).catch(() => ({ leaderboard: [] })),
       ]);
 
-      const lbRows = Array.isArray(lb?.leaderboard) ? lb.leaderboard : [];
+      setRoundLeaderboard(judgeLb || (Array.isArray(lb?.leaderboard) && lb.leaderboard.length ? lb : null));
+
+      const lbRows = Array.isArray(judgeLb?.leaderboard) && judgeLb.leaderboard.length
+        ? judgeLb.leaderboard
+        : Array.isArray(lb?.leaderboard)
+        ? lb.leaderboard
+        : [];
       const userMap = new Map<string, { name?: string; profile_photo?: string }>();
       const qualifiedEmailSet = new Set<string>();
       const qualifiedIdSet = new Set<string>();
@@ -283,54 +304,301 @@ export default function JudgeDashboardPage() {
     }
   }, []);
 
-  // Live scoreboard (1st, 2nd, 3rd standings) calculated directly from live contestant scores
-  const scoreboardData = useMemo<JudgeScoreboardResponse | null>(() => {
+  // Live scoreboard (1st, 2nd, 3rd standings) combining all judges' scores + category/group filtering
+  const scoreboardData = useMemo(() => {
     if (!selectedComp) return null;
 
-    const scoredList: JudgeContestant[] = [];
-    const pendingList: JudgeContestant[] = [];
+    const judgeLbRows: any[] = Array.isArray(roundLeaderboard?.leaderboard)
+      ? roundLeaderboard.leaderboard
+      : [];
+
+    const lbByEmail = new Map<string, any>();
+    const lbByRegId = new Map<string, any>();
+    for (const row of judgeLbRows) {
+      const em = String(row.user_email || row.email || row.participant_id || "").trim().toLowerCase();
+      if (em) lbByEmail.set(em, row);
+      const rid = String(row.registration_id || "").trim();
+      if (rid) lbByRegId.set(rid, row);
+    }
+
+    const currentJudgeEmail = String(user?.email || "").trim().toLowerCase();
+
+    // Merge official judge/round leaderboard rows with local contestant state
+    const mergedMap = new Map<string, any>();
 
     for (const c of contestants) {
-      const sc = c.my_score ?? c.total_score;
-      const isSc = Boolean(c.is_scored || c.has_scored || (sc != null && sc > 0));
-      if (isSc && sc != null) {
-        scoredList.push({ ...c, total_score: sc, my_score: sc });
+      const em = String(c.user_email || "").trim().toLowerCase();
+      const rid = String((c as any).registration_id || c._id || "").trim();
+      const key = em || rid || String(c._id);
+      const lbMatch = (em && lbByEmail.get(em)) || (rid && lbByRegId.get(rid)) || null;
+
+      const judgeDetailsRaw: any[] = Array.isArray(lbMatch?.judge_details) ? [...lbMatch.judge_details] : [];
+      const hasMyLocalScore = Boolean(c.is_scored || c.has_scored || (c.my_score != null && c.my_score >= 0 && (c.status === "Scored" || c.is_locked)));
+      const myLocalScore = c.my_score ?? c.total_score ?? null;
+
+      // Reflect an immediately submitted local score before backend roundLeaderboard catch-up
+      if (
+        currentJudgeEmail &&
+        hasMyLocalScore &&
+        myLocalScore != null &&
+        !judgeDetailsRaw.some((j) => String(j.judge_email || "").trim().toLowerCase() === currentJudgeEmail)
+      ) {
+        judgeDetailsRaw.push({
+          judge_email: user?.email || currentJudgeEmail,
+          judge_name: user?.name || (user as any)?.full_name || "You",
+          total_score: Number(myLocalScore),
+          scores: c.my_scores || {},
+          comments: c.my_comments || "",
+        });
+      }
+
+      const avgFromDetails =
+        judgeDetailsRaw.length > 0
+          ? Math.round((judgeDetailsRaw.reduce((acc, j) => acc + Number(j.total_score || 0), 0) / judgeDetailsRaw.length) * 100) / 100
+          : null;
+
+      const judgeAvg =
+        avgFromDetails ??
+        (lbMatch?.judge_score != null && Number(lbMatch.judge_score) > 0
+          ? Number(lbMatch.judge_score)
+          : hasMyLocalScore && myLocalScore != null
+          ? Number(myLocalScore)
+          : 0);
+
+      const audienceVotes = Number(lbMatch?.audience_votes ?? lbMatch?.raw_audience_votes ?? 0);
+      const rawFinal = lbMatch?.final_score ?? lbMatch?.points ?? lbMatch?.total_score;
+      const effectivePoints =
+        rawFinal != null && Number(rawFinal) > 0
+          ? Number(rawFinal)
+          : judgeAvg > 0
+          ? judgeAvg
+          : hasMyLocalScore && myLocalScore != null
+          ? Number(myLocalScore)
+          : audienceVotes;
+
+      const isScoredAny = Boolean(
+        hasMyLocalScore || judgeDetailsRaw.length > 0 || effectivePoints > 0
+      );
+
+      mergedMap.set(key, {
+        ...c,
+        name: lbMatch?.name || c.user_name || "Contestant",
+        user_name: c.user_name || lbMatch?.name || "Contestant",
+        email: em || lbMatch?.email || "",
+        participant_id: lbMatch?.participant_id || em || rid || c._id,
+        profile_photo: c.profile_photo || lbMatch?.profile_photo || lbMatch?.avatar || "",
+        category: String(c.category || lbMatch?.category || (selectedComp as any)?.category || "General").trim() || "General",
+        registration_reference: c.registration_reference || lbMatch?.registration_reference || "",
+        judge_details: judgeDetailsRaw,
+        judge_score: judgeAvg,
+        audience_votes: audienceVotes,
+        final_score: effectivePoints,
+        points: effectivePoints,
+        ranking_mode: lbMatch?.ranking_mode,
+        judge_weight: lbMatch?.judge_weight,
+        audience_weight: lbMatch?.audience_weight,
+        is_advancing: lbMatch?.is_advancing,
+        round_status: lbMatch?.round_status || (c as any).round_status,
+        is_scored_any: isScoredAny,
+      });
+    }
+
+    // Include any participant present in roundLeaderboard that wasn't in filtered `contestants`
+    for (const row of judgeLbRows) {
+      const em = String(row.user_email || row.email || row.participant_id || "").trim().toLowerCase();
+      const rid = String(row.registration_id || "").trim();
+      const key = em || rid;
+      if (!key || mergedMap.has(key)) continue;
+
+      const judgeDetailsRaw: any[] = Array.isArray(row.judge_details) ? row.judge_details : [];
+      const judgeAvg = Number(row.judge_score ?? row.raw_judge_score ?? 0);
+      const audienceVotes = Number(row.audience_votes ?? row.raw_audience_votes ?? 0);
+      const effectivePoints = Number(row.final_score ?? row.points ?? row.total_score ?? (judgeAvg || audienceVotes));
+      const myEntry = currentJudgeEmail
+        ? judgeDetailsRaw.find((j) => String(j.judge_email || "").trim().toLowerCase() === currentJudgeEmail)
+        : null;
+
+      mergedMap.set(key, {
+        _id: rid || em,
+        competition_id: selectedComp._id,
+        user_email: em,
+        email: em,
+        user_name: row.name || "Contestant",
+        name: row.name || "Contestant",
+        participant_id: row.participant_id || em,
+        profile_photo: row.profile_photo || row.avatar || "",
+        status: myEntry ? "Scored" : "Registered",
+        category: String(row.category || (selectedComp as any)?.category || "General").trim() || "General",
+        registration_reference: row.registration_reference || "",
+        is_verified: Boolean(row.is_verified || row.verified_badge),
+        verified_badge: Boolean(row.is_verified || row.verified_badge),
+        is_present: Boolean(row.is_present),
+        attendance_status: row.attendance_status || (row.is_present ? "PRESENT" : "ABSENT"),
+        is_scored: Boolean(myEntry),
+        has_scored: Boolean(myEntry),
+        my_score: myEntry ? Number(myEntry.total_score) : null,
+        my_scores: myEntry?.scores || {},
+        my_comments: myEntry?.comments || "",
+        judge_details: judgeDetailsRaw,
+        judge_score: judgeAvg,
+        audience_votes: audienceVotes,
+        final_score: effectivePoints,
+        points: effectivePoints,
+        ranking_mode: row.ranking_mode,
+        judge_weight: row.judge_weight,
+        audience_weight: row.audience_weight,
+        is_advancing: row.is_advancing,
+        round_status: row.round_status,
+        is_scored_any: Boolean(judgeDetailsRaw.length > 0 || effectivePoints > 0),
+        _leaderboardOnly: true,
+      });
+    }
+
+    const allMerged = Array.from(mergedMap.values());
+
+    // Collect every category across competition config, backend categories, and participants
+    const catSet = new Set<string>();
+    const backendCats = Array.isArray(roundLeaderboard?.categories) ? roundLeaderboard.categories : [];
+    for (const cName of backendCats) {
+      if (cName && String(cName).trim()) catSet.add(String(cName).trim());
+    }
+    const compCats = (selectedComp as any)?.categories;
+    if (Array.isArray(compCats)) {
+      for (const cObj of compCats) {
+        const nm = typeof cObj === "string" ? cObj : cObj?.name;
+        if (nm && String(nm).trim()) catSet.add(String(nm).trim());
+      }
+    }
+    for (const item of allMerged) {
+      if (item.category && String(item.category).trim()) catSet.add(String(item.category).trim());
+    }
+    const scoreboardCategories = Array.from(catSet);
+
+    const categoryCounts: Record<string, number> = {};
+    for (const cat of scoreboardCategories) {
+      const cClean = cat.trim().toLowerCase();
+      categoryCounts[cat] = allMerged.filter((r) => (r.category || "").trim().toLowerCase() === cClean).length;
+    }
+
+    // Scope by selectedCategory ("ALL" or specific category like Junior / Sub-Junior / Group)
+    const activeCatClean = selectedCategory.trim().toLowerCase();
+    const scopedPool =
+      selectedCategory === "ALL"
+        ? allMerged
+        : allMerged.filter((r) => (r.category || "").trim().toLowerCase() === activeCatClean);
+
+    const scoredList: any[] = [];
+    const pendingList: any[] = [];
+    for (const r of scopedPool) {
+      if (r.is_scored_any) {
+        scoredList.push(r);
       } else {
-        pendingList.push(c);
+        pendingList.push(r);
       }
     }
 
-    scoredList.sort((a, b) => (b.my_score ?? b.total_score ?? 0) - (a.my_score ?? a.total_score ?? 0));
-    pendingList.sort((a, b) => (a.user_name || "").localeCompare(b.user_name || ""));
+    scoredList.sort((a, b) => {
+      if (b.points !== a.points) return b.points - a.points;
+      if (b.judge_score !== a.judge_score) return b.judge_score - a.judge_score;
+      if (b.audience_votes !== a.audience_votes) return b.audience_votes - a.audience_votes;
+      return String(a.user_name || "").localeCompare(String(b.user_name || ""));
+    });
+    pendingList.sort((a, b) => String(a.user_name || "").localeCompare(String(b.user_name || "")));
 
-    const standings: JudgeContestant[] = [];
-    scoredList.forEach((c, idx) => {
-      const prev = idx > 0 ? scoredList[idx - 1] : null;
-      const prevScore = prev ? (prev.my_score ?? prev.total_score) : null;
-      const currentScore = c.my_score ?? c.total_score;
-      const rank = prev && prevScore === currentScore ? (prev.rank ?? idx + 1) : idx + 1;
-      standings.push({ ...c, rank });
+    // Rank strictly within the selected group (supporting ties nicely for 1st, 2nd, 3rd)
+    const rankedScored: any[] = [];
+    scoredList.forEach((item, idx) => {
+      const prev = idx > 0 ? rankedScored[idx - 1] : null;
+      const sameScore =
+        prev &&
+        prev.points === item.points &&
+        prev.judge_score === item.judge_score &&
+        prev.audience_votes === item.audience_votes;
+      const rank = sameScore ? prev.rank : idx + 1;
+      rankedScored.push({ ...item, rank });
     });
 
-    pendingList.forEach((c) => {
-      standings.push({ ...c, rank: null });
-    });
+    const standings: any[] = [
+      ...rankedScored,
+      ...pendingList.map((item) => ({ ...item, rank: null })),
+    ];
+
+    const sq = scoreboardSearch.trim().toLowerCase();
+    const filteredStandings = sq
+      ? standings.filter(
+          (r) =>
+            String(r.name || r.user_name || "").toLowerCase().includes(sq) ||
+            String(r.email || r.user_email || "").toLowerCase().includes(sq) ||
+            String(r.registration_reference || "").toLowerCase().includes(sq) ||
+            String(r.category || "").toLowerCase().includes(sq)
+        )
+      : standings;
+
+    const toPodiumContestant = (r: any): PodiumContestant | null => {
+      if (!r) return null;
+      return {
+        rank: r.rank ?? undefined,
+        name: r.name || r.user_name || "Contestant",
+        participant_id: r.participant_id || r.email || String(r._id),
+        email: r.email || r.user_email,
+        profile_photo: r.profile_photo,
+        audience_votes: r.audience_votes ?? 0,
+        judge_score: r.judge_score ?? 0,
+        final_score: r.final_score ?? r.points ?? 0,
+        points: r.points ?? r.final_score ?? 0,
+        category: r.category,
+        is_verified: Boolean(r.is_verified || r.verified_badge),
+        verified_badge: Boolean(r.verified_badge || r.is_verified),
+      };
+    };
+
+    const top1Row = rankedScored[0] || null;
+    const top2Row = rankedScored[1] || null;
+    const top3Row = rankedScored[2] || null;
+
+    const firstRow = allMerged[0];
+    const mode = String(firstRow?.ranking_mode || "").toUpperCase();
+    let scoreNote: string | null = null;
+    if (mode === "COMBINED_AUDIENCE_AND_JUDGES") {
+      const pct = (w: any) => {
+        const n = Number(w) || 0;
+        return Math.round(n <= 1 ? n * 100 : n);
+      };
+      let a = pct(firstRow?.audience_weight);
+      let j = pct(firstRow?.judge_weight);
+      if (!a && !j) a = j = 50;
+      scoreNote = `SCORE out of 100 — judges ${j}% + audience ${a}%. Group rankings recalculate live per category.`;
+    } else if (mode === "AUDIENCE_VOTING_ONLY") {
+      scoreNote = "SCORE comes from audience votes. Switching category shows group winners & points.";
+    } else if (mode === "JUDGES_SCORE_ONLY") {
+      scoreNote = "SCORE reflects judges' awarded marks — switching category ranks 1st, 2nd, 3rd inside that group.";
+    }
 
     return {
       competition_id: selectedComp._id,
       competition_title: selectedComp.title || "Competition",
-      total_contestants: contestants.length,
-      scored_count: scoredList.length,
+      total_contestants: scopedPool.length,
+      all_total_contestants: allMerged.length,
+      scored_count: rankedScored.length,
       pending_count: pendingList.length,
       criteria: selectedComp.judging_criteria || [],
+      categories: scoreboardCategories,
+      categoryCounts,
+      scoreNote,
       podium: {
-        first: scoredList[0] || null,
-        second: scoredList[1] || null,
-        third: scoredList[2] || null,
+        first: top1Row,
+        second: top2Row,
+        third: top3Row,
+      },
+      podiumProps: {
+        first: toPodiumContestant(top1Row),
+        second: toPodiumContestant(top2Row),
+        third: toPodiumContestant(top3Row),
       },
       standings,
+      filteredStandings,
     };
-  }, [contestants, selectedComp]);
+  }, [contestants, roundLeaderboard, selectedComp, selectedCategory, scoreboardSearch, user]);
 
   // Load real-time stage card for active on-stage performer
   const loadStagePerformer = useCallback(async (compId: string) => {
@@ -1349,7 +1617,11 @@ export default function JudgeDashboardPage() {
                     return (
                       <button
                         key={c._id}
-                        onClick={() => setSelectedComp(c)}
+                        onClick={() => {
+                          setSelectedComp(c);
+                          setSelectedCategory("ALL");
+                          setScoreboardSearch("");
+                        }}
                         className={cn(
                           "flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-all duration-200",
                           active
@@ -1502,7 +1774,7 @@ export default function JudgeDashboardPage() {
                 <button
                   onClick={() => {
                     setActiveTab("scoreboard");
-                    if (selectedComp) loadContestantsForComp(selectedComp._id);
+                    if (selectedComp) loadContestantsForComp(selectedComp._id, selectedRoundRef.current);
                   }}
                   className={cn(
                     "flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition-all duration-200 sm:flex-initial sm:gap-2 sm:px-4 sm:text-sm",
@@ -2001,41 +2273,42 @@ export default function JudgeDashboardPage() {
             )}
 
             {/* ── Scoreboard & Standings View (1st, 2nd, 3rd) ── */}
+            {/* ══════════ TAB 2: WEBSITE-PARITY LIVE LEADERBOARD & PODIUM ══════════ */}
             {activeTab === "scoreboard" && (
-              <div className="flex flex-col gap-8">
-                {/* Scoreboard Header & Overview Stats */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className={cn("flex flex-col gap-6", poppins.variable)}>
+                {/* Summary KPIs (dynamically scoped to selected Category/Group) */}
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
                   <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 shadow-sm">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--fg-subtle)]">
-                      Total Contestants
+                    <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--fg-subtle)]">
+                      {selectedCategory === "ALL" ? "Total Contestants" : `${selectedCategory} Group`}
                     </span>
                     <div className="mt-1 flex items-baseline gap-2">
-                      <span className="text-2xl font-black text-[var(--fg)]">
-                        {scoreboardData?.total_contestants ?? totalCount}
+                      <span className="text-2xl font-black text-[var(--fg)] tabular-nums">
+                        {scoreboardData?.total_contestants ?? 0}
                       </span>
                       <span className="text-xs text-[var(--fg-subtle)]">enrolled</span>
                     </div>
                   </div>
 
                   <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 shadow-sm">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                      Evaluated & Scored
+                    <span className="text-[10.5px] font-bold uppercase tracking-wider text-emerald-500">
+                      Evaluated &amp; Scored
                     </span>
                     <div className="mt-1 flex items-baseline gap-2">
-                      <span className="text-2xl font-black text-emerald-400">
-                        {scoreboardData?.scored_count ?? scoredCount}
+                      <span className="text-2xl font-black text-emerald-400 tabular-nums">
+                        {scoreboardData?.scored_count ?? 0}
                       </span>
-                      <span className="text-xs text-emerald-500/80">contestants</span>
+                      <span className="text-xs text-emerald-500/80">ranked</span>
                     </div>
                   </div>
 
                   <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 shadow-sm">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
-                      Pending Evaluation
+                    <span className="text-[10.5px] font-bold uppercase tracking-wider text-amber-500">
+                      Pending Score
                     </span>
                     <div className="mt-1 flex items-baseline gap-2">
-                      <span className="text-2xl font-black text-amber-400">
-                        {scoreboardData?.pending_count ?? pendingCount}
+                      <span className="text-2xl font-black text-amber-400 tabular-nums">
+                        {scoreboardData?.pending_count ?? 0}
                       </span>
                       <span className="text-xs text-amber-500/80">remaining</span>
                     </div>
@@ -2043,308 +2316,453 @@ export default function JudgeDashboardPage() {
 
                   <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-4 shadow-sm flex items-center justify-between">
                     <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--fg-subtle)]">
-                        Leading Score
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--fg-subtle)]">
+                        Top Score
                       </span>
                       <div className="mt-1 flex items-baseline gap-1">
-                        <span className="text-2xl font-black text-amber-400">
-                          {scoreboardData?.podium?.first?.my_score ?? scoreboardData?.podium?.first?.total_score ?? "—"}
+                        <span className="text-2xl font-black text-amber-400 tabular-nums">
+                          {scoreboardData?.podium?.first
+                            ? Number(scoreboardData.podium.first.points ?? scoreboardData.podium.first.final_score ?? 0).toFixed(2).replace(/\.?0+$/, "")
+                            : "—"}
                         </span>
                         {scoreboardData?.podium?.first && <span className="text-xs text-[var(--fg-subtle)]">pts</span>}
                       </div>
                     </div>
-                    <Trophy className="size-8 text-amber-400/80" />
+                    <Trophy className="size-7 text-amber-400/80 shrink-0" />
                   </div>
                 </div>
 
-                {/* ── 3-Tier Podium (Top 3: 1st Gold, 2nd Silver, 3rd Bronze) ── */}
-                <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)]/60 p-6 sm:p-8 backdrop-blur-md">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[var(--border)] pb-4">
-                    <div>
+                {/* ── Website Leaderboard Card Container (1:1 visual parity + Judge score breakdown) ── */}
+                <div className="relative mx-auto w-full max-w-[920px] rounded-[28px] border border-[var(--border)] bg-[var(--surface)]/70 pb-8 pt-5 text-[var(--fg)] shadow-xl backdrop-blur-md">
+                  {/* Top Header */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-3 sm:px-6">
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <Trophy className="size-5 text-amber-400" />
-                        <h2 className="text-lg font-bold text-[var(--fg)]">Live Podium Standings</h2>
+                        <Trophy className="size-5 text-amber-400 shrink-0" />
+                        <h2 className="text-[19px] font-bold tracking-[-0.3px] text-[var(--fg)] truncate">
+                          Live Leaderboard &amp; Standings
+                        </h2>
                       </div>
-                      <p className="text-xs text-[var(--fg-muted)] mt-0.5">
-                        Real-time top rankings based on official points awarded by judges.
-                      </p>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/10 border border-amber-400/20 px-3 py-1 text-xs font-semibold text-amber-400">
-                      <Crown className="size-3.5" /> 1st • 2nd • 3rd Place
-                    </span>
-                  </div>
-
-                  {scoreboardLoading ? (
-                    <div className="flex min-h-[220px] flex-col items-center justify-center gap-3">
-                      <span className="size-7 animate-spin rounded-full border-2 border-amber-400 border-t-transparent" />
-                      <p className="text-xs text-[var(--fg-muted)]">Calculating live podium standings…</p>
-                    </div>
-                  ) : !scoreboardData?.podium?.first ? (
-                    <div className="flex flex-col items-center justify-center py-12 text-center">
-                      <Award className="size-12 text-[var(--fg-subtle)] mb-3" />
-                      <h3 className="text-base font-bold text-[var(--fg)]">No Contestants Scored Yet</h3>
-                      <p className="mt-1 max-w-md text-xs text-[var(--fg-muted)]">
-                        As soon as you evaluate contestants and award points, the live 1st, 2nd, and 3rd place podium will appear here automatically.
-                      </p>
-                      <Button
-                        size="sm"
-                        onClick={() => setActiveTab("evaluate")}
-                        className="mt-4 gap-2"
-                      >
-                        <Gavel className="size-3.5" /> Start Evaluating Contestants
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3 md:items-end">
-                      {/* 2nd Place (Silver) */}
-                      <div className="order-2 md:order-1 rounded-2xl border border-slate-400/30 bg-gradient-to-b from-slate-400/10 via-[var(--bg-elevated)] to-[var(--bg)] p-5 text-center shadow-lg relative flex flex-col items-center">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-300/15 border border-slate-300/30 px-2.5 py-0.5 text-[11px] font-bold text-slate-200">
-                          🥈 2nd Place (Silver)
-                        </span>
-                        <div className="relative mt-3 size-16 overflow-hidden rounded-full border-2 border-slate-300 bg-[var(--surface-2)] shadow-md">
-                          <img
-                            src={imageFor(scoreboardData.podium.second?.profile_photo, 1)}
-                            alt=""
-                            className="size-full object-cover"
-                          />
-                        </div>
-                        <h3 className="mt-2 text-sm font-bold text-[var(--fg)] truncate max-w-full">
-                          {scoreboardData.podium.second?.user_name || "Runner-Up"}
-                        </h3>
-                        {scoreboardData.podium.second?.registration_reference && (
-                          <span className="mt-0.5 rounded bg-slate-400/15 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
-                            {scoreboardData.podium.second.registration_reference}
-                          </span>
-                        )}
-                        <div className="mt-3 rounded-xl bg-slate-300/10 border border-slate-300/20 px-3 py-1.5">
-                          <span className="text-xl font-black text-slate-200">
-                            {scoreboardData.podium.second?.my_score ?? scoreboardData.podium.second?.total_score ?? "—"}
-                          </span>
-                          <span className="ml-1 text-xs text-slate-400">pts</span>
-                        </div>
-                      </div>
-
-                      {/* 1st Place (Gold Champion) */}
-                      <div className="order-1 md:order-2 rounded-3xl border-2 border-amber-400/60 bg-gradient-to-b from-amber-500/20 via-[var(--bg-elevated)] to-[var(--bg)] p-6 text-center shadow-[0_0_40px_rgba(245,158,11,0.2)] relative flex flex-col items-center md:-translate-y-2">
-                        <div className="absolute -top-3.5 flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white shadow-md">
-                          <Crown className="size-3.5" /> 1st Place Champion
-                        </div>
-                        <div className="relative mt-2 size-20 overflow-hidden rounded-full border-3 border-amber-400 bg-[var(--surface-2)] shadow-lg ring-4 ring-amber-400/20">
-                          <img
-                            src={imageFor(scoreboardData.podium.first?.profile_photo, 1)}
-                            alt=""
-                            className="size-full object-cover"
-                          />
-                        </div>
-                        <h3 className="mt-2.5 text-base font-extrabold text-[var(--fg)] truncate max-w-full">
-                          {scoreboardData.podium.first?.user_name || "Winner"}
-                        </h3>
-                        {scoreboardData.podium.first?.registration_reference && (
-                          <span className="mt-0.5 rounded bg-amber-400/20 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-300 border border-amber-400/30">
-                            {scoreboardData.podium.first.registration_reference}
-                          </span>
-                        )}
-                        <div className="mt-3 rounded-xl bg-amber-500/20 border border-amber-500/40 px-4 py-2">
-                          <span className="text-2xl font-black text-amber-400">
-                            {scoreboardData.podium.first?.my_score ?? scoreboardData.podium.first?.total_score ?? "—"}
-                          </span>
-                          <span className="ml-1 text-xs font-bold text-amber-300/80">pts</span>
-                        </div>
-                      </div>
-
-                      {/* 3rd Place (Bronze) */}
-                      <div className="order-3 md:order-3 rounded-2xl border border-amber-700/30 bg-gradient-to-b from-amber-700/10 via-[var(--bg-elevated)] to-[var(--bg)] p-5 text-center shadow-lg relative flex flex-col items-center">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-700/15 border border-amber-700/30 px-2.5 py-0.5 text-[11px] font-bold text-amber-500">
-                          🥉 3rd Place (Bronze)
-                        </span>
-                        <div className="relative mt-3 size-16 overflow-hidden rounded-full border-2 border-amber-700 bg-[var(--surface-2)] shadow-md">
-                          <img
-                            src={imageFor(scoreboardData.podium.third?.profile_photo, 1)}
-                            alt=""
-                            className="size-full object-cover"
-                          />
-                        </div>
-                        <h3 className="mt-2 text-sm font-bold text-[var(--fg)] truncate max-w-full">
-                          {scoreboardData.podium.third?.user_name || "3rd Position"}
-                        </h3>
-                        {scoreboardData.podium.third?.registration_reference && (
-                          <span className="mt-0.5 rounded bg-amber-700/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-600">
-                            {scoreboardData.podium.third.registration_reference}
-                          </span>
-                        )}
-                        <div className="mt-3 rounded-xl bg-amber-700/10 border border-amber-700/20 px-3 py-1.5">
-                          <span className="text-xl font-black text-amber-600">
-                            {scoreboardData.podium.third?.my_score ?? scoreboardData.podium.third?.total_score ?? "—"}
-                          </span>
-                          <span className="ml-1 text-xs text-amber-700">pts</span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* ── Complete Ranked Standings Table ── */}
-                <div className="flex flex-col gap-4 rounded-3xl border border-[var(--border)] bg-[var(--bg-elevated)] p-6 shadow-xl">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[var(--border)] pb-4">
-                    <div>
-                      <h3 className="text-base font-bold text-[var(--fg)]">Complete Contestant Standings</h3>
-                      <p className="text-xs text-[var(--fg-subtle)]">
-                        All enrolled contestants ranked by points with criteria-by-criteria breakdown.
+                      <p className="mt-0.5 text-[11.5px] font-medium text-[var(--fg-muted)] truncate">
+                        {selectedComp?.title || "Competition"}
+                        {roundsData?.rounds?.length > 1 ? ` · Round ${selectedRound}` : ""}
+                        {selectedCategory !== "ALL" ? ` · ${selectedCategory} Category` : " · All Categories"}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-[var(--fg-subtle)]">
-                        {(scoreboardData?.standings ?? contestants).length} Contestants Total
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/10 border border-amber-400/25 px-3 py-1 text-[11px] font-bold text-amber-400">
+                        <Crown className="size-3.5" /> 1st • 2nd • 3rd
                       </span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => selectedComp && loadContestantsForComp(selectedComp._id, selectedRoundRef.current)}
+                        className="h-8 gap-1.5 rounded-full px-3 text-xs"
+                        disabled={contestantsLoading}
+                      >
+                        <RefreshCw className={cn("size-3.5", contestantsLoading && "animate-spin")} />
+                        <span className="hidden sm:inline">Sync</span>
+                      </Button>
                     </div>
                   </div>
 
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--fg-subtle)]">
-                          <th className="pb-3 pl-3 pr-2">Rank</th>
-                          <th className="pb-3 px-3">Contestant</th>
-                          <th className="pb-3 px-3">Reg Ref #</th>
-                          <th className="pb-3 px-3">Criteria Breakdown</th>
-                          <th className="pb-3 px-3 text-right">Total Points</th>
-                          <th className="pb-3 px-3">Feedback / Notes</th>
-                          <th className="pb-3 pr-3 text-right">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[var(--border)]/60">
-                        {(scoreboardData?.standings ?? contestants).map((c, index) => {
-                          const rank = c.rank ?? (c.is_scored ? index + 1 : null);
-                          const scoreVal = c.my_score ?? c.total_score;
-                          const hasScore = Boolean(c.is_scored || c.has_scored || scoreVal != null);
-                          const scoresMap = c.my_scores || c.scores || {};
+                  {/* Category / Group Filter Pills (ALL, Junior, Sub-Junior, Group, etc. — exact Website style) */}
+                  {(scoreboardData?.categories?.length ?? 0) > 0 && (
+                    <div className="flex items-center gap-[7px] overflow-x-auto px-4 pb-2.5 pt-1 sm:px-6 [scrollbar-width:none]">
+                      <span className="inline-flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-wider text-[var(--fg-subtle)] shrink-0 mr-1">
+                        <Filter className="size-3" /> Group:
+                      </span>
+                      {["ALL", ...(scoreboardData?.categories || [])].map((cat) => {
+                        const on = selectedCategory.trim().toLowerCase() === cat.trim().toLowerCase();
+                        const cnt =
+                          cat === "ALL"
+                            ? scoreboardData?.all_total_contestants ?? contestants.length
+                            : scoreboardData?.categoryCounts?.[cat] ?? 0;
+                        return (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => setSelectedCategory(cat)}
+                            className={cn(
+                              "flex h-[32px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[12px] font-bold transition active:scale-95",
+                              on
+                                ? "border-[#FF385C] bg-[#FF385C]/15 text-[#E11D48] dark:text-[#FF385C] shadow-xs"
+                                : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-2)]"
+                            )}
+                            style={on ? { color: LB_RED } : undefined}
+                          >
+                            {cat === "ALL" ? "All Groups" : cat}
+                            <span className={cn("tabular-nums text-[11px]", on ? "opacity-90 font-extrabold" : "text-[var(--fg-subtle)]")}>
+                              {cnt}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Website Search Input */}
+                  <div className="px-4 pb-3 pt-1 sm:px-6">
+                    <div className="flex h-[48px] items-center gap-2.5 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] pl-1.5 pr-2 shadow-sm focus-within:border-[#FF385C]/65 focus-within:shadow-[0_0_14px_rgba(255,56,92,0.16)] transition">
+                      <span className="grid size-[36px] shrink-0 place-items-center rounded-xl bg-[var(--surface-2)]">
+                        <Search className="size-4 text-[var(--fg-muted)]" strokeWidth={2.4} />
+                      </span>
+                      <input
+                        value={scoreboardSearch}
+                        onChange={(e) => setScoreboardSearch(e.target.value)}
+                        placeholder="Search name, CRG ref, email or group…"
+                        aria-label="Search leaderboard contestants"
+                        autoComplete="off"
+                        className="min-w-0 flex-1 bg-transparent text-[14px] font-medium text-[var(--fg)] caret-[#FF385C] outline-none placeholder:text-[var(--fg-subtle)]"
+                      />
+                      {scoreboardSearch.trim() ? (
+                        <>
+                          <span
+                            className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-[11px] font-bold"
+                            style={{ color: (scoreboardData?.filteredStandings?.length ?? 0) > 0 ? "var(--fg-muted)" : LB_RED }}
+                          >
+                            {(scoreboardData?.filteredStandings?.length ?? 0) > 0
+                              ? `${scoreboardData?.filteredStandings?.length} found`
+                              : "No match"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setScoreboardSearch("")}
+                            aria-label="Clear leaderboard search"
+                            className="grid size-[26px] cursor-pointer place-items-center rounded-full bg-[var(--surface-2)] text-[var(--fg)] hover:bg-[var(--border)]"
+                          >
+                            <X className="size-[13px]" strokeWidth={2.6} />
+                          </button>
+                        </>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {/* ── 3D Podium (exact Website Podium3D scoped to the selected group!) ── */}
+                  {contestantsLoading && !scoreboardData?.standings?.length ? (
+                    <div className="space-y-3.5 px-4 pb-6 pt-2 sm:px-6">
+                      <div className="h-[260px] animate-pulse rounded-[22px] bg-[var(--surface-2)]" />
+                      <div className="h-[240px] animate-pulse rounded-[22px] bg-[var(--surface-2)]" />
+                    </div>
+                  ) : !scoreboardData?.podiumProps?.first ? (
+                    <div className="mx-4 my-4 flex flex-col items-center rounded-[22px] border border-dashed border-[var(--border-strong)] bg-[var(--surface)]/60 px-6 py-12 text-center sm:mx-6">
+                      <Award className="size-11 text-[var(--fg-subtle)] mb-3" />
+                      <h3 className="text-base font-bold text-[var(--fg)]">
+                        {selectedCategory === "ALL"
+                          ? "No Contestants Scored Yet"
+                          : `No Scored Contestants in "${selectedCategory}" Yet`}
+                      </h3>
+                      <p className="mt-1 max-w-md text-xs text-[var(--fg-muted)]">
+                        Once judges score contestants in {selectedCategory === "ALL" ? "this round" : `the ${selectedCategory} category`}, the live 1st, 2nd &amp; 3rd podium and judge-wise breakdown appear here automatically.
+                      </p>
+                      <Button size="sm" onClick={() => setActiveTab("evaluate")} className="mt-4 gap-2">
+                        <Gavel className="size-3.5" /> Start Evaluating
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="mt-2 px-2">
+                        <Podium3D
+                          first={scoreboardData.podiumProps.first}
+                          second={scoreboardData.podiumProps.second}
+                          third={scoreboardData.podiumProps.third}
+                          replayKey={`${selectedComp?._id}|${selectedRound}|${selectedCategory}`}
+                          maxWidth={560}
+                        />
+                      </div>
+
+                      {/* Website Spotlight Heading under 3D Podium */}
+                      <div
+                        className={cn(
+                          "relative mb-3 flex flex-col items-center px-5 text-center",
+                          isLight ? "mt-3" : "-mt-10 sm:-mt-12"
+                        )}
+                      >
+                        <span
+                          className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-0.5 text-[11px] font-bold"
+                          style={{ color: isLight ? "#b45309" : LB_GOLD }}
+                        >
+                          <Sparkles className="size-3" />
+                          {selectedCategory === "ALL" ? "Overall Live Standings" : `${selectedCategory} Winners & Standings`}
+                        </span>
+                        <h3
+                          className="mt-1.5 text-[24px] sm:text-[30px] font-extrabold leading-[1.12] tracking-[-0.6px] text-[var(--fg)]"
+                          style={{ ...DISPLAY, textShadow: isLight ? "none" : "0 0 8px rgba(0,0,0,0.6)" }}
+                        >
+                          {selectedCategory === "ALL"
+                            ? selectedComp?.title || "Championship Standings"
+                            : `${selectedCategory} Leaderboard`}
+                        </h3>
+                      </div>
+                    </>
+                  )}
+
+                  {/* ── Ranked Standings List (Website UI + Per-Judge Score Breakdown) ── */}
+                  <div className="mt-2 border-t border-[var(--border)]">
+                    {scoreboardData?.scoreNote && (
+                      <p className="mx-4 mb-2 mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-[11.5px] leading-4 text-[var(--fg-muted)] shadow-xs sm:mx-6">
+                        <span className="font-bold text-[var(--fg)]">How it&apos;s scored · </span>
+                        {scoreboardData.scoreNote}
+                      </p>
+                    )}
+
+                    {/* Table Column Header */}
+                    <div className="grid grid-cols-[44px_1fr_76px_76px] sm:grid-cols-[48px_1fr_90px_76px_96px] items-center border-b border-[var(--border)] px-4 py-2.5 text-[10.5px] font-bold tracking-[0.8px] text-[var(--fg-subtle)] sm:px-6">
+                      <span className="text-center">RANK</span>
+                      <span className="pl-2">CONTESTANT &amp; JUDGES&apos; MARKS</span>
+                      <span className="pr-2 text-right">SCORE</span>
+                      <span className="hidden sm:block pr-2 text-right">VOTES</span>
+                      <span className="text-right">ACTION</span>
+                    </div>
+
+                    {(scoreboardData?.filteredStandings?.length ?? 0) === 0 ? (
+                      <div className="px-6 py-12 text-center text-xs text-[var(--fg-muted)]">
+                        {scoreboardSearch.trim()
+                          ? "No contestants match your search in this group."
+                          : "No contestants enrolled in this group yet."}
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-[var(--border)]">
+                        {(scoreboardData?.filteredStandings || []).map((c: any, index: number) => {
+                          const rowKey = String(c._id || c.participant_id || c.email || index);
+                          const rankNum = c.rank;
+                          const judgeDetails: any[] = Array.isArray(c.judge_details) ? c.judge_details : [];
+                          const myEmailClean = String(user?.email || "").trim().toLowerCase();
+                          const totalPts = Number(c.points ?? c.final_score ?? 0);
+                          const judgeAvg = Number(c.judge_score ?? 0);
+                          const votesVal = Number(c.audience_votes ?? 0);
+                          const hasScoredAny = Boolean(c.is_scored_any || rankNum != null);
+                          const isExpanded = expandedJudgeRow === rowKey;
+                          const fmtScore = (n: number) =>
+                            Number.isInteger(n) ? n.toLocaleString("en-IN") : n.toFixed(2).replace(/\.?0+$/, "");
+                          const ringColor = LB_RING[index % LB_RING.length];
+                          const myHasScored = Boolean(c.is_scored || c.has_scored || c.my_score != null);
 
                           return (
-                            <tr
-                              key={c._id || index}
-                              className="hover:bg-[var(--bg-subtle)] transition-colors group"
+                            <div
+                              key={rowKey}
+                              className={cn(
+                                "px-4 py-3 sm:px-6 transition-colors",
+                                rankNum === 1 && "bg-amber-500/[0.04]",
+                                "hover:bg-[var(--surface-2)]/50"
+                              )}
                             >
-                              {/* Rank Badge */}
-                              <td className="py-3.5 pl-3 pr-2 whitespace-nowrap">
-                                {rank === 1 ? (
-                                  <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400/20 px-2.5 py-1 text-xs font-black text-amber-400 border border-amber-400/30">
-                                    🥇 #1
-                                  </span>
-                                ) : rank === 2 ? (
-                                  <span className="inline-flex items-center gap-1 rounded-lg bg-slate-300/20 px-2.5 py-1 text-xs font-black text-slate-300 border border-slate-300/30">
-                                    🥈 #2
-                                  </span>
-                                ) : rank === 3 ? (
-                                  <span className="inline-flex items-center gap-1 rounded-lg bg-amber-700/20 px-2.5 py-1 text-xs font-black text-amber-600 border border-amber-700/30">
-                                    🥉 #3
-                                  </span>
-                                ) : rank ? (
-                                  <span className="inline-flex items-center rounded-lg bg-[var(--bg)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--fg-muted)] border border-[var(--border)]">
-                                    #{rank}
-                                  </span>
-                                ) : (
-                                  <span className="text-[var(--fg-subtle)] font-mono pl-2">—</span>
-                                )}
-                              </td>
+                              <div className="grid grid-cols-[44px_1fr_76px_76px] sm:grid-cols-[48px_1fr_90px_76px_96px] items-center gap-y-2">
+                                {/* Rank Laurel / Number */}
+                                <div className="grid place-items-center">
+                                  {rankNum && rankNum <= 3 ? (
+                                    <RankLaurel rank={rankNum} size={42} medal />
+                                  ) : rankNum ? (
+                                    <span className="grid size-[30px] place-items-center rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--surface-2)] text-[12.5px] font-bold text-[var(--fg)]">
+                                      {rankNum}
+                                    </span>
+                                  ) : (
+                                    <span className="grid size-[30px] place-items-center rounded-full border border-dashed border-[var(--border-strong)] text-[11px] font-mono text-[var(--fg-subtle)]">
+                                      —
+                                    </span>
+                                  )}
+                                </div>
 
-                              {/* Contestant Profile */}
-                              <td className="py-3.5 px-3">
-                                <div className="flex items-center gap-3">
-                                  <div className="size-9 shrink-0 overflow-hidden rounded-full border border-[var(--border)] bg-[var(--surface-2)]">
+                                {/* Contestant Info + Inline Judge-by-Judge Points */}
+                                <div className="flex min-w-0 items-start gap-2.5 pl-2 pr-2">
+                                  <span
+                                    className="relative grid size-[38px] shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--surface-2)] mt-0.5"
+                                    style={{ border: `2px solid ${ringColor}` }}
+                                  >
                                     <img
-                                      src={imageFor(c.profile_photo, 1)}
+                                      src={imageFor(c.profile_photo, rankNum ?? index)}
                                       alt=""
-                                      className="size-full object-cover"
+                                      className="size-full rounded-full object-cover"
                                     />
-                                  </div>
-                                  <div className="min-w-0">
-                                    <p className="font-bold text-[var(--fg)] truncate group-hover:text-[var(--accent)] transition-colors">
-                                      {c.user_name || "Contestant"}
-                                    </p>
-                                    <p className="text-[11px] text-[var(--fg-subtle)] truncate">
-                                      {c.user_email}
-                                    </p>
+                                  </span>
+
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="text-[13.5px] font-bold leading-[18px] text-[var(--fg)] break-words">
+                                        {c.user_name || c.name || "Contestant"}
+                                      </span>
+                                      {(c.is_verified || c.verified_badge) && (
+                                        <span className="shrink-0">
+                                          <VerifiedBadge size="xs" />
+                                        </span>
+                                      )}
+                                      {c.registration_reference && (
+                                        <span className="rounded bg-cyan-500/10 border border-cyan-500/20 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-cyan-400">
+                                          {c.registration_reference}
+                                        </span>
+                                      )}
+                                      {c.category && (
+                                        <span className="rounded-full border border-[var(--border-strong)] bg-[var(--surface-2)] px-2 py-0.5 text-[9.5px] font-semibold text-[var(--fg-muted)]">
+                                          {c.category}
+                                        </span>
+                                      )}
+                                      {c.is_advancing && (
+                                        <span
+                                          className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9.5px] font-bold"
+                                          style={{ background: "rgba(34,197,94,0.14)", color: isLight ? "#15803d" : LB_OK }}
+                                        >
+                                          <ArrowUpRight className="size-[10px]" strokeWidth={3} /> Advancing
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    {/* Judge-by-Judge Points Chips ("কে কাকে কত পয়েন্ট দিয়েছে") */}
+                                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                      {judgeDetails.length > 0 ? (
+                                        <>
+                                          {judgeDetails.map((jd, jIdx) => {
+                                            const isYou =
+                                              myEmailClean &&
+                                              String(jd.judge_email || "").trim().toLowerCase() === myEmailClean;
+                                            const jLabel =
+                                              jd.judge_name ||
+                                              String(jd.judge_email || "Judge").split("@")[0];
+                                            return (
+                                              <span
+                                                key={`${rowKey}-j-${jIdx}`}
+                                                className={cn(
+                                                  "inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10.5px] font-semibold",
+                                                  isYou
+                                                    ? "border-violet-500/40 bg-violet-500/15 text-violet-300"
+                                                    : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)]"
+                                                )}
+                                                title={jd.judge_email || jLabel}
+                                              >
+                                                <Gavel className="size-2.5 shrink-0 opacity-80" />
+                                                <span className="truncate max-w-[110px]">
+                                                  {jLabel}
+                                                  {isYou ? " (You)" : ""}:
+                                                </span>
+                                                <span className="font-mono font-bold text-[var(--fg)]">
+                                                  {fmtScore(Number(jd.total_score ?? 0))}
+                                                </span>
+                                              </span>
+                                            );
+                                          })}
+                                          <button
+                                            type="button"
+                                            onClick={() => setExpandedJudgeRow(isExpanded ? null : rowKey)}
+                                            className="inline-flex cursor-pointer items-center gap-0.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--fg-subtle)] hover:text-[var(--fg)] transition"
+                                          >
+                                            {isExpanded ? (
+                                              <>Hide <ChevronUp className="size-2.5" /></>
+                                            ) : (
+                                              <>Criteria <ChevronDown className="size-2.5" /></>
+                                            )}
+                                          </button>
+                                        </>
+                                      ) : myHasScored && c.my_score != null ? (
+                                        <span className="inline-flex items-center gap-1 rounded-lg border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-violet-300">
+                                          <Gavel className="size-2.5" /> You: <strong className="font-mono">{fmtScore(Number(c.my_score))}</strong> pts
+                                        </span>
+                                      ) : (
+                                        <span className="text-[10.5px] italic text-[var(--fg-subtle)]">
+                                          Awaiting judges&apos; evaluation
+                                        </span>
+                                      )}
+                                    </div>
                                   </div>
                                 </div>
-                              </td>
 
-                              {/* Reg Ref # */}
-                              <td className="py-3.5 px-3 whitespace-nowrap">
-                                {c.registration_reference || c.registration_number || c.reg_no ? (
-                                  <span className="rounded-md bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-cyan-400">
-                                    {c.registration_reference || c.registration_number || c.reg_no}
-                                  </span>
-                                ) : (
-                                  <span className="text-[var(--fg-subtle)]">—</span>
-                                )}
-                              </td>
-
-                              {/* Criteria Breakdown */}
-                              <td className="py-3.5 px-3">
-                                {hasScore && Object.keys(scoresMap).length > 0 ? (
-                                  <div className="flex flex-wrap items-center gap-1.5 max-w-md">
-                                    {Object.entries(scoresMap).map(([crit, pts]) => (
-                                      <span
-                                        key={crit}
-                                        className="inline-flex items-center gap-1 rounded-md bg-[var(--bg)] border border-[var(--border)] px-2 py-0.5 text-[10px] text-[var(--fg-muted)]"
-                                      >
-                                        <span className="font-medium text-[var(--fg-subtle)]">{crit}:</span>
-                                        <span className="font-bold text-[var(--fg)]">{pts}</span>
-                                      </span>
-                                    ))}
-                                  </div>
-                                ) : (
-                                  <span className="text-[11px] italic text-[var(--fg-subtle)]">
-                                    Pending Evaluation
-                                  </span>
-                                )}
-                              </td>
-
-                              {/* Total Points */}
-                              <td className="py-3.5 px-3 text-right whitespace-nowrap">
-                                {hasScore ? (
-                                  <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 font-mono text-sm font-black text-emerald-400">
-                                    {scoreVal} <span className="text-[10px] font-normal text-emerald-500/70">pts</span>
-                                  </span>
-                                ) : (
-                                  <Badge tone="neutral" className="text-[10.5px]">Pending</Badge>
-                                )}
-                              </td>
-
-                              {/* Comments / Notes */}
-                              <td className="py-3.5 px-3 max-w-[200px]">
-                                {c.my_comments || c.comments ? (
-                                  <p className="text-[11px] text-[var(--fg-muted)] italic truncate" title={c.my_comments || c.comments}>
-                                    "{c.my_comments || c.comments}"
-                                  </p>
-                                ) : (
-                                  <span className="text-[var(--fg-subtle)]">—</span>
-                                )}
-                              </td>
-
-                              {/* Action */}
-                              <td className="py-3.5 pr-3 text-right whitespace-nowrap">
-                                <Button
-                                  variant={hasScore ? "outline" : "accent"}
-                                  size="sm"
-                                  onClick={() => {
-                                    setActiveContestant(c);
-                                    setActiveTab("evaluate");
-                                  }}
-                                  className="gap-1 text-xs"
-                                >
-                                  {hasScore ? (
-                                    <>View Score <ChevronRight className="size-3" /></>
+                                {/* Final Score + Judge Avg */}
+                                <div className="pr-2 text-right">
+                                  {hasScoredAny ? (
+                                    <>
+                                      <p className="text-[14px] font-extrabold tabular-nums text-[var(--fg)]">
+                                        {fmtScore(totalPts)}
+                                      </p>
+                                      {judgeAvg > 0 && judgeAvg !== totalPts && (
+                                        <p className="text-[10px] font-mono text-[var(--fg-subtle)] tabular-nums">
+                                          J: {fmtScore(judgeAvg)}
+                                        </p>
+                                      )}
+                                    </>
                                   ) : (
-                                    <>Score Now <ChevronRight className="size-3" /></>
+                                    <span className="text-[11px] font-semibold text-[var(--fg-subtle)]">Pending</span>
                                   )}
-                                </Button>
-                              </td>
-                            </tr>
+                                </div>
+
+                                {/* Audience Votes */}
+                                <div className="hidden sm:flex justify-end pr-2">
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--surface-2)] px-2.5 py-[3px] text-[11px] font-bold text-[var(--fg-muted)] tabular-nums">
+                                    <Heart className="size-3" /> {fmtScore(votesVal)}
+                                  </span>
+                                </div>
+
+                                {/* Score / View Action */}
+                                <div className="flex justify-end">
+                                  {!c._leaderboardOnly ? (
+                                    <Button
+                                      variant={myHasScored ? "outline" : "accent"}
+                                      size="sm"
+                                      onClick={() => {
+                                        setActiveContestant(c);
+                                        setActiveTab("evaluate");
+                                      }}
+                                      className="h-7 gap-1 px-2.5 text-[11px]"
+                                    >
+                                      {myHasScored ? "View" : "Score"}
+                                      <ChevronRight className="size-3" />
+                                    </Button>
+                                  ) : (
+                                    <span className="text-[10.5px] text-[var(--fg-subtle)]">—</span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Expanded Criteria & Feedback Breakdown across all Judges */}
+                              {isExpanded && judgeDetails.length > 0 && (
+                                <div className="mt-2.5 ml-[52px] sm:ml-[56px] rounded-xl border border-[var(--border)] bg-[var(--bg)]/80 p-3 space-y-2.5">
+                                  {judgeDetails.map((jd, jIdx) => {
+                                    const critEntries =
+                                      jd.scores && typeof jd.scores === "object" ? Object.entries(jd.scores) : [];
+                                    const isYou =
+                                      myEmailClean &&
+                                      String(jd.judge_email || "").trim().toLowerCase() === myEmailClean;
+                                    return (
+                                      <div key={`${rowKey}-exp-${jIdx}`} className="flex flex-col gap-1.5 border-b last:border-b-0 border-[var(--border)]/60 pb-2 last:pb-0">
+                                        <div className="flex items-center justify-between gap-2 text-xs">
+                                          <span className="font-bold text-[var(--fg)] flex items-center gap-1.5">
+                                            <User className="size-3 text-violet-400" />
+                                            {jd.judge_name || jd.judge_email}
+                                            {isYou && (
+                                              <span className="rounded bg-violet-500/20 px-1.5 py-0.5 text-[9.5px] font-bold text-violet-300">
+                                                You
+                                              </span>
+                                            )}
+                                          </span>
+                                          <span className="font-mono font-black text-emerald-400">
+                                            {fmtScore(Number(jd.total_score ?? 0))} pts
+                                          </span>
+                                        </div>
+                                        {critEntries.length > 0 && (
+                                          <div className="flex flex-wrap gap-1.5">
+                                            {critEntries.map(([critName, critVal]) => (
+                                              <span
+                                                key={critName}
+                                                className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[10px] text-[var(--fg-muted)]"
+                                              >
+                                                <span>{critName}:</span>
+                                                <strong className="text-[var(--fg)] font-mono">{String(critVal)}</strong>
+                                              </span>
+                                            ))}
+                                          </div>
+                                        )}
+                                        {jd.comments && (
+                                          <p className="text-[11px] italic text-[var(--fg-muted)]">
+                                            &ldquo;{jd.comments}&rdquo;
+                                          </p>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
                           );
                         })}
-                      </tbody>
-                    </table>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
