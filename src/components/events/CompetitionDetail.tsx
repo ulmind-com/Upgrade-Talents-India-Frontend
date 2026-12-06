@@ -106,9 +106,9 @@ const handle = (r: Row) =>
   "@" + ((r.email || r.participant_id || r.name || "player").split("@")[0].replace(/\s+/g, "_").toLowerCase());
 
 const ALLOWED_AUDIO_EXTENSIONS = [
-  ".mp3", ".wav", ".wave", ".m4a", ".aac", ".flac", ".ogg", ".oga",
+  ".mp3", ".wav", ".wave", ".m4a", ".m4b", ".m4r", ".aac", ".flac", ".ogg", ".oga",
   ".wma", ".opus", ".amr", ".awb", ".aiff", ".aif", ".caf",
-  ".3gp", ".3gpp", ".weba", ".webm", ".mka", ".mpga", ".mp2",
+  ".3gp", ".3gpp", ".weba", ".webm", ".mka", ".mpga", ".mp2", ".mid", ".midi",
 ];
 
 function parseAgeRange(cat: any): { minAge: number | null; maxAge: number | null; label: string } {
@@ -1288,7 +1288,7 @@ export default function CompetitionDetail({
       const fType = String(f.type || "URL").toUpperCase();
       const rawName = f.name || f.label || "";
       const isLinkField = fType === "URL" || fType === "VIDEO" || fType === "PORTFOLIO_LINK" || /drive|youtube|link|url/i.test(rawName);
-      const isAudioField = fType === "AUDIO" || (/audio|mp3|vocal|song|music/i.test(rawName) && !isLinkField);
+      const isAudioField = fType === "AUDIO" || (/audio|mp3|vocal|song|music|track|sound|singing/i.test(rawName) && !isLinkField);
       const isDocField = (fType === "DOCUMENT" || fType === "IMAGE" || fType === "FILE") && !isLinkField && !isAudioField;
       const isDualField = (/video/i.test(rawName) && /audio/i.test(rawName)) && !isDocField;
 
@@ -1325,9 +1325,12 @@ export default function CompetitionDetail({
           if (f.required !== false && !alreadyUploadedHere) missing.push(labelName);
         } else {
           const lowerName = file.name.toLowerCase();
-          const mimeLower = (file.type || "").toLowerCase();
+          const mimeLower = (file.type || "").split(";")[0].trim().toLowerCase();
           const isAllowedAudioExt = ALLOWED_AUDIO_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
-          const isAllowedAudioMime = mimeLower.startsWith("audio/") || mimeLower === "application/ogg";
+          const isAllowedAudioMime =
+            mimeLower.startsWith("audio/") ||
+            mimeLower === "application/ogg" ||
+            (["video/ogg", "video/3gpp", "video/3gpp2", "video/webm", "video/mp4"].includes(mimeLower) && isAllowedAudioExt);
           const isAudioFile = isAllowedAudioExt || isAllowedAudioMime;
           const isStrictVideoExt =
             lowerName.endsWith(".mp4") ||
@@ -3414,7 +3417,7 @@ export default function CompetitionDetail({
                     const displayName = f.label || rawName.replace(/video,\s*audio/gi, "Video/Audio");
 
                     const isLinkField = fType === "URL" || fType === "VIDEO" || fType === "PORTFOLIO_LINK" || /drive|youtube|link|url/i.test(rawName);
-                    const isAudioField = fType === "AUDIO" || (/audio|mp3|vocal|song|music/i.test(rawName) && !isLinkField);
+                    const isAudioField = fType === "AUDIO" || (/audio|mp3|vocal|song|music|track|sound|singing/i.test(rawName) && !isLinkField);
                     const isDocField = (fType === "DOCUMENT" || fType === "IMAGE" || fType === "FILE") && !isLinkField && !isAudioField;
                     const isDualField = (/video/i.test(rawName) && /audio/i.test(rawName)) && !isDocField;
 
@@ -3563,7 +3566,6 @@ export default function CompetitionDetail({
                                 <span className="truncate">Choose music / audio file (MP3, WAV, M4A, WhatsApp Audio)…</span>
                                 <input
                                   type="file"
-                                  accept="audio/*,application/ogg,.mp3,.wav,.wave,.m4a,.aac,.ogg,.oga,.opus,.amr,.awb,.flac,.wma,.aiff,.aif,.caf,.3gp,.3gpp,.weba,.mka"
                                   className="hidden"
                                   onChange={(e) => {
                                     const fl = e.target.files?.[0] || null;
