@@ -115,7 +115,7 @@ export function DateInput({
         {...props}
       />
       {!value && (
-        <span className="pointer-events-none absolute right-12 text-[11px] font-medium text-[var(--fg-subtle)]">
+        <span className="pointer-events-none absolute right-12.5 text-[11px] font-medium text-[var(--fg-subtle)]">
           Tap to pick
         </span>
       )}
@@ -130,7 +130,7 @@ export function DateInput({
         }}
         aria-label="Open calendar to pick date"
         title="Open calendar"
-        className="absolute right-2 z-[2] grid size-8 place-items-center rounded-lg border border-[var(--border-strong,var(--border))] bg-[var(--surface-2)] text-[var(--accent)] shadow-sm transition-all hover:scale-105 active:scale-95 cursor-pointer"
+        className="absolute right-2 z-[2] grid size-8 place-items-center rounded-full border border-[var(--border-strong,var(--border))] bg-[var(--surface-2)] text-[var(--accent)] shadow-sm transition-all hover:scale-105 active:scale-95 cursor-pointer"
       >
         <Calendar className="size-4" aria-hidden />
       </button>

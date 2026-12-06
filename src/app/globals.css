@@ -674,16 +674,20 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 }
 
 /* For our specialized DateInput component where custom trigger button is present */
-.uti-date-input::-webkit-calendar-picker-indicator {
+:root input[type="date"].uti-date-input::-webkit-calendar-picker-indicator,
+:root[data-theme] input[type="date"].uti-date-input::-webkit-calendar-picker-indicator {
   position: absolute;
-  right: 0.5rem;
+  right: 0.45rem;
   top: 50%;
   transform: translateY(-50%);
-  width: 2.2rem;
-  height: 2.2rem;
-  opacity: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: 0;
+  padding: 0;
+  opacity: 0 !important;
+  filter: none !important;
   cursor: pointer;
-  z-index: 2;
+  z-index: 3;
 }
 
 /* ── PRINT STYLES: ONLY PRINT THE TICKET PASS ─────────── */
