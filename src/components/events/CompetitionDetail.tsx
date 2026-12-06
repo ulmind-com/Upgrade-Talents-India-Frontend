@@ -1512,10 +1512,12 @@ export default function CompetitionDetail({
     );
   }
 
+  const prioritizeActionCard = step === "submit" || lifecycle.canRegister;
+
   return (
-    <section className={cn("container-x relative pb-24 pt-10 md:pt-14", step === "done" ? "max-w-5xl mx-auto" : "grid gap-10 lg:grid-cols-[1fr_380px]")}>
-      {/* ── Left / Main: info ── */}
-      <div className="min-w-0">
+    <section className={cn("container-x relative pb-24 pt-6 md:pt-14", step === "done" ? "max-w-5xl mx-auto" : "grid gap-8 lg:gap-10 lg:grid-cols-[1fr_380px]")}>
+      {/* ── Left / Main: info (appears below action card on mobile when registration/submission is active) ── */}
+      <div className={cn("min-w-0", step !== "done" && prioritizeActionCard ? "order-2 lg:order-1" : "order-1")}>
         {/* Results Published Announcement Banner */}
         {isResultsPublished && (
           <motion.div
@@ -2842,9 +2844,9 @@ export default function CompetitionDetail({
         </div>
       </div>
 
-      {/* ── Right: action card (sticky, hidden when user has already submitted entry) ── */}
+      {/* ── Right: action card (appears first on mobile when registration/submission is open, sticky on desktop) ── */}
       {step !== "done" && (
-        <div id="register-action" className="scroll-mt-24 lg:sticky lg:top-28 lg:self-start">
+        <div id="register-action" className={cn(prioritizeActionCard ? "order-1 lg:order-2" : "order-2", "scroll-mt-24 lg:sticky lg:top-28 lg:self-start")}>
           <div className="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] shadow-2xl" style={{ background: "var(--grad-surface), var(--surface)" }}>
             <div className="border-b border-[var(--border)] p-5">
               <p className="font-display text-lg font-bold">
