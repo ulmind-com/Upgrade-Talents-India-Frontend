@@ -7,6 +7,7 @@ export interface CompetitionLifecycleInput {
   registration_deadline?: string | Date | null;
   submission_deadline?: string | Date | null;
   voting_status?: string | null;
+  audience_voting_enabled?: boolean | null;
   judging_status?: string | null;
   results_published?: boolean | null;
   result_status?: string | null;
@@ -319,4 +320,16 @@ export function getCompetitionLifecycle(comp: CompetitionLifecycleInput): Compet
     parsedRegDeadline,
     parsedRegStartDate,
   };
+}
+
+export function isAudienceVotingOpen(
+  comp: CompetitionLifecycleInput,
+  lifecycle?: CompetitionLifecycleResult
+): boolean {
+  const life = lifecycle ?? getCompetitionLifecycle(comp);
+  if (life.isResultsOut || life.isEnded) return false;
+  return (
+    comp.audience_voting_enabled !== false &&
+    String(comp.voting_status || "").toUpperCase() !== "CLOSED"
+  );
 }

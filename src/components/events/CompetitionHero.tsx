@@ -8,7 +8,7 @@ import {
   Radio, Sparkles, CheckCircle2, ShieldCheck, Ticket, Share2
 } from "lucide-react";
 import { formatEventDate, formatINR, imageFor, cn } from "@/lib/utils";
-import { getCompetitionLifecycle } from "@/lib/competition-lifecycle";
+import { getCompetitionLifecycle, isAudienceVotingOpen } from "@/lib/competition-lifecycle";
 import { useLiteMotion } from "@/components/motion/Reveal";
 import ShareCompetitionModal from "@/components/events/ShareCompetitionModal";
 
@@ -160,10 +160,17 @@ export default function CompetitionHero({ comp }: CompetitionHeroProps) {
                 <CheckCircle2 className="size-3" /> Certified Results Out
               </span>
             ) : lifecycle.isLive ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/25 px-3 py-1 text-[11px] font-bold text-rose-200 backdrop-blur-md animate-pulse">
-                <span className="size-2 rounded-full bg-white animate-ping" />
-                <Radio className="size-3 text-rose-400" /> 🔴 LIVE NOW
-              </span>
+              <>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/25 px-3 py-1 text-[11px] font-bold text-rose-200 backdrop-blur-md animate-pulse">
+                  <span className="size-2 rounded-full bg-white animate-ping" />
+                  <Radio className="size-3 text-rose-400" /> LIVE NOW
+                </span>
+                {lifecycle.canRegister && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/20 px-3 py-1 text-[11px] font-semibold text-emerald-300 backdrop-blur-md">
+                    <CheckCircle2 className="size-3 text-emerald-400" /> Registration Open
+                  </span>
+                )}
+              </>
             ) : lifecycle.isRegistrationOpen ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/20 px-3 py-1 text-[11px] font-semibold text-emerald-300 backdrop-blur-md">
                 <CheckCircle2 className="size-3 text-emerald-400" /> Registration Open
@@ -327,34 +334,45 @@ export default function CompetitionHero({ comp }: CompetitionHeroProps) {
               >
                 <Trophy className="size-4" /> View Official Results
               </Link>
+            ) : lifecycle.canRegister ? (
+              <>
+                <a
+                  href="#register-action"
+                  className="group relative isolate w-full sm:w-auto sm:min-w-[290px] inline-flex items-center justify-center gap-3 overflow-hidden rounded-2xl sm:rounded-full border border-amber-200/65 px-7 py-4 text-base sm:text-[17px] font-black uppercase tracking-wider text-white shadow-[0_12px_36px_-6px_rgba(249,115,22,0.85),0_0_0_1px_rgba(251,191,36,0.4)] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_16px_44px_-6px_rgba(249,115,22,0.95)] active:scale-[0.98]"
+                  style={{ background: "linear-gradient(135deg, #ff7a18 0%, #ff3d3d 52%, #e11d48 100%)" }}
+                >
+                  {/* Continuous subtle sheen highlight so the CTA stands out immediately */}
+                  <motion.span
+                    aria-hidden
+                    initial={{ x: "-130%" }}
+                    animate={{ x: "230%" }}
+                    transition={{ repeat: Infinity, repeatDelay: 2.2, duration: 1.4, ease: "easeInOut" }}
+                    className="pointer-events-none absolute inset-y-0 left-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/35 to-transparent"
+                  />
+                  <span className="relative z-10 grid size-7 place-items-center rounded-full bg-white/20 backdrop-blur-sm ring-1 ring-white/35">
+                    <Ticket className="size-4 text-amber-200" />
+                  </span>
+                  <span className="relative z-10 drop-shadow-sm">Register Now</span>
+                  <ArrowDown className="relative z-10 size-4.5 animate-bounce" />
+                </a>
+                {lifecycle.isLive && (
+                  <a
+                    href="#contestants-section"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl sm:rounded-full border border-rose-500/45 bg-rose-600/20 px-5 py-3.5 text-sm font-bold text-rose-100 backdrop-blur-md hover:bg-rose-600/35 transition-all active:scale-95"
+                  >
+                    <Radio className="size-4 text-rose-400 animate-pulse" />
+                    <span>{isAudienceVotingOpen(comp, lifecycle) ? "Watch & Vote" : "Watch Live"}</span>
+                  </a>
+                )}
+              </>
             ) : lifecycle.isLive ? (
               <a
                 href="#contestants-section"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl sm:rounded-full px-7 py-3.5 text-sm font-black text-white bg-rose-600 hover:bg-rose-500 shadow-lg transition-all active:scale-95"
               >
                 <Radio className="size-4 animate-pulse" />
-                <span>Watch &amp; Score Live</span>
+                <span>{isAudienceVotingOpen(comp, lifecycle) ? "Watch & Score Live" : "Watch Live Scores"}</span>
                 <ArrowDown className="size-4" />
-              </a>
-            ) : lifecycle.canRegister ? (
-              <a
-                href="#register-action"
-                className="group relative isolate w-full sm:w-auto sm:min-w-[290px] inline-flex items-center justify-center gap-3 overflow-hidden rounded-2xl sm:rounded-full border border-amber-200/65 px-7 py-4 text-base sm:text-[17px] font-black uppercase tracking-wider text-white shadow-[0_12px_36px_-6px_rgba(249,115,22,0.85),0_0_0_1px_rgba(251,191,36,0.4)] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_16px_44px_-6px_rgba(249,115,22,0.95)] active:scale-[0.98]"
-                style={{ background: "linear-gradient(135deg, #ff7a18 0%, #ff3d3d 52%, #e11d48 100%)" }}
-              >
-                {/* Continuous subtle sheen highlight so the CTA stands out immediately */}
-                <motion.span
-                  aria-hidden
-                  initial={{ x: "-130%" }}
-                  animate={{ x: "230%" }}
-                  transition={{ repeat: Infinity, repeatDelay: 2.2, duration: 1.4, ease: "easeInOut" }}
-                  className="pointer-events-none absolute inset-y-0 left-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/35 to-transparent"
-                />
-                <span className="relative z-10 grid size-7 place-items-center rounded-full bg-white/20 backdrop-blur-sm ring-1 ring-white/35">
-                  <Ticket className="size-4 text-amber-200" />
-                </span>
-                <span className="relative z-10 drop-shadow-sm">Register Now</span>
-                <ArrowDown className="relative z-10 size-4.5 animate-bounce" />
               </a>
             ) : (
               <a

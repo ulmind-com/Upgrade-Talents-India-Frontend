@@ -6,7 +6,7 @@ import { Search, Trophy, Calendar, ArrowRight, Sparkles, Share2 } from "lucide-r
 import { Reveal, StaggerGroup, StaggerItem } from "@/components/motion/Reveal";
 import { SectionLabel } from "@/components/ui/Primitives";
 import { imageFor, formatEventDate, truncate, formatINR } from "@/lib/utils";
-import { getCompetitionLifecycle } from "@/lib/competition-lifecycle";
+import { getCompetitionLifecycle, isAudienceVotingOpen } from "@/lib/competition-lifecycle";
 import LinkPending from "@/components/ui/LinkPending";
 import ShareCompetitionModal from "@/components/events/ShareCompetitionModal";
 
@@ -71,6 +71,7 @@ export default function CompetitionsListing({ items }: { items: Comp[] }) {
           {list.map((c, i) => {
             const lifecycle = getCompetitionLifecycle(c);
             const isResults = lifecycle.isResultsOut;
+            const canVote = isAudienceVotingOpen(c, lifecycle);
             const targetUrl = isResults ? `/competitions/${cid(c)}/results` : `/competitions/${cid(c)}`;
 
             return (
@@ -102,10 +103,20 @@ export default function CompetitionsListing({ items }: { items: Comp[] }) {
                           Results Out
                         </span>
                       ) : lifecycle.isLive ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-600/95 px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white shadow-md backdrop-blur-md animate-pulse">
-                          <span className="size-2 rounded-full bg-white animate-ping" />
-                          Live Now
-                        </span>
+                        <>
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-600/95 px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white shadow-md backdrop-blur-md animate-pulse">
+                            <span className="size-2 rounded-full bg-white animate-ping" />
+                            Live Now
+                          </span>
+                          {lifecycle.canRegister && (
+                            <span
+                              className="rounded-full px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider backdrop-blur-md"
+                              style={{ background: "color-mix(in srgb, var(--success) 26%, rgba(0,0,0,0.65))", color: "#6ee7b7" }}
+                            >
+                              Reg Open
+                            </span>
+                          )}
+                        </>
                       ) : lifecycle.isRegistrationOpen ? (
                         <span
                           className="rounded-full px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider backdrop-blur-md"
@@ -220,16 +231,16 @@ export default function CompetitionsListing({ items }: { items: Comp[] }) {
                           View Results
                           <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" aria-hidden />
                         </span>
-                      ) : lifecycle.isLive ? (
-                        <span className="cta-beacon cta-beacon--rose">
-                          <span className="size-2.5 rounded-full bg-white animate-ping" aria-hidden />
-                          Watch &amp; Vote
-                          <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" aria-hidden />
-                        </span>
                       ) : lifecycle.canRegister ? (
                         <span className="cta-beacon cta-beacon--gold">
                           <Sparkles className="size-5 fill-slate-950 text-slate-950" aria-hidden />
-                          Enter Now
+                          Register Now
+                          <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" aria-hidden />
+                        </span>
+                      ) : lifecycle.isLive ? (
+                        <span className="cta-beacon cta-beacon--rose">
+                          <span className="size-2.5 rounded-full bg-white animate-ping" aria-hidden />
+                          {canVote ? "Watch & Vote" : "Watch Live"}
                           <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" aria-hidden />
                         </span>
                       ) : (

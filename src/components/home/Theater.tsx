@@ -350,7 +350,11 @@ export function FeaturedShow({
     let statusBadge = "Upcoming";
     let priority = 3;
 
-    if (isLive) {
+    if (isLive && isRegOpen) {
+      eyebrow = "Live • Registration Open";
+      statusBadge = "Live • Reg Open";
+      priority = 1;
+    } else if (isLive) {
       eyebrow = "Live Competition";
       statusBadge = "Live Now";
       priority = 1;
@@ -360,10 +364,10 @@ export function FeaturedShow({
       priority = 2;
     }
 
-    const ctaText = isLive
-      ? "Enter Live Contest"
-      : isRegOpen
+    const ctaText = isRegOpen
       ? "Register for Contest"
+      : isLive
+      ? "Watch Live Contest"
       : "View Competition";
 
     items.push({
