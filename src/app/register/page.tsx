@@ -163,43 +163,72 @@ export default function RegisterPage() {
     reader.readAsDataURL(file);
   };
 
+  const completeGoogleTokenSignUp = async (gRes: {
+    idToken: string;
+    name: string;
+    email: string;
+    photo: string | null;
+  }) => {
+    setGoogleUser({ name: gRes.name, email: gRes.email, photo: gRes.photo });
+    setAuthProcessing(true);
+
+    const res = await authApi.googleLogin(gRes.idToken, referral.trim() || undefined);
+    tokenStore.set(res.access_token);
+    if (res.role) tokenStore.setRole(res.role);
+    refresh().catch(() => {});
+    const role = (res.role || "").toUpperCase();
+    if (role === "JUDGE") {
+      router.push("/judge");
+    } else if (role === "VOLUNTEER") {
+      router.push("/volunteer");
+    } else if (
+      res.requires_profile_completion ||
+      !res.is_profile_completed ||
+      !res.profile_completed ||
+      !res.user?.phone_number ||
+      !res.user?.date_of_birth ||
+      !res.user?.address ||
+      !res.user?.parent_phone_number
+    ) {
+      router.push("/complete-profile");
+    } else {
+      router.push("/dashboard");
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    import("@/lib/firebase")
+      .then(async ({ completeGoogleRedirectResult }) => {
+        const redirectedUser = await completeGoogleRedirectResult();
+        if (active && redirectedUser) {
+          await completeGoogleTokenSignUp(redirectedUser);
+        }
+      })
+      .catch(async (err: any) => {
+        if (!active) return;
+        setAuthProcessing(false);
+        const { formatFirebaseAuthError } = await import("@/lib/firebase");
+        setFormError(formatFirebaseAuthError(err, "Google sign-up failed. Please try again."));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleGoogleSignIn = async () => {
     setFormError(null);
     setGoogleLoading(true);
     try {
       const { signInWithGoogle } = await import("@/lib/firebase");
-      const { idToken, name, email, photo } = await signInWithGoogle();
-
-      // Show Ultra Pro Lottie loading overlay once Google account is selected
-      setGoogleUser({ name, email, photo });
-      setAuthProcessing(true);
-
-      const res = await authApi.googleLogin(idToken, referral.trim() || undefined);
-      tokenStore.set(res.access_token);
-      if (res.role) tokenStore.setRole(res.role);
-      refresh().catch(() => {});
-      const role = (res.role || "").toUpperCase();
-      if (role === "JUDGE") {
-        router.push("/judge");
-      } else if (role === "VOLUNTEER") {
-        router.push("/volunteer");
-      } else if (
-        res.requires_profile_completion ||
-        !res.is_profile_completed ||
-        !res.profile_completed ||
-        !res.user?.phone_number ||
-        !res.user?.date_of_birth ||
-        !res.user?.address ||
-        !res.user?.parent_phone_number
-      ) {
-        router.push("/complete-profile");
-      } else {
-        router.push("/dashboard");
-      }
+      const gRes = await signInWithGoogle();
+      if (gRes.redirected) return;
+      await completeGoogleTokenSignUp(gRes);
     } catch (err: any) {
       setAuthProcessing(false);
       if (err?.code === "auth/popup-closed-by-user" || err?.code === "auth/cancelled-popup-request") return;
-      setFormError(err?.message || "Google sign-up failed. Please try again.");
+      const { formatFirebaseAuthError } = await import("@/lib/firebase");
+      setFormError(formatFirebaseAuthError(err, "Google sign-up failed. Please try again."));
     } finally {
       setGoogleLoading(false);
     }
