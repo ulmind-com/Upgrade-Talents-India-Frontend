@@ -28,6 +28,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { authApi, tokenStore, rewardsApi, publicApi } from "@/lib/api";
+import { isProfileIncomplete } from "@/lib/profile-completion";
 import { useAuth } from "@/components/motion/Providers";
 import { AuthShell, Field, FormAlert, Input, DateInput } from "@/components/ui/Form";
 import { OtpVerify } from "@/components/ui/OtpVerify";
@@ -68,7 +69,7 @@ export default function RegisterPage() {
 
   useEffect(() => {
     if (!authLoading && user) {
-      router.replace("/dashboard");
+      router.replace(isProfileIncomplete(user) ? "/complete-profile" : "/dashboard");
     }
   }, [user, authLoading, router]);
 

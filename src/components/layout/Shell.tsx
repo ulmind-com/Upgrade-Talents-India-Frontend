@@ -8,6 +8,7 @@ import { MobileBottomNav } from "./MobileBottomNav";
 import { ScrollProgress } from "@/components/motion/Reveal";
 import { NotificationPanel } from "@/components/notifications/NotificationPanel";
 import { useAuth } from "@/components/motion/Providers";
+import { isProfileIncomplete, buildCompleteProfilePath } from "@/lib/profile-completion";
 
 export default function Shell({
   children,
@@ -26,11 +27,14 @@ export default function Shell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { isJudge, isVolunteer, loading } = useAuth();
+  const { user, isJudge, isVolunteer, loading } = useAuth();
 
   const isKiosk = pathname.startsWith("/volunteer") || pathname.startsWith("/judge");
+  const isCompleteProfilePage = pathname.startsWith("/complete-profile");
+  const incompleteUser = !loading && !isJudge && !isVolunteer && Boolean(user) && isProfileIncomplete(user);
 
-  // Keep Judges and Volunteers strictly confined to their dedicated portals
+  // Keep Judges and Volunteers strictly confined to their dedicated portals,
+  // and keep newly signed-in users with incomplete profiles inside onboarding.
   useEffect(() => {
     if (loading) return;
     if (isJudge) {
@@ -46,8 +50,19 @@ export default function Shell({
       if (!isAllowed) {
         router.replace("/volunteer");
       }
+    } else if (incompleteUser) {
+      const allowedWhileOnboarding =
+        pathname.startsWith("/complete-profile") ||
+        pathname.startsWith("/login") ||
+        pathname.startsWith("/register") ||
+        pathname.startsWith("/forgot-password") ||
+        pathname.startsWith("/privacy") ||
+        pathname.startsWith("/terms");
+      if (!allowedWhileOnboarding) {
+        router.replace(buildCompleteProfilePath(pathname));
+      }
     }
-  }, [isJudge, isVolunteer, pathname, loading, router]);
+  }, [isJudge, isVolunteer, incompleteUser, pathname, loading, router]);
 
   if (isKiosk) {
     return <main id="main" className="min-h-dvh">{children}</main>;
@@ -63,7 +78,13 @@ export default function Shell({
   return (
     <>
       <ScrollProgress />
-      <Navbar brandName={brandName} logo={logo} />
+      {isCompleteProfilePage ? (
+        <div className="hidden md:block">
+          <Navbar brandName={brandName} logo={logo} />
+        </div>
+      ) : (
+        <Navbar brandName={brandName} logo={logo} />
+      )}
       {!isStaffRole && !isAuthPage && <NotificationPanel />}
       <main id="main" className="min-h-dvh">{children}</main>
       {!isStaffRole && !isAuthPage && <Footer brandName={brandName} tagline={tagline} contact={contact} links={links} />}

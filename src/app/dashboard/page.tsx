@@ -20,6 +20,7 @@ import {
   ApiError, type MyTicket,
 } from "@/lib/api";
 import { useAuth, usePageScrollLock } from "@/components/motion/Providers";
+import { isProfileIncomplete } from "@/lib/profile-completion";
 import CoinLedger from "@/components/account/CoinLedger";
 import PasskeyManager from "@/components/account/PasskeyManager";
 import ShareReferralModal from "@/components/account/ShareReferralModal";
@@ -294,18 +295,8 @@ export default function DashboardPage() {
       router.replace("/volunteer");
       return;
     }
-    if (!authLoading && user) {
-      const isIncomplete =
-        user.requires_profile_completion === true ||
-        user.is_profile_completed === false ||
-        user.profile_completed === false ||
-        !user.phone_number ||
-        !user.date_of_birth ||
-        !user.address ||
-        !user.parent_phone_number;
-      if (isIncomplete) {
-        router.replace("/complete-profile");
-      }
+    if (!authLoading && user && isProfileIncomplete(user)) {
+      router.replace("/complete-profile");
     }
   }, [authLoading, user, isJudge, isVolunteer, router]);
 
@@ -324,7 +315,7 @@ export default function DashboardPage() {
   }, []);
 
   const loadAll = useCallback((isSilent = false) => {
-    if (!user) return;
+    if (!user || isProfileIncomplete(user)) return;
     if (!isSilent) setLoading(true);
     Promise.allSettled([
       bookingsApi.myTickets(),

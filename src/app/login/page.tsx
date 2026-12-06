@@ -12,6 +12,7 @@ import { AuthShell, Field, FormAlert, Input } from "@/components/ui/Form";
 import { Button } from "@/components/ui/Primitives";
 import { imageFor } from "@/lib/utils";
 import { GoogleLoadingOverlay } from "@/components/ui/GoogleLoadingOverlay";
+import { isProfileIncomplete, buildCompleteProfilePath } from "@/lib/profile-completion";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 // Form is "pushed" into place with a spring, its fields cascade in after.
@@ -81,6 +82,10 @@ function LoginForm() {
       } else if (isVolunteer) {
         router.replace("/volunteer");
       } else if (user) {
+        if (isProfileIncomplete(user)) {
+          router.replace(buildCompleteProfilePath(next));
+          return;
+        }
         const dest = next && next.startsWith("/") && next !== "/login" ? next : "/dashboard";
         router.replace(dest);
       }
@@ -122,15 +127,9 @@ function LoginForm() {
       res.requires_profile_completion ||
       !res.is_profile_completed ||
       !res.profile_completed ||
-      me?.requires_profile_completion ||
-      !me?.is_profile_completed ||
-      !me?.profile_completed ||
-      !me?.phone_number ||
-      !me?.date_of_birth ||
-      !me?.address ||
-      !me?.parent_phone_number
+      isProfileIncomplete(me)
     ) {
-      router.push("/complete-profile");
+      router.push(buildCompleteProfilePath(next));
     } else {
       router.push(next);
     }
@@ -199,12 +198,9 @@ function LoginForm() {
       res.requires_profile_completion ||
       !res.is_profile_completed ||
       !res.profile_completed ||
-      !res.user?.phone_number ||
-      !res.user?.date_of_birth ||
-      !res.user?.address ||
-      !res.user?.parent_phone_number
+      isProfileIncomplete(res.user)
     ) {
-      router.push("/complete-profile");
+      router.push(buildCompleteProfilePath(next));
     } else {
       router.push(next);
     }

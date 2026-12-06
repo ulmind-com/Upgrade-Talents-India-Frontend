@@ -162,19 +162,28 @@ export function AuthShell({
   subtitle,
   children,
   aside,
+  compactMobile = false,
 }: {
   eyebrow: string;
   title: string;
   subtitle?: string;
   children: ReactNode;
   aside?: ReactNode;
+  compactMobile?: boolean;
 }) {
   const { theme } = useTheme();
   const isLight = theme === "blue" || theme === "light";
   const logoSrc = isLight ? "/logo-dark-mode.png" : "/logo-white-mode.png";
 
   return (
-    <section className="relative min-h-svh md:min-h-dvh w-full max-w-[100vw] overflow-x-clip pt-24 sm:pt-28 md:pt-36 pb-16 sm:pb-24 noise">
+    <section
+      className={cn(
+        "relative min-h-svh md:min-h-dvh w-full max-w-[100vw] overflow-x-clip noise",
+        compactMobile
+          ? "pt-5 sm:pt-12 md:pt-36 pb-8 sm:pb-16 md:pb-24"
+          : "pt-24 sm:pt-28 md:pt-36 pb-16 sm:pb-24"
+      )}
+    >
       <div
         aria-hidden
         className="spotlight md:float-y pointer-events-none"
@@ -187,13 +196,24 @@ export function AuthShell({
       />
       <div className="container-x relative grid min-w-0 items-start lg:items-center gap-6 sm:gap-10 lg:gap-14 lg:grid-cols-2">
         <div className="mx-auto w-full min-w-0 max-w-lg">
-          <Link href="/" className="hidden sm:inline-block mb-3 sm:mb-6 transition-opacity hover:opacity-85" aria-label="Upgrade Talents India home">
+          <Link href="/" className={cn(compactMobile ? "hidden md:inline-block" : "hidden sm:inline-block", "mb-3 sm:mb-6 transition-opacity hover:opacity-85")} aria-label="Upgrade Talents India home">
             <img src={logoSrc} alt="Upgrade Talents India" className="h-7 sm:h-9 w-auto object-contain" />
           </Link>
           <span className="block font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] sm:tracking-[0.3em] text-[var(--accent)]">{eyebrow}</span>
-          <h1 className="mt-1.5 sm:mt-3 font-display text-[clamp(1.55rem,6.4vw,3.4rem)] font-bold uppercase leading-[0.98] break-words">{title}</h1>
-          {subtitle && <p className="mt-2 sm:mt-2.5 text-[13px] sm:text-[15px] text-[var(--fg-muted)] leading-relaxed break-words">{subtitle}</p>}
-          <div className="mt-5 sm:mt-8 md:mt-10 min-w-0">{children}</div>
+          <h1
+            className={cn(
+              "mt-1.5 sm:mt-3 font-display font-bold uppercase leading-[0.98] break-words",
+              compactMobile ? "text-[1.45rem] sm:text-[clamp(1.55rem,6.4vw,3.4rem)]" : "text-[clamp(1.55rem,6.4vw,3.4rem)]"
+            )}
+          >
+            {title}
+          </h1>
+          {subtitle && (
+            <p className={cn("mt-1.5 sm:mt-2.5 text-[12.5px] sm:text-[15px] text-[var(--fg-muted)] leading-relaxed break-words", compactMobile && "hidden md:block")}>
+              {subtitle}
+            </p>
+          )}
+          <div className={cn(compactMobile ? "mt-3.5 sm:mt-6 md:mt-10" : "mt-5 sm:mt-8 md:mt-10", "min-w-0")}>{children}</div>
         </div>
         <div className="hidden lg:block min-w-0">{aside}</div>
       </div>
