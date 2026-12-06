@@ -108,7 +108,12 @@ const handle = (r: Row) =>
 const ALLOWED_AUDIO_EXTENSIONS = [
   ".mp3", ".wav", ".wave", ".m4a", ".m4b", ".m4r", ".aac", ".flac", ".ogg", ".oga",
   ".wma", ".opus", ".amr", ".awb", ".aiff", ".aif", ".caf",
-  ".3gp", ".3gpp", ".weba", ".webm", ".mka", ".mpga", ".mp2", ".mid", ".midi",
+  ".3gp", ".3gpp", ".3g2", ".weba", ".webm", ".mka", ".mpga", ".mp2", ".mid", ".midi",
+];
+
+const CONVERTIBLE_VIDEO_EXTENSIONS = [
+  ".mp4", ".m4v", ".mov", ".avi", ".mkv", ".flv", ".wmv",
+  ".mpeg", ".mpg", ".mpe", ".mpv", ".m2v", ".ts", ".mts", ".m2ts", ".vob", ".ogv",
 ];
 
 function parseAgeRange(cat: any): { minAge: number | null; maxAge: number | null; label: string } {
@@ -1327,29 +1332,24 @@ export default function CompetitionDetail({
           const lowerName = file.name.toLowerCase();
           const mimeLower = (file.type || "").split(";")[0].trim().toLowerCase();
           const isAllowedAudioExt = ALLOWED_AUDIO_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
+          const isConvertibleVideoExt = CONVERTIBLE_VIDEO_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
           const isAllowedAudioMime =
             mimeLower.startsWith("audio/") ||
-            mimeLower === "application/ogg" ||
-            (["video/ogg", "video/3gpp", "video/3gpp2", "video/webm", "video/mp4"].includes(mimeLower) && isAllowedAudioExt);
-          const isAudioFile = isAllowedAudioExt || isAllowedAudioMime;
-          const isStrictVideoExt =
-            lowerName.endsWith(".mp4") ||
-            lowerName.endsWith(".mov") ||
-            lowerName.endsWith(".avi") ||
-            lowerName.endsWith(".mkv") ||
-            lowerName.endsWith(".m4v") ||
-            lowerName.endsWith(".flv") ||
-            lowerName.endsWith(".wmv");
-          const isDirectVideo =
-            isStrictVideoExt ||
-            (mimeLower.startsWith("video/") && !isAudioFile && !isAudioField);
-          if (isDirectVideo) {
+            mimeLower.startsWith("video/") ||
+            mimeLower === "application/ogg";
+          const isAudioOrConvertibleFile =
+            isAllowedAudioExt || isConvertibleVideoExt || isAllowedAudioMime;
+          const isDirectVideoOnlyBlocked =
+            !isAudioField &&
+            !(isDualField && mode === "file") &&
+            (isConvertibleVideoExt || (mimeLower.startsWith("video/") && !isAllowedAudioExt && mimeLower !== "video/ogg"));
+          if (isDirectVideoOnlyBlocked) {
             setMsg({ tone: "err", text: `Direct video file uploads are not supported for ${labelName}. Please switch to the Link option and provide a YouTube or Google Drive link instead.` });
             return;
           }
           if (isAudioField || (isDualField && mode === "file")) {
-            if (!isAudioFile) {
-              setMsg({ tone: "err", text: `Please choose a valid music or audio file (MP3, WAV, M4A, AAC, OGG, OPUS, WhatsApp Audio, FLAC, etc.) for ${labelName}.` });
+            if (!isAudioOrConvertibleFile) {
+              setMsg({ tone: "err", text: `Please choose an audio or video file (MP3, WAV, M4A, OGG, OPUS, MPEG, MP4, MOV, etc.) for ${labelName}. It will automatically convert to music.` });
               return;
             }
           }
@@ -3577,7 +3577,7 @@ export default function CompetitionDetail({
                               </label>
                             )}
                             <p className="mt-1 text-[10px] text-[var(--fg-subtle)] px-1">
-                              Supports all music &amp; WhatsApp audio formats (.mp3, .opus, .ogg, .m4a, .aac, .wav, .flac, etc.). Auto-converted for smooth stage &amp; admin playback.
+                              Supports music, WhatsApp audio &amp; video files (.mp3, .m4a, .opus, .mpeg, .mp4, .mov — auto-converts to MP3 audio).
                             </p>
                           </div>
                         ) : (
