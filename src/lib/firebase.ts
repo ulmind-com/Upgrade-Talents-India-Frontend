@@ -60,7 +60,17 @@ function ensureFirebase() {
   return { app, auth, googleProvider };
 }
 
+function isSameOriginAuthDomain(): boolean {
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname.toLowerCase();
+  const domain = firebaseConfig.authDomain.toLowerCase();
+  return domain === host || domain.endsWith(`.${host}`);
+}
+
 function shouldFallbackToRedirect(err: any): boolean {
+  // Modern browsers (Chrome Android, Safari iOS) enable third-party storage partitioning,
+  // causing cross-origin signInWithRedirect to crash with "missing initial state".
+  if (!isSameOriginAuthDomain()) return false;
   const code = String(err?.code || "");
   return (
     code === "auth/internal-error" ||
@@ -70,8 +80,8 @@ function shouldFallbackToRedirect(err: any): boolean {
 }
 
 /**
- * Trigger Google Sign-In via Firebase with automatic retry and redirect fallback
- * for mobile browsers that drop cross-origin popup/iframe connections.
+ * Trigger Google Sign-In via Firebase. Keeps user on the app when cross-origin
+ * storage partitioning blocks redirect auth, so they never hit a dead Firebase error page.
  */
 export async function signInWithGoogle(): Promise<GoogleSignInOutcome> {
   const { auth, googleProvider } = ensureFirebase();
@@ -100,29 +110,11 @@ export async function signInWithGoogle(): Promise<GoogleSignInOutcome> {
       tags: { firebase_auth_code: firstCode, phase: "google_popup_initial" },
     });
 
-    // Transient mobile Chrome / slow-network auth/internal-error often succeeds after clearing stale state & retrying once.
-    if (firstCode === "auth/internal-error") {
-      try {
-        await signOut(auth).catch(() => {});
-        await new Promise((r) => setTimeout(r, 350));
-        return await tryPopup();
-      } catch (retryErr: any) {
-        const retryCode = String(retryErr?.code || "");
-        if (retryCode === "auth/popup-closed-by-user" || retryCode === "auth/cancelled-popup-request") {
-          throw retryErr;
-        }
-        Sentry.captureException(retryErr, {
-          tags: { firebase_auth_code: retryCode, phase: "google_popup_retry" },
-        });
-        if (!shouldFallbackToRedirect(retryErr)) {
-          throw retryErr;
-        }
-      }
-    } else if (!shouldFallbackToRedirect(firstErr)) {
+    if (!shouldFallbackToRedirect(firstErr)) {
       throw firstErr;
     }
 
-    // Fallback to full-page redirect when popups/iframes fail on strict mobile browsers
+    // Fallback to full-page redirect only when authDomain shares the site's origin
     if (typeof window !== "undefined") {
       try {
         window.sessionStorage.setItem(REDIRECT_PENDING_KEY, "1");
