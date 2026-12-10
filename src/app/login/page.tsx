@@ -92,17 +92,6 @@ function LoginForm() {
     }
   }, [user, authLoading, isJudge, isVolunteer, next, router]);
 
-  if (!authLoading && user) {
-    return (
-      <div className="grid min-h-[260px] place-items-center py-10">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="size-6 animate-spin text-[var(--accent)]" />
-          <p className="font-mono text-xs text-[var(--fg-muted)]">Signed in as {user.name || user.email}. Redirecting...</p>
-        </div>
-      </div>
-    );
-  }
-
   /**
    * Post-login routing, shared by the password form and fingerprint sign-in:
    * both receive the same payload from the backend, so both land in the same
@@ -190,19 +179,20 @@ function LoginForm() {
     if (res.role) tokenStore.setRole(res.role);
     refresh().catch(() => {});
     const role = (res.role || "").toUpperCase();
+    const dest = next && next.startsWith("/") && !next.startsWith("/login") ? next : "/dashboard";
     if (role === "JUDGE") {
-      router.push("/judge");
+      router.replace("/judge");
     } else if (role === "VOLUNTEER") {
-      router.push("/volunteer");
+      router.replace("/volunteer");
     } else if (
       res.requires_profile_completion ||
       !res.is_profile_completed ||
       !res.profile_completed ||
       isProfileIncomplete(res.user)
     ) {
-      router.push(buildCompleteProfilePath(next));
+      router.replace(buildCompleteProfilePath(dest));
     } else {
-      router.push(next);
+      router.replace(dest);
     }
   };
 
@@ -243,6 +233,17 @@ function LoginForm() {
       setGoogleLoading(false);
     }
   };
+
+  if (!authLoading && user && !authProcessing) {
+    return (
+      <div className="grid min-h-[260px] place-items-center py-10">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="size-6 animate-spin text-[var(--accent)]" />
+          <p className="font-mono text-xs text-[var(--fg-muted)]">Signed in as {user.name || user.email}. Redirecting...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <AuthShell
