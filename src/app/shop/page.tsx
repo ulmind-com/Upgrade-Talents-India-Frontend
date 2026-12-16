@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "Shop",
   description: "Official Upgrade Talents merchandise — hoodies, tees, caps and more.",
 };
-export const revalidate = 15;
+export const revalidate = 60;
 
 export default async function ShopPage() {
   const items = await safe(shopApi.products({ limit: 60 }), []);

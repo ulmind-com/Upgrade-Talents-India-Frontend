@@ -932,7 +932,11 @@ function LiveOnStageTicker({ compId }: { compId: string }) {
       }
     };
     load();
-    const id = setInterval(load, 6000); // live refresh
+    const id = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        load();
+      }
+    }, 15000); // visible-tab fallback refresh (SSE pushes instant updates)
     return () => {
       alive = false;
       clearInterval(id);

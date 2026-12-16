@@ -16,7 +16,7 @@ export const metadata: Metadata = {
       "Join Nrityashastra 2026 (নৃত্যশাস্ত্র) & official dance competitions across Bokajan, Guwahati, Assam, Kolkata, West Bengal & pan-India.",
   },
 };
-export const revalidate = 15;
+export const revalidate = 60;
 
 export default async function CompetitionsPage() {
   const items = await safe(publicApi.competitions({ limit: 200 }), []);

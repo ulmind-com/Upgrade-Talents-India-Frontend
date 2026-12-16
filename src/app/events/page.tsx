@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const revalidate = 15;
+export const revalidate = 60;
 
 export default async function EventsPage() {
   const [events, banners, settings] = await Promise.all([

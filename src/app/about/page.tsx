@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     "Meet Upgrade Talents India (UTI) — building transparent, high-energy dance competitions and stages across Guwahati, Bokajan, Assam, Kolkata, West Bengal & India.",
   alternates: { canonical: "/about" },
 };
-export const revalidate = 15;
+export const revalidate = 60;
 
 const VALUES = [
   { Icon: Flame, title: "Stage first", body: "Every decision we make starts with one question — does it make the performance better?" },

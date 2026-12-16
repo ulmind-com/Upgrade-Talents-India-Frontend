@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     "Contact Upgrade Talents India (UTI) for competition registration help, Guwahati, Bokajan, Assam, Kolkata & pan-India stage partnerships and bookings.",
   alternates: { canonical: "/contact" },
 };
-export const revalidate = 15;
+export const revalidate = 60;
 
 const SOCIAL_ICONS: Record<string, React.ComponentType<any>> = {
   instagram: SiInstagram,

@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const revalidate = 15;
+export const revalidate = 60;
 
 const DEFAULT_FALLBACK_SECTIONS: HomepageSectionItem[] = [
   { id: "sponsor_popup", name: "Grand Platinum Sponsor Pop-up", section_type: "builtin", is_enabled: true, display_order: 1 },

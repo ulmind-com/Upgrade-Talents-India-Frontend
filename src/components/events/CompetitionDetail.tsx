@@ -577,10 +577,14 @@ export default function CompetitionDetail({
 
   useEffect(() => {
     loadStageData();
-    // 3.5s real-time broadcast refresh when live or performer on stage, else 6s
+    // Poll every 8s when live & tab visible (SSE pushes instant updates); 30s idle fallback
     const isCompLive = Boolean(stageData?.has_active_performer || comp.status === "ONGOING" || (comp as any).is_live);
-    const pollInterval = isCompLive ? 3500 : 6000;
-    const interval = setInterval(loadStageData, pollInterval);
+    const pollInterval = isCompLive ? 8000 : 30000;
+    const interval = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        loadStageData();
+      }
+    }, pollInterval);
     return () => clearInterval(interval);
   }, [loadStageData, stageData?.has_active_performer, comp.status, (comp as any).is_live]);
 
