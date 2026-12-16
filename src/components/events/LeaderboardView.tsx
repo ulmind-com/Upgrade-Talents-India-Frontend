@@ -980,8 +980,6 @@ export default function LeaderboardView({
                   <button
                     key={id}
                     type="button"
-                    onMouseEnter={() => prefetchComp(id)}
-                    onPointerDown={() => prefetchComp(id)}
                     onClick={() => handleSelectComp(id)}
                     className={cn(
                       "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 text-xs font-bold transition-all active:scale-95",
