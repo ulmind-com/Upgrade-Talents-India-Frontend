@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     "Track live dance competition rankings, official judge scores, and audience votes for Nrityashastra and Upgrade Talents India events.",
   alternates: { canonical: "/leaderboard" },
 };
-export const revalidate = 15;
+export const revalidate = 60;
 
 type Props = {
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -45,7 +45,25 @@ export default async function LeaderboardPage({ searchParams }: Props) {
 
   const selectedComp = targetComp || comps?.[0];
   const selectedId = selectedComp?._id || selectedComp?.id || requestedCompId || "";
-  const initial = selectedId ? await safe(publicApi.leaderboard(selectedId), { leaderboard: [] }) : { leaderboard: [] };
+  const initialRounds = selectedId ? await safe(publicApi.rounds(selectedId), null) : null;
+  const hasMultiRounds = Boolean(initialRounds && Array.isArray(initialRounds.rounds) && initialRounds.rounds.length > 1);
+  const initialRoundNumber = initialRounds?.current_round ?? 1;
+  const initial: any = selectedId
+    ? await safe(
+        hasMultiRounds
+          ? publicApi.roundLeaderboard(selectedId, initialRoundNumber, {
+              skip: 0,
+              limit: 30,
+              include_categories: false,
+            })
+          : publicApi.leaderboard(selectedId, {
+              skip: 0,
+              limit: 30,
+              include_categories: false,
+            }),
+        { leaderboard: [] }
+      )
+    : { leaderboard: [] };
   const initialIsScorePublic =
     typeof initial?.score_visible_for_public === "boolean"
       ? initial.score_visible_for_public
@@ -73,6 +91,10 @@ export default async function LeaderboardPage({ searchParams }: Props) {
           initialCategories={initial?.categories}
           initialCategoryLeaderboards={initialIsScorePublic ? initial?.category_leaderboards : {}}
           initialIsScorePublic={initialIsScorePublic}
+          initialRounds={initialRounds}
+          initialRoundNumber={hasMultiRounds ? initialRoundNumber : null}
+          initialTotal={typeof initial?.total === "number" ? initial.total : undefined}
+          initialHasMore={Boolean(initial?.has_more)}
         />
       </Suspense>
     </>

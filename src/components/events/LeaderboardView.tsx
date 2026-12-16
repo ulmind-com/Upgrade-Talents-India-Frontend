@@ -130,6 +130,8 @@ function Avatar({ row, size = 44, ring }: { row: Row; size?: number; ring?: stri
   );
 }
 
+const LEADERBOARD_PAGE_SIZE = 30;
+
 export default function LeaderboardView({
   competitions,
   initialCompId,
@@ -137,6 +139,10 @@ export default function LeaderboardView({
   initialCategories,
   initialCategoryLeaderboards,
   initialIsScorePublic,
+  initialRounds,
+  initialRoundNumber,
+  initialTotal,
+  initialHasMore,
 }: {
   competitions: Comp[];
   initialCompId?: string;
@@ -144,6 +150,10 @@ export default function LeaderboardView({
   initialCategories?: string[];
   initialCategoryLeaderboards?: Record<string, Row[]>;
   initialIsScorePublic?: boolean;
+  initialRounds?: any;
+  initialRoundNumber?: number | null;
+  initialTotal?: number;
+  initialHasMore?: boolean;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -183,10 +193,16 @@ export default function LeaderboardView({
     resolvedInitialPub ? initialCategoryLeaderboards || {} : {}
   );
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [totalRows, setTotalRows] = useState<number>(
+    initialTotal ?? (resolvedInitialPub && Array.isArray(initialRows) ? initialRows.length : 0)
+  );
+  const [hasMore, setHasMore] = useState<boolean>(Boolean(initialHasMore));
   const [q, setQ] = useState("");
-  const [roundsData, setRoundsData] = useState<any | null>(null);
-  const [activeRoundNumber, setActiveRoundNumber] = useState<number | null>(null);
+  const [roundsData, setRoundsData] = useState<any | null>(initialRounds ?? null);
+  const [activeRoundNumber, setActiveRoundNumber] = useState<number | null>(initialRoundNumber ?? null);
   const [isScorePublic, setIsScorePublic] = useState<boolean>(resolvedInitialPub);
+  const hydratedInitialRef = useRef<boolean>(Boolean(initialCompId && initialRounds !== undefined));
   const reqIdRef = useRef(0);
   const compListRef = useRef<Comp[]>(compList);
   useEffect(() => {
@@ -307,39 +323,62 @@ export default function LeaderboardView({
     }
   };
 
-  const applyBoard = useCallback((d: any, targetId: string, roundsMeta?: any, roundNum?: number) => {
-    const activeCompObj = compListRef.current.find((c: any) => (c._id || c.id) === targetId);
-    const isPub =
-      d?.score_visible_for_public !== undefined
-        ? Boolean(d.score_visible_for_public)
-        : d?.is_published !== undefined
-        ? Boolean(d.is_published)
-        : Boolean(
-            (activeCompObj as any)?.score_visible_for_public ??
-              (activeCompObj as any)?.results_published ??
-              false
-          );
-    const nextRows = isPub && Array.isArray(d?.leaderboard) ? d.leaderboard : [];
-    const nextCats = Array.isArray(d?.categories) ? d.categories : [];
-    const nextCatLbs =
-      isPub && d?.category_leaderboards && typeof d.category_leaderboards === "object"
-        ? d.category_leaderboards
-        : {};
+  const applyBoard = useCallback(
+    (d: any, targetId: string, roundsMeta?: any, roundNum?: number, append: boolean = false) => {
+      const activeCompObj = compListRef.current.find((c: any) => (c._id || c.id) === targetId);
+      const isPub =
+        d?.score_visible_for_public !== undefined
+          ? Boolean(d.score_visible_for_public)
+          : d?.is_published !== undefined
+          ? Boolean(d.is_published)
+          : Boolean(
+              (activeCompObj as any)?.score_visible_for_public ??
+                (activeCompObj as any)?.results_published ??
+                false
+            );
+      const incomingRows: Row[] = isPub && Array.isArray(d?.leaderboard) ? d.leaderboard : [];
+      const nextCats = Array.isArray(d?.categories) ? d.categories : [];
+      const nextCatLbs =
+        isPub && d?.category_leaderboards && typeof d.category_leaderboards === "object"
+          ? d.category_leaderboards
+          : {};
+      const nextTotal = typeof d?.total === "number" ? d.total : incomingRows.length;
+      const nextHasMore = Boolean(d?.has_more);
 
-    setIsScorePublic(isPub);
-    setRows(nextRows);
-    setCategories(nextCats);
-    setCategoryLeaderboards(nextCatLbs);
+      setIsScorePublic(isPub);
+      setTotalRows(nextTotal);
+      setHasMore(nextHasMore);
+      setRows((prev) => {
+        if (!append) return incomingRows;
+        const seen = new Set(prev.map((r) => pidOf(r)));
+        const merged = [...prev];
+        for (const r of incomingRows) {
+          const key = pidOf(r);
+          if (!key || !seen.has(key)) {
+            if (key) seen.add(key);
+            merged.push(r);
+          }
+        }
+        return merged;
+      });
+      if (nextCats.length > 0 || !append) setCategories(nextCats);
+      if (!append) setCategoryLeaderboards(nextCatLbs);
 
-    boardCacheRef.current.set(targetId, {
-      rows: nextRows,
-      categories: nextCats,
-      categoryLeaderboards: nextCatLbs,
-      isScorePublic: isPub,
-      roundsData: roundsMeta ?? null,
-      roundNum: roundNum ?? 1,
-    });
-  }, []);
+      if (!append) {
+        boardCacheRef.current.set(targetId, {
+          rows: incomingRows,
+          categories: nextCats,
+          categoryLeaderboards: nextCatLbs,
+          isScorePublic: isPub,
+          roundsData: roundsMeta ?? null,
+          roundNum: roundNum ?? 1,
+          total: nextTotal,
+          hasMore: nextHasMore,
+        });
+      }
+    },
+    []
+  );
 
   type CachedBoard = {
     rows: Row[];
@@ -348,9 +387,10 @@ export default function LeaderboardView({
     isScorePublic: boolean;
     roundsData: any;
     roundNum: number;
+    total: number;
+    hasMore: boolean;
   };
   const boardCacheRef = useRef<Map<string, CachedBoard>>(new Map());
-  const inflightPrefetchRef = useRef<Set<string>>(new Set());
   const prevUrlCompIdRef = useRef<string>(urlCompId);
 
   // Seed cache with SSR-provided initial competition so switching back to it is instant
@@ -361,63 +401,52 @@ export default function LeaderboardView({
         categories: initialCategories || [],
         categoryLeaderboards: initialCategoryLeaderboards || {},
         isScorePublic: resolvedInitialPub,
-        roundsData: null,
-        roundNum: 1,
+        roundsData: initialRounds ?? null,
+        roundNum: initialRoundNumber ?? 1,
+        total: initialTotal ?? initialRows.length,
+        hasMore: Boolean(initialHasMore),
       });
     }
-  }, [initialCompId, initialRows, initialCategories, initialCategoryLeaderboards]);
+  }, [initialCompId, initialRows, initialCategories, initialCategoryLeaderboards, initialRounds, initialRoundNumber, initialTotal, initialHasMore, resolvedInitialPub]);
 
   const fetchRoundOrOverallBoard = useCallback(
-    (id: string, roundNum: number | null, multi: boolean) =>
-      multi && roundNum
-        ? publicApi.roundLeaderboard(id, roundNum)
-        : publicApi.leaderboard(id),
+    (
+      id: string,
+      roundNum: number | null,
+      multi: boolean,
+      opts?: { category?: string; skip?: number; limit?: number }
+    ) => {
+      const qOpts = {
+        ...(opts?.category && opts.category !== "ALL" ? { category: opts.category } : {}),
+        skip: opts?.skip ?? 0,
+        limit: opts?.limit ?? LEADERBOARD_PAGE_SIZE,
+        include_categories: false,
+      };
+      return multi && roundNum
+        ? publicApi.roundLeaderboard(id, roundNum, qOpts)
+        : publicApi.leaderboard(id, qOpts);
+    },
     []
   );
 
-  const loadCompBoardData = useCallback(async (id: string, targetRound?: number) => {
-    const [rResult, defaultLb] = await Promise.all([
-      publicApi.rounds(id).catch(() => null),
-      publicApi.leaderboard(id).catch(() => null),
-    ]);
+  const loadCompBoardData = useCallback(async (id: string, targetRound?: number, cat?: string) => {
+    const rResult = await publicApi.rounds(id).catch(() => null);
     const hasRounds = Boolean(rResult && Array.isArray(rResult.rounds) && rResult.rounds.length > 0);
     const multi = Boolean(rResult && Array.isArray(rResult.rounds) && rResult.rounds.length > 1);
     const activeR = targetRound ?? rResult?.current_round ?? 1;
+    const qOpts = {
+      ...(cat && cat !== "ALL" ? { category: cat } : {}),
+      skip: 0,
+      limit: LEADERBOARD_PAGE_SIZE,
+      include_categories: false,
+    };
 
-    let d: any = defaultLb;
-    if (multi && (activeR !== 1 || !defaultLb)) {
-      d = await publicApi.roundLeaderboard(id, activeR).catch(() => defaultLb);
-    }
+    const d = multi
+      ? await publicApi.roundLeaderboard(id, activeR, qOpts).catch(() => null)
+      : await publicApi.leaderboard(id, qOpts).catch(() => null);
+
     return { rData: hasRounds ? rResult : null, activeR, d };
   }, []);
-
-  const prefetchComp = useCallback((id: string) => {
-    if (!id || boardCacheRef.current.has(id) || inflightPrefetchRef.current.has(id)) return;
-    inflightPrefetchRef.current.add(id);
-    loadCompBoardData(id)
-      .then(({ rData, activeR, d }) => {
-        if (!d) return;
-        const activeCompObj = compListRef.current.find((c: any) => (c._id || c.id) === id);
-        const isPub =
-          d?.score_visible_for_public !== undefined
-            ? Boolean(d.score_visible_for_public)
-            : d?.is_published !== undefined
-            ? Boolean(d.is_published)
-            : Boolean((activeCompObj as any)?.score_visible_for_public ?? (activeCompObj as any)?.results_published ?? false);
-        boardCacheRef.current.set(id, {
-          rows: isPub && Array.isArray(d?.leaderboard) ? d.leaderboard : [],
-          categories: Array.isArray(d?.categories) ? d.categories : [],
-          categoryLeaderboards: isPub && d?.category_leaderboards && typeof d.category_leaderboards === "object" ? d.category_leaderboards : {},
-          isScorePublic: isPub,
-          roundsData: rData,
-          roundNum: activeR,
-        });
-      })
-      .catch(() => {})
-      .finally(() => {
-        inflightPrefetchRef.current.delete(id);
-      });
-  }, [loadCompBoardData]);
 
   const pick = useCallback(
     async (id: string, targetRound?: number) => {
@@ -432,7 +461,10 @@ export default function LeaderboardView({
         setRows(cached.rows);
         setCategories(cached.categories);
         setCategoryLeaderboards(cached.categoryLeaderboards);
+        setTotalRows(cached.total);
+        setHasMore(cached.hasMore);
         setLoading(false);
+        return;
       } else {
         // Clear previous competition's rows immediately so wrong podium never lingers while loading
         if (id !== initialCompId || !rows.length) {
@@ -470,7 +502,12 @@ export default function LeaderboardView({
     setActiveRoundNumber(roundNum);
     setLoading(true);
     try {
-      const d: any = await publicApi.roundLeaderboard(compId, roundNum);
+      const d: any = await publicApi.roundLeaderboard(compId, roundNum, {
+        ...(activeCategory !== "ALL" ? { category: activeCategory } : {}),
+        skip: 0,
+        limit: LEADERBOARD_PAGE_SIZE,
+        include_categories: false,
+      });
       if (rid !== reqIdRef.current) return;
       applyBoard(d, compId, roundsData, roundNum);
     } catch {
@@ -478,11 +515,52 @@ export default function LeaderboardView({
         setRows([]);
         setCategories([]);
         setCategoryLeaderboards({});
+        setTotalRows(0);
+        setHasMore(false);
       }
     } finally {
       if (rid === reqIdRef.current) {
         setLoading(false);
       }
+    }
+  };
+
+  const handleSelectCategory = async (cat: string) => {
+    setActiveCategory(cat);
+    if (!compId) return;
+    // If all contestants are already loaded client-side, filtering locally needs zero API hits
+    if (!hasMore && activeCategory === "ALL" && rows.length > 0 && rows.length >= totalRows) {
+      return;
+    }
+    const rid = ++reqIdRef.current;
+    setLoading(true);
+    try {
+      const d: any = await fetchRoundOrOverallBoard(compId, activeRoundNumber, isMultiRound, {
+        category: cat,
+        skip: 0,
+      });
+      if (rid !== reqIdRef.current) return;
+      applyBoard(d, compId, roundsData, activeRoundNumber ?? undefined);
+    } catch {
+      // keep existing state on transient error
+    } finally {
+      if (rid === reqIdRef.current) setLoading(false);
+    }
+  };
+
+  const handleLoadMore = async () => {
+    if (!compId || !hasMore || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const d: any = await fetchRoundOrOverallBoard(compId, activeRoundNumber, isMultiRound, {
+        category: activeCategory,
+        skip: rows.length,
+      });
+      applyBoard(d, compId, roundsData, activeRoundNumber ?? undefined, true);
+    } catch {
+      // ignored
+    } finally {
+      setLoadingMore(false);
     }
   };
 
@@ -532,24 +610,16 @@ export default function LeaderboardView({
     }
   }, [urlCompId, compId]);
 
-  // Always load rounds & standings on mount and whenever compId changes
+  // Load rounds & standings only when compId wasn't already hydrated by SSR
   useEffect(() => {
     if (!compId) return;
+    if (hydratedInitialRef.current && compId === initialCompId) {
+      hydratedInitialRef.current = false;
+      return;
+    }
     pick(compId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compId]);
-
-  // Background-prefetch sibling competitions shortly after mount for 0ms pill switching
-  useEffect(() => {
-    if (!compList.length) return;
-    const t = window.setTimeout(() => {
-      compList.slice(0, 6).forEach((c) => {
-        const cid = (c._id || c.id) as string;
-        if (cid && cid !== compId) prefetchComp(cid);
-      });
-    }, 450);
-    return () => window.clearTimeout(t);
-  }, [compList, compId, prefetchComp]);
 
   useRealtimeSubscription(
     compId ? [`competition:${compId}`, "admin:competitions", "global"] : ["global"],
@@ -575,7 +645,7 @@ export default function LeaderboardView({
           }
           if (compId) {
             boardCacheRef.current.delete(compId);
-            fetchRoundOrOverallBoard(compId, activeRoundNumber, isMultiRound)
+            fetchRoundOrOverallBoard(compId, activeRoundNumber, isMultiRound, { category: activeCategory })
               .then((d: any) => applyBoard(d, compId, roundsData, activeRoundNumber ?? undefined))
               .catch(() => {});
           }
@@ -590,14 +660,14 @@ export default function LeaderboardView({
         ) {
           applyBoard(data, compId, roundsData, activeRoundNumber ?? undefined);
         } else if (compId) {
-          fetchRoundOrOverallBoard(compId, activeRoundNumber, isMultiRound)
+          fetchRoundOrOverallBoard(compId, activeRoundNumber, isMultiRound, { category: activeCategory })
             .then((d: any) => applyBoard(d, compId, roundsData, activeRoundNumber ?? undefined))
             .catch(() => {});
         }
       },
-      [compId, activeRoundNumber, isMultiRound, roundsData, applyBoard, fetchRoundOrOverallBoard]
+      [compId, activeRoundNumber, isMultiRound, activeCategory, roundsData, applyBoard, fetchRoundOrOverallBoard]
     ),
-    6000
+    0
   );
 
   const handleSelectComp = (newId: string) => {
@@ -974,7 +1044,7 @@ export default function LeaderboardView({
                   <button
                     key={cat}
                     type="button"
-                    onClick={() => setActiveCategory(cat)}
+                    onClick={() => handleSelectCategory(cat)}
                     className={cn(
                       "flex h-[30px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[11.5px] font-bold transition",
                       on
@@ -1262,6 +1332,20 @@ export default function LeaderboardView({
                     );
                   })}
                 </div>
+
+                {hasMore && !q.trim() ? (
+                  <div className="mt-4 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={handleLoadMore}
+                      disabled={loadingMore}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-5 py-2.5 text-xs font-bold text-[var(--fg)] shadow-xs transition hover:bg-[var(--surface-2)] disabled:opacity-60"
+                    >
+                      {loadingMore ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                      {loadingMore ? "Loading…" : `Load more (${rows.length} of ${totalRows})`}
+                    </button>
+                  </div>
+                ) : null}
               </div>
             </>
           )}

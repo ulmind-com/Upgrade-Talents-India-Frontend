@@ -676,8 +676,24 @@ export const publicApi = {
     apiFetch<any[]>("/api/v1/users/me/home/live-voting", { auth: true, cache: "no-store" }).catch(() =>
       apiFetch<any[]>("/api/public/users/me/home/live-voting", ssrRevalidateOpts(15)).catch(() => [])
     ),
-  leaderboard: (id: string, category?: string) =>
-    apiFetch<{
+  leaderboard: (
+    id: string,
+    opts?: string | { category?: string; skip?: number; limit?: number; include_categories?: boolean }
+  ) => {
+    const query =
+      typeof opts === "string"
+        ? opts
+          ? { category: opts }
+          : undefined
+        : opts
+        ? {
+            ...(opts.category ? { category: opts.category } : {}),
+            ...(opts.skip !== undefined ? { skip: opts.skip } : {}),
+            ...(opts.limit !== undefined ? { limit: opts.limit } : {}),
+            ...(opts.include_categories !== undefined ? { include_categories: opts.include_categories } : {}),
+          }
+        : undefined;
+    return apiFetch<{
       ranking_mode?: string;
       leaderboard?: any[];
       categories?: string[];
@@ -685,9 +701,13 @@ export const publicApi = {
       category?: string;
       is_published?: boolean;
       score_visible_for_public?: boolean;
+      total?: number;
+      skip?: number;
+      limit?: number;
+      has_more?: boolean;
     }>(`/api/v1/competitions/${id}/leaderboard`, {
-      query: category ? { category } : undefined,
-      ...ssrRevalidateOpts(15),
+      query,
+      ...ssrRevalidateOpts(30),
     }).catch(() =>
       apiFetch<{
         ranking_mode?: string;
@@ -697,11 +717,16 @@ export const publicApi = {
         category?: string;
         is_published?: boolean;
         score_visible_for_public?: boolean;
+        total?: number;
+        skip?: number;
+        limit?: number;
+        has_more?: boolean;
       }>(`/api/public/competitions/${id}/leaderboard`, {
-        query: category ? { category } : undefined,
-        ...ssrRevalidateOpts(15),
+        query,
+        ...ssrRevalidateOpts(30),
       })
-    ),
+    );
+  },
   finalParticipants: (compId: string, category?: string) =>
     apiFetch<{
       competition_id?: string;
@@ -736,8 +761,25 @@ export const publicApi = {
     }>(`/api/v1/competitions/${id}/rounds`, ssrRevalidateOpts(15)).catch(() =>
       apiFetch<any>(`/api/public/competitions/${id}/rounds`, ssrRevalidateOpts(15))
     ),
-  roundLeaderboard: (id: string, roundNumber: number, category?: string) =>
-    apiFetch<{
+  roundLeaderboard: (
+    id: string,
+    roundNumber: number,
+    opts?: string | { category?: string; skip?: number; limit?: number; include_categories?: boolean }
+  ) => {
+    const query =
+      typeof opts === "string"
+        ? opts
+          ? { category: opts }
+          : undefined
+        : opts
+        ? {
+            ...(opts.category ? { category: opts.category } : {}),
+            ...(opts.skip !== undefined ? { skip: opts.skip } : {}),
+            ...(opts.limit !== undefined ? { limit: opts.limit } : {}),
+            ...(opts.include_categories !== undefined ? { include_categories: opts.include_categories } : {}),
+          }
+        : undefined;
+    return apiFetch<{
       competition_id?: string;
       round_number?: number;
       round_name?: string;
@@ -751,15 +793,20 @@ export const publicApi = {
       categories?: string[];
       leaderboard?: any[];
       category_leaderboards?: Record<string, any[]>;
+      total?: number;
+      skip?: number;
+      limit?: number;
+      has_more?: boolean;
     }>(`/api/v1/competitions/${id}/rounds/${roundNumber}/leaderboard`, {
-      query: category ? { category } : undefined,
-      ...ssrRevalidateOpts(15),
+      query,
+      ...ssrRevalidateOpts(30),
     }).catch(() =>
       apiFetch<any>(`/api/public/competitions/${id}/rounds/${roundNumber}/leaderboard`, {
-        query: category ? { category } : undefined,
-        ...ssrRevalidateOpts(15),
+        query,
+        ...ssrRevalidateOpts(30),
       })
-    ),
+    );
+  },
   roundContestants: (id: string, roundNumber: number, category?: string) =>
     apiFetch<{
       competition_id?: string;
