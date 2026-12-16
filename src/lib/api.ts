@@ -630,28 +630,28 @@ const ssrRevalidateOpts = (revalidate = 20): Pick<Opts, "cache" | "revalidate"> 
   typeof window === "undefined" ? { revalidate } : { cache: "no-store" };
 
 export const publicApi = {
-  homepage: () => apiFetch<HomepagePayload>("/api/v1/homepage", { revalidate: 15 }),
-  settings: () => apiFetch<Record<string, any>>("/api/v1/website-settings", { revalidate: 30 }),
+  homepage: () => apiFetch<HomepagePayload>("/api/v1/homepage", { revalidate: 60 }),
+  settings: () => apiFetch<Record<string, any>>("/api/v1/website-settings", { revalidate: 120 }),
   upcomingEvents: (p: { skip?: number; limit?: number; search?: string } = {}) =>
-    apiFetch<EventItem[]>("/api/v1/events/upcoming", { query: p, revalidate: 15 }),
-  liveEvents: () => apiFetch<LiveEventItem[]>("/api/v1/events/live", { revalidate: 15 }),
-  banners: () => apiFetch<BannerItem[]>("/api/v1/banners", { revalidate: 15 }),
-  testimonials: () => apiFetch<TestimonialItem[]>("/api/v1/testimonials", { revalidate: 60 }),
+    apiFetch<EventItem[]>("/api/v1/events/upcoming", { query: { limit: 24, ...p }, revalidate: 60 }),
+  liveEvents: () => apiFetch<LiveEventItem[]>("/api/v1/events/live", { revalidate: 30 }),
+  banners: () => apiFetch<BannerItem[]>("/api/v1/banners", { revalidate: 60 }),
+  testimonials: () => apiFetch<TestimonialItem[]>("/api/v1/testimonials", { revalidate: 120 }),
   courses: (p: { skip?: number; limit?: number } = {}) =>
-    apiFetch<CourseItem[]>("/api/v1/courses", { query: p, revalidate: 15 }),
+    apiFetch<CourseItem[]>("/api/v1/courses", { query: { limit: 24, ...p }, revalidate: 60 }),
   workshops: (p: { skip?: number; limit?: number } = {}) =>
-    apiFetch<CourseItem[]>("/api/v1/workshops", { query: p, revalidate: 15 }),
-  contestPromotions: () => apiFetch<ContestPromotion[]>("/api/v1/contest-promotions", { revalidate: 15 }),
-  featuredTiles: () => apiFetch<FeaturedTileItem[]>("/api/v1/featured-tiles", { revalidate: 15 }),
-  stageMoments: () => apiFetch<any>("/api/v1/stage-moments", { revalidate: 15 }),
-  spotlightSection: () => apiFetch<SpotlightSectionConfig>("/api/v1/spotlight-section", { revalidate: 15 }),
-  partnersSection: () => apiFetch<PartnersSectionConfig>("/api/v1/partners-section", { revalidate: 15 }),
-  sponsorPopup: () => apiFetch<GrandSponsorPopupConfig>("/api/v1/sponsor-popup", { revalidate: 15 }),
-  appPromotion: () => apiFetch<Record<string, any>>("/api/v1/app-promotion", { revalidate: 60 }),
-  contactInfo: () => apiFetch<Record<string, any>>("/api/v1/contact-info", { revalidate: 60 }),
-  importantLinks: () => apiFetch<any[]>("/api/v1/important-links", { revalidate: 30 }),
+    apiFetch<CourseItem[]>("/api/v1/workshops", { query: { limit: 24, ...p }, revalidate: 60 }),
+  contestPromotions: () => apiFetch<ContestPromotion[]>("/api/v1/contest-promotions", { revalidate: 60 }),
+  featuredTiles: () => apiFetch<FeaturedTileItem[]>("/api/v1/featured-tiles", { revalidate: 60 }),
+  stageMoments: () => apiFetch<any>("/api/v1/stage-moments", { revalidate: 60 }),
+  spotlightSection: () => apiFetch<SpotlightSectionConfig>("/api/v1/spotlight-section", { revalidate: 60 }),
+  partnersSection: () => apiFetch<PartnersSectionConfig>("/api/v1/partners-section", { revalidate: 60 }),
+  sponsorPopup: () => apiFetch<GrandSponsorPopupConfig>("/api/v1/sponsor-popup", { revalidate: 60 }),
+  appPromotion: () => apiFetch<Record<string, any>>("/api/v1/app-promotion", { revalidate: 120 }),
+  contactInfo: () => apiFetch<Record<string, any>>("/api/v1/contact-info", { revalidate: 120 }),
+  importantLinks: () => apiFetch<any[]>("/api/v1/important-links", { revalidate: 120 }),
   competitions: (p: { skip?: number; limit?: number; search?: string } = {}) =>
-    apiFetch<any[]>("/api/activities/competitions", { query: { limit: 200, ...p }, revalidate: 15 }).then(
+    apiFetch<any[]>("/api/activities/competitions", { query: { limit: 24, ...p }, revalidate: 60 }).then(
       (list) =>
         Array.isArray(list)
           ? [...list].sort(
@@ -921,12 +921,12 @@ export const competeApi = {
 
 export const shopApi = {
   products: (p: { skip?: number; limit?: number; search?: string; category?: string } = {}) =>
-    apiFetch<any>("/api/merchandise/products", { query: { limit: 60, ...p }, revalidate: 15 }).then(
+    apiFetch<any>("/api/merchandise/products", { query: { limit: 24, ...p }, revalidate: 60 }).then(
       (d) => (Array.isArray(d) ? d : d?.products || []) as any[]
     ),
   product: (id: string) =>
-    apiFetch<any>(`/api/merchandise/products/${id}`, { revalidate: 15 }).then((d) => d?.product ?? d),
-  categories: () => apiFetch<any[]>("/api/merchandise/categories", { revalidate: 30 }),
+    apiFetch<any>(`/api/merchandise/products/${id}`, { revalidate: 60 }).then((d) => d?.product ?? d),
+  categories: () => apiFetch<any[]>("/api/merchandise/categories", { revalidate: 120 }),
   createOrder: (payload: { items: { product_id: string; variant_id?: string; quantity: number }[]; shipping_address: Record<string, string> }) =>
     apiFetch<any>("/api/merchandise/orders", { method: "POST", auth: true, body: payload }),
   verifyPayment: (body: {

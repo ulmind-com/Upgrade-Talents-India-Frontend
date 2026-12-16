@@ -18,7 +18,7 @@ export const revalidate = 60;
 
 export default async function EventsPage() {
   const [events, banners, settings] = await Promise.all([
-    safe(publicApi.upcomingEvents({ limit: 100 }), []),
+    safe(publicApi.upcomingEvents({ limit: 24 }), []),
     safe(publicApi.banners(), []),
     safe(publicApi.settings(), {} as Record<string, any>),
   ]);

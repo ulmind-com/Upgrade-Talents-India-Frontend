@@ -58,16 +58,21 @@ export default function EventsExplorer({
   }, [search]);
 
   useEffect(() => {
+    if (!debounced && initial.length > 0) {
+      setAll(initial);
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     setLoading(true);
     setError(null);
     publicApi
-      .upcomingEvents({ limit: 100, search: debounced || undefined })
+      .upcomingEvents({ limit: 24, search: debounced || undefined })
       .then((d) => { if (!cancelled) setAll(Array.isArray(d) ? d : []); })
       .catch((e) => { if (!cancelled) setError(e?.message || "Could not load events."); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [debounced]);
+  }, [debounced, initial]);
 
   useEffect(() => { setPage(1); }, [debounced, filter, sort]);
 

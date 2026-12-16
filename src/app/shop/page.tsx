@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export const revalidate = 60;
 
 export default async function ShopPage() {
-  const items = await safe(shopApi.products({ limit: 60 }), []);
+  const items = await safe(shopApi.products({ limit: 24 }), []);
   return (
     <ShopListing items={items || []} />
   );
