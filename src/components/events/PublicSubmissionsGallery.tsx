@@ -26,7 +26,7 @@ import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { publicApi } from "@/lib/api";
 import { cn, imageFor } from "@/lib/utils";
 
-const VIDEO_EXT_RE = /\.(mp4|mov|avi|mkv|webm|m4v|mpeg|mpg|mpe|mpv|m2v|flv|wmv|ts|mts|m2ts|vob|ogv|3gp|3gpp|3g2)(\?|$)/i;
+const VIDEO_EXT_RE = /\.(mp4|mov|avi|mkv|webm|m4v|mpeg|mpg|mpe|mpv|m2v|mpeg4|qt|flv|wmv|ts|mts|m2ts|vob|ogv|ogm|3gp|3gpp|3g2|rmvb|rm|asf|divx|f4v|mxf)(\?|$)/i;
 const TRANSCODE_VIDEO_EXT_RE = /\.(avi|mkv|wmv|flv|vob|3gp|3gpp|3g2|ts|mts|m2ts)(\?|$)/i;
 const AUDIO_EXT_RE = /\.(mp3|wav|wave|aac|ogg|oga|m4a|m4b|m4r|flac|opus|amr|awb|wma|aiff|aif|caf|weba|mka|mpga|mp2|mid|midi)(\?|$)/i;
 const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif|svg)(\?|$)/i;
@@ -76,6 +76,27 @@ export function classifyEntryMedia(entry: any): {
   pushUrl(entry?.media_url);
 
   const primary = candidates[0] || "";
+  const explicitBackendType = String(entry?.media_type || "").toLowerCase();
+  const explicitYtUrl = typeof entry?.youtube_url === "string" && entry.youtube_url.trim() ? entry.youtube_url.trim() : "";
+
+  if (explicitBackendType === "youtube" && explicitYtUrl) {
+    const yt = getYouTubeEmbedUrl(explicitYtUrl);
+    if (yt) return { kind: "youtube", url: explicitYtUrl, playableUrl: yt };
+  }
+  if (explicitBackendType === "audio" && typeof entry?.audio_url === "string" && entry.audio_url.trim()) {
+    return { kind: "audio", url: entry.audio_url.trim(), playableUrl: entry.audio_url.trim() };
+  }
+  if (explicitBackendType === "video" && typeof entry?.video_url === "string" && entry.video_url.trim()) {
+    const vUrl = entry.video_url.trim();
+    const yt = getYouTubeEmbedUrl(vUrl);
+    if (yt) return { kind: "youtube", url: vUrl, playableUrl: yt };
+    return { kind: "video", url: vUrl, playableUrl: getPlayableVideoUrl(vUrl) };
+  }
+  if (explicitBackendType === "image" && (entry?.image_url || entry?.artwork_url || entry?.primary_image_url)) {
+    const iUrl = String(entry.image_url || entry.artwork_url || entry.primary_image_url).trim();
+    if (iUrl) return { kind: "image", url: iUrl, playableUrl: iUrl };
+  }
+
   const explicitVideo =
     (typeof entry?.video_url === "string" && entry.video_url.trim()) ||
     candidates.find(

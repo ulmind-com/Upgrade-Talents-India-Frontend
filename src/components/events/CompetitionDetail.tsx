@@ -122,7 +122,9 @@ const ALLOWED_AUDIO_EXTENSIONS = [
 
 const CONVERTIBLE_VIDEO_EXTENSIONS = [
   ".mp4", ".m4v", ".mov", ".avi", ".mkv", ".flv", ".wmv",
-  ".mpeg", ".mpg", ".mpe", ".mpv", ".m2v", ".ts", ".mts", ".m2ts", ".vob", ".ogv",
+  ".mpeg", ".mpg", ".mpe", ".mpv", ".m2v", ".mpeg4", ".qt",
+  ".ts", ".mts", ".m2ts", ".vob", ".ogv", ".ogm",
+  ".rmvb", ".rm", ".asf", ".divx", ".f4v", ".mxf",
 ];
 
 const DIRECT_VIDEO_EXTENSIONS = [
@@ -452,9 +454,9 @@ export default function CompetitionDetail({
         label: "Performance Video File",
         type: "VIDEO",
         required: !comp.allow_video_link,
-        allowed_formats: ["mp4", "mov", "avi", "mkv", "webm", "m4v", "mpeg", "3gp"],
-        max_size_mb: 150,
-        description: "Upload your performance video file (.mp4, .mov, .avi, .mkv, .webm)",
+        allowed_formats: ["mp4", "mov", "avi", "mkv", "webm", "m4v", "mpeg", "wmv", "flv", "3gp", "rmvb", "asf", "divx", "f4v", "mxf"],
+        max_size_mb: 95,
+        description: "Upload your performance video file (MP4, MOV, AVI, MKV, WEBM, WMV, FLV, RMVB, MXF, up to 95 MB)",
       });
     }
     if (comp.allow_video_link || (comp.submission_formats && comp.submission_formats.includes("VIDEO_LINK"))) {
@@ -1436,15 +1438,23 @@ export default function CompetitionDetail({
           const mimeLower = (file.type || "").split(";")[0].trim().toLowerCase();
 
           if (kind === "image") {
+            if (lowerName.endsWith(".svg") || lowerName.endsWith(".svgz") || mimeLower === "image/svg+xml" || mimeLower === "image/svg") {
+              setMsg({ tone: "err", text: `SVG images are blocked for security reasons on ${labelName}. Please upload PNG, JPG, WEBP, HEIC, AVIF, TIFF, BMP, or GIF.` });
+              return;
+            }
             const isImg = mimeLower.startsWith("image/") || IMAGE_UPLOAD_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
             if (!isImg) {
-              setMsg({ tone: "err", text: `Please select a valid artwork/image file (PNG, JPG, JPEG, WEBP, GIF) for ${labelName}.` });
+              setMsg({ tone: "err", text: `Please select a valid artwork/image file (PNG, JPG, JPEG, WEBP, GIF, HEIC, AVIF, TIFF, BMP) for ${labelName}.` });
               return;
             }
           } else if (kind === "video_upload" || (kind === "video_hybrid" && mode === "file")) {
             const isVid = mimeLower.startsWith("video/") || DIRECT_VIDEO_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
             if (!isVid) {
-              setMsg({ tone: "err", text: `Please choose a video file (MP4, MOV, AVI, MKV, WEBM, M4V, MPEG, 3GP) for ${labelName}.` });
+              setMsg({ tone: "err", text: `Please choose a video file (MP4, MOV, AVI, MKV, WEBM, M4V, WMV, FLV, RMVB, MXF) for ${labelName}.` });
+              return;
+            }
+            if (file.size > 95 * 1024 * 1024) {
+              setMsg({ tone: "err", text: `Video file for ${labelName} exceeds the 95 MB upload limit. Please compress below 95 MB or share a YouTube link.` });
               return;
             }
           } else if (kind === "audio" || (kind === "dual_av" && mode === "file")) {
@@ -3815,10 +3825,10 @@ export default function CompetitionDetail({
                               <label className="group flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-pink-500/35 bg-[var(--surface)] px-3.5 py-4 text-[12px] text-[var(--fg-muted)] transition-colors hover:border-pink-400 hover:text-[var(--fg)]">
                                 <ImageIcon className="size-5 shrink-0 text-pink-500" />
                                 <span className="font-medium text-center">Upload Artwork / Drawing Image</span>
-                                <span className="text-[10.5px] text-[var(--fg-subtle)]">PNG, JPG, JPEG, WEBP, GIF (up to 25 MB)</span>
+                                <span className="text-[10.5px] text-[var(--fg-subtle)]">PNG, JPG, JPEG, WEBP, GIF, HEIC, AVIF, TIFF, BMP (up to 25 MB)</span>
                                 <input
                                   type="file"
-                                  accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.heic,.avif,.bmp"
+                                  accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.heic,.heif,.avif,.bmp,.tiff,.tif"
                                   className="hidden"
                                   onChange={(e) => {
                                     const fl = e.target.files?.[0] || null;
@@ -3855,8 +3865,8 @@ export default function CompetitionDetail({
                                   </button>
                                 </div>
                                 {selectedFile.size > 95 * 1024 * 1024 && (
-                                  <p className="mt-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-[10.5px] text-amber-700 dark:text-amber-300">
-                                    File exceeds 95 MB — large uploads may fail on proxy limits. Please compress below 95 MB if upload fails.
+                                  <p className="mt-2 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-[10.5px] text-rose-700 dark:text-rose-300">
+                                    File exceeds the 95 MB limit and will be rejected. Please compress below 95 MB before submitting.
                                   </p>
                                 )}
                                 <video
@@ -3870,10 +3880,10 @@ export default function CompetitionDetail({
                               <label className="group flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-rose-500/35 bg-[var(--surface)] px-3.5 py-4 text-[12px] text-[var(--fg-muted)] transition-colors hover:border-rose-400 hover:text-[var(--fg)]">
                                 <Film className="size-5 shrink-0 text-rose-500" />
                                 <span className="font-medium text-center">Choose Video File (.mp4, .mov, .avi, .mkv, .webm…)</span>
-                                <span className="text-[10.5px] text-[var(--fg-subtle)]">Supports MP4, MOV, AVI, MKV, WEBM, M4V, MPEG, 3GP</span>
+                                <span className="text-[10.5px] text-[var(--fg-subtle)]">MP4, MOV, AVI, MKV, WEBM, WMV, FLV, RMVB, MXF (max 95 MB)</span>
                                 <input
                                   type="file"
-                                  accept="video/*,.mp4,.mov,.avi,.mkv,.webm,.m4v,.mpeg,.mpg,.3gp,.flv,.wmv,.ogv"
+                                  accept="video/*,.mp4,.mov,.avi,.mkv,.webm,.m4v,.mpeg,.mpg,.3gp,.flv,.wmv,.ogv,.rmvb,.rm,.asf,.divx,.f4v,.mxf"
                                   className="hidden"
                                   onChange={(e) => {
                                     const fl = e.target.files?.[0] || null;
