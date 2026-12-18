@@ -1469,11 +1469,11 @@ export default function CompetitionDetail({
               return;
             }
           } else {
-            // Document / general file field
+            // Document / general file field (videos strictly allowed only if video upload is explicitly enabled for Dance/video contests)
             const isVid = DIRECT_VIDEO_EXTENSIONS.some((ext) => lowerName.endsWith(ext)) || (mimeLower.startsWith("video/") && mimeLower !== "video/ogg");
-            const canUploadVideoOnDoc = Boolean(comp.allow_video_upload || comp.allow_file_upload);
+            const canUploadVideoOnDoc = Boolean(comp.allow_video_upload || comp.submission_formats?.includes("VIDEO_UPLOAD"));
             if (isVid && !canUploadVideoOnDoc) {
-              setMsg({ tone: "err", text: `Direct video file uploads are not enabled for ${labelName}. Please switch to the Link option and provide a YouTube or Google Drive link instead.` });
+              setMsg({ tone: "err", text: `Video file uploads are not allowed for this competition. ${comp.allow_image_upload ? "Please upload your artwork/image file." : "Please upload an image/document or provide a YouTube link."}` });
               return;
             }
           }
@@ -3965,15 +3965,15 @@ export default function CompetitionDetail({
                               <label className="group flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-amber-500/30 bg-[var(--surface)] px-3.5 py-3 text-[12px] text-[var(--fg-muted)] transition-colors hover:border-amber-400 hover:text-[var(--fg)]">
                                 <FileUp className="size-4 text-amber-700 dark:text-amber-400 shrink-0" />
                                 <span>
-                                  {comp.allow_video_upload || comp.allow_file_upload
+                                  {comp.allow_video_upload || comp.submission_formats?.includes("VIDEO_UPLOAD")
                                     ? "Choose photos, videos, or document (PNG, JPG, MP4, MOV, PDF, ZIP)…"
                                     : "Choose document or photos (PDF, PNG, JPG, ZIP)…"}
                                 </span>
                                 <input
                                   type="file"
                                   accept={
-                                    comp.allow_video_upload || comp.allow_file_upload
-                                      ? "image/*,video/*,.pdf,.docx,.zip,.mp4,.mov,.avi,.mkv,.webm"
+                                    comp.allow_video_upload || comp.submission_formats?.includes("VIDEO_UPLOAD")
+                                      ? "image/*,video/*,.pdf,.docx,.zip,.mp4,.mov,.avi,.mkv,.webm,.3gp,.rmvb"
                                       : "image/*,.pdf,.docx,.zip"
                                   }
                                   className="hidden"
@@ -3985,9 +3985,9 @@ export default function CompetitionDetail({
                               </label>
                             )}
                             <p className="mt-1 text-[10px] text-[var(--fg-subtle)] px-1">
-                              {comp.allow_video_upload || comp.allow_file_upload
-                                ? "Accepts images, videos (MP4/MOV/AVI/MKV), PDF documents, or ZIP archives."
-                                : "Accepts PDF documents, images (JPG/PNG), or ZIP archives."}
+                              {comp.allow_video_upload || comp.submission_formats?.includes("VIDEO_UPLOAD")
+                                ? "Accepts images, videos (MP4/MOV/AVI/MKV/WEBM/3GP), PDF documents, or ZIP archives."
+                                : "Accepts PDF documents, images (JPG/PNG/WEBP), or ZIP archives."}
                             </p>
                           </div>
                         )}
