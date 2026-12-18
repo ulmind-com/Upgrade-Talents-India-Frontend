@@ -1,0 +1,629 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Clock,
+  ExternalLink,
+  Film,
+  Heart,
+  Image as ImageIcon,
+  Loader2,
+  Maximize2,
+  Music,
+  Radio,
+  Search,
+  Sparkles,
+  Trophy,
+  X,
+} from "lucide-react";
+import { Reveal } from "@/components/motion/Reveal";
+import { SectionLabel } from "@/components/ui/Primitives";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
+import { publicApi } from "@/lib/api";
+import { cn, imageFor } from "@/lib/utils";
+
+const VIDEO_EXT_RE = /\.(mp4|mov|avi|mkv|webm|m4v|mpeg|mpg|mpe|mpv|m2v|flv|wmv|ts|mts|m2ts|vob|ogv|3gp|3gpp|3g2)(\?|$)/i;
+const TRANSCODE_VIDEO_EXT_RE = /\.(avi|mkv|wmv|flv|vob|3gp|3gpp|3g2|ts|mts|m2ts)(\?|$)/i;
+const AUDIO_EXT_RE = /\.(mp3|wav|wave|aac|ogg|oga|m4a|m4b|m4r|flac|opus|amr|awb|wma|aiff|aif|caf|weba|mka|mpga|mp2|mid|midi)(\?|$)/i;
+const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif|svg)(\?|$)/i;
+
+export function getPlayableVideoUrl(url: string): string {
+  if (!url) return url;
+  if (
+    url.includes("res.cloudinary.com/") &&
+    url.includes("/video/upload/") &&
+    !url.includes("/f_mp4") &&
+    TRANSCODE_VIDEO_EXT_RE.test(url)
+  ) {
+    return url.replace("/video/upload/", "/video/upload/f_mp4,vc_auto,q_auto/");
+  }
+  return url;
+}
+
+export function getYouTubeEmbedUrl(url?: string | null): string | null {
+  if (!url) return null;
+  const m = url.match(/^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([^#&?]{11}).*/);
+  return m ? `https://www.youtube.com/embed/${m[2]}` : null;
+}
+
+export function classifyEntryMedia(entry: any): {
+  kind: "image" | "video" | "youtube" | "audio" | "file";
+  url: string;
+  playableUrl: string;
+} {
+  const candidates: string[] = [];
+  const pushUrl = (v: unknown) => {
+    if (typeof v === "string" && v.trim().startsWith("http")) {
+      const clean = v.trim();
+      if (!candidates.includes(clean)) candidates.push(clean);
+    }
+  };
+
+  if (Array.isArray(entry?.image_urls)) entry.image_urls.forEach(pushUrl);
+  if (entry?.files && typeof entry.files === "object" && !Array.isArray(entry.files)) {
+    Object.values(entry.files).forEach(pushUrl);
+  }
+  pushUrl(entry?.video_url);
+  pushUrl(entry?.audio_url);
+  pushUrl(entry?.primary_image_url);
+  pushUrl(entry?.artwork_url);
+  pushUrl(entry?.image_url);
+  pushUrl(entry?.submission_url);
+  pushUrl(entry?.media_url);
+
+  const primary = candidates[0] || "";
+  const explicitVideo =
+    (typeof entry?.video_url === "string" && entry.video_url.trim()) ||
+    candidates.find(
+      (u) =>
+        VIDEO_EXT_RE.test(u) ||
+        Boolean(getYouTubeEmbedUrl(u)) ||
+        (u.includes("res.cloudinary.com/") && u.includes("/video/upload/") && !AUDIO_EXT_RE.test(u))
+    );
+
+  if (explicitVideo) {
+    const yt = getYouTubeEmbedUrl(explicitVideo);
+    if (yt) return { kind: "youtube", url: explicitVideo, playableUrl: yt };
+    return { kind: "video", url: explicitVideo, playableUrl: getPlayableVideoUrl(explicitVideo) };
+  }
+
+  const imageCandidate = candidates.find(
+    (u) =>
+      IMAGE_EXT_RE.test(u) ||
+      (u.includes("res.cloudinary.com/") &&
+        u.includes("/image/upload/") &&
+        !AUDIO_EXT_RE.test(u) &&
+        !VIDEO_EXT_RE.test(u))
+  );
+  if (imageCandidate) {
+    return { kind: "image", url: imageCandidate, playableUrl: imageCandidate };
+  }
+
+  const audioCandidate =
+    (typeof entry?.audio_url === "string" && entry.audio_url.trim()) ||
+    candidates.find((u) => AUDIO_EXT_RE.test(u) || u.includes("/audio/"));
+  if (audioCandidate) {
+    return { kind: "audio", url: audioCandidate, playableUrl: audioCandidate };
+  }
+
+  const ytPrimary = getYouTubeEmbedUrl(primary);
+  if (ytPrimary) {
+    return { kind: "youtube", url: primary, playableUrl: ytPrimary };
+  }
+
+  return { kind: "file", url: primary, playableUrl: primary };
+}
+
+type Props = {
+  compId: string;
+  comp: any;
+  user: any;
+  isParticipant: boolean;
+  isVotingOpen: boolean;
+  votedSet: Set<string>;
+  votingId: string | null;
+  onVote: (targetId: string) => Promise<boolean>;
+  refreshKey?: number;
+};
+
+export default function PublicSubmissionsGallery({
+  compId,
+  comp,
+  user,
+  isParticipant,
+  isVotingOpen,
+  votedSet,
+  votingId,
+  onVote,
+  refreshKey = 0,
+}: Props) {
+  const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [galleryData, setGalleryData] = useState<any | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
+  const [sortBy, setSortBy] = useState<"votes" | "recent" | "name">("votes");
+  const [search, setSearch] = useState("");
+  const [lightbox, setLightbox] = useState<{ url: string; title: string; author: string; category?: string } | null>(null);
+  const [localVotedIds, setLocalVotedIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const loadGallery = useCallback(async () => {
+    if (!compId) return;
+    try {
+      const res = await publicApi.submissionsGallery(compId, {
+        sort_by: sortBy,
+        limit: 200,
+        auth: Boolean(user),
+      });
+      setGalleryData(res);
+    } catch {
+      // Ignore if competition unpublished or offline
+    } finally {
+      setLoading(false);
+    }
+  }, [compId, sortBy, user]);
+
+  useEffect(() => {
+    loadGallery();
+  }, [loadGallery, refreshKey]);
+
+  const submissions: any[] = useMemo(() => {
+    const raw = galleryData?.submissions ?? galleryData?.entries ?? galleryData?.contestants ?? [];
+    return Array.isArray(raw) ? raw : [];
+  }, [galleryData]);
+
+  const expectsVisualGallery = Boolean(
+    comp?.submissions_published ||
+      comp?.gallery_published ||
+      comp?.public_voting_gallery_enabled ||
+      comp?.allow_image_upload ||
+      comp?.allow_video_upload ||
+      (Array.isArray(comp?.submission_formats) &&
+        comp.submission_formats.some((x: string) => x === "IMAGE" || x === "VIDEO_UPLOAD")) ||
+      (Array.isArray(comp?.dynamic_submission_fields) &&
+        comp.dynamic_submission_fields.some(
+          (f: any) => String(f?.type || "").toUpperCase() === "IMAGE"
+        ))
+  );
+
+  const isGalleryPublished = Boolean(galleryData?.submissions_published || galleryData?.can_view_gallery);
+
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    if (Array.isArray(comp?.categories)) {
+      comp.categories.forEach((c: any) => {
+        const name = typeof c === "string" ? c : c?.name;
+        if (name && String(name).trim()) set.add(String(name).trim());
+      });
+    }
+    submissions.forEach((s) => {
+      if (s?.category && String(s.category).trim()) set.add(String(s.category).trim());
+    });
+    return Array.from(set);
+  }, [comp?.categories, submissions]);
+
+  const filteredSubmissions = useMemo(() => {
+    let list = submissions;
+    if (selectedCategory !== "ALL") {
+      const clean = selectedCategory.trim().toLowerCase();
+      list = list.filter((s) => String(s?.category || "General").trim().toLowerCase() === clean);
+    }
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      list = list.filter((s) => {
+        const hay = `${s?.user_name || s?.name || ""} ${s?.title || ""} ${s?.description || ""} ${s?.category || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+    return list;
+  }, [submissions, selectedCategory, search]);
+
+  const canVoteEffective = Boolean(
+    isVotingOpen && (galleryData ? galleryData.can_vote !== false : true)
+  );
+
+  // If this competition has no published submissions AND does not expect a gallery, keep hidden
+  if (!loading && !isGalleryPublished && submissions.length === 0 && !expectsVisualGallery) {
+    return null;
+  }
+
+  return (
+    <div id="submissions-gallery" className="scroll-mt-28">
+      <Reveal className="mt-12">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <SectionLabel>Submitted Entries &amp; Public Voting</SectionLabel>
+            {isGalleryPublished && canVoteEffective ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                <Radio className="size-2.5 animate-pulse" /> Gallery Voting Open
+              </span>
+            ) : isGalleryPublished ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                <Sparkles className="size-2.5" /> Published Gallery
+              </span>
+            ) : null}
+          </div>
+
+          {typeof galleryData?.total_votes === "number" && galleryData.total_votes > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-pink-500/30 bg-pink-500/10 px-3 py-1 text-[11px] font-bold text-pink-700 dark:text-pink-300">
+              <Heart className="size-3 fill-pink-500 text-pink-500" />
+              {new Intl.NumberFormat("en-IN").format(galleryData.total_votes)} Total Votes
+            </span>
+          )}
+        </div>
+
+        {loading ? (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="skeleton h-64 rounded-2xl" />
+            <div className="skeleton h-64 rounded-2xl" />
+          </div>
+        ) : !isGalleryPublished && submissions.length === 0 ? (
+          <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface-2)]/50 p-7 text-center">
+            <div className="mb-2.5 grid size-11 place-items-center rounded-2xl bg-[var(--surface)] text-pink-500 shadow-xs">
+              <Clock className="size-5" />
+            </div>
+            <p className="text-sm font-bold text-[var(--fg)]">Entries Awaiting Admin Publish</p>
+            <p className="mt-1 max-w-md text-xs text-[var(--fg-muted)]">
+              Competitors are submitting their entries. Once the admin reviews and publishes the submissions gallery, everyone will be able to view all entries and vote here.
+            </p>
+          </div>
+        ) : submissions.length === 0 ? (
+          <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface-2)]/40 p-7 text-center">
+            <ImageIcon className="mb-2 size-6 text-[var(--fg-subtle)]" />
+            <p className="text-sm font-semibold text-[var(--fg)]">Gallery is open — waiting for first submissions</p>
+            <p className="mt-1 text-xs text-[var(--fg-muted)]">Published artworks and performance entries will appear right here as contestants upload.</p>
+          </div>
+        ) : (
+          <div className="mt-4 flex flex-col gap-4">
+            {/* Filter & Sort Controls */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory("ALL")}
+                  className={cn(
+                    "cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-bold transition-all",
+                    selectedCategory === "ALL"
+                      ? "bg-[var(--accent)] text-white shadow-xs"
+                      : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                  )}
+                >
+                  All ({submissions.length})
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={cn(
+                      "cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-bold transition-all",
+                      selectedCategory === cat
+                        ? "bg-[var(--accent)] text-white shadow-xs"
+                        : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                    )}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative w-44 sm:w-52">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[var(--fg-subtle)]" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search artist or title…"
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] py-1.5 pl-8 pr-2.5 text-xs text-[var(--fg)] outline-none focus:border-[var(--accent)]"
+                  />
+                </div>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as any)}
+                  aria-label="Sort submissions"
+                  className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs font-semibold text-[var(--fg)] outline-none focus:border-[var(--accent)]"
+                >
+                  <option value="votes">Most Voted</option>
+                  <option value="recent">Most Recent</option>
+                  <option value="name">By Name</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Submissions Grid */}
+            {filteredSubmissions.length === 0 ? (
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center text-xs text-[var(--fg-muted)]">
+                No entries match your search or category filter.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {filteredSubmissions.map((entry, idx) => {
+                  const subId = String(entry.submission_id || entry._id || "");
+                  const pid = String(entry.participant_id || subId || "");
+                  const media = classifyEntryMedia(entry);
+                  const authorName = entry.user_name || entry.name || "Contestant";
+                  const uEm = (user?.email || "").toLowerCase().trim();
+                  const isSelf = Boolean(
+                    uEm && (pid.toLowerCase() === uEm || String(entry.user_email || "").toLowerCase().trim() === uEm)
+                  );
+                  const hasVotedHere = Boolean(
+                    entry.has_voted ||
+                      localVotedIds.has(subId) ||
+                      localVotedIds.has(pid) ||
+                      votedSet.has(subId) ||
+                      votedSet.has(pid)
+                  );
+                  const isBusyHere = votingId === subId || votingId === pid;
+                  const voteCount = Number(entry.audience_votes ?? 0);
+
+                  return (
+                    <article
+                      key={subId || pid || idx}
+                      className="flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm transition-all hover:border-[var(--border-strong)] hover:shadow-md"
+                    >
+                      {/* Media Stage */}
+                      <div className="relative bg-black/90 border-b border-[var(--border)]">
+                        {media.kind === "image" && media.url ? (
+                          <div className="group relative aspect-[4/3] w-full overflow-hidden bg-slate-950">
+                            <img
+                              src={media.url}
+                              alt={entry.title || authorName}
+                              referrerPolicy="no-referrer"
+                              className="size-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setLightbox({
+                                  url: media.url,
+                                  title: entry.title || `Entry by ${authorName}`,
+                                  author: authorName,
+                                  category: entry.category,
+                                })
+                              }
+                              aria-label="Inspect artwork fullscreen"
+                              className="cursor-pointer absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-lg bg-black/75 border border-white/15 px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-black transition-colors"
+                            >
+                              <Maximize2 className="size-3" /> Zoom
+                            </button>
+                          </div>
+                        ) : media.kind === "video" && media.playableUrl ? (
+                          <div className="aspect-video w-full bg-black">
+                            <video
+                              controls
+                              playsInline
+                              preload="metadata"
+                              src={media.playableUrl}
+                              className="size-full object-contain"
+                            />
+                          </div>
+                        ) : media.kind === "youtube" && media.playableUrl ? (
+                          <div className="aspect-video w-full bg-black">
+                            <iframe
+                              src={media.playableUrl}
+                              title={entry.title || authorName}
+                              className="size-full"
+                              allowFullScreen
+                            />
+                          </div>
+                        ) : media.kind === "audio" && media.url ? (
+                          <div className="flex aspect-[16/9] flex-col items-center justify-center gap-3 bg-gradient-to-br from-violet-950/80 via-slate-950 to-indigo-950/80 p-5">
+                            <div className="grid size-11 place-items-center rounded-2xl bg-violet-500/20 text-violet-300 border border-violet-400/30">
+                              <Music className="size-5" />
+                            </div>
+                            <audio controls preload="metadata" src={media.url} className="w-full max-w-xs h-9" />
+                          </div>
+                        ) : (
+                          <div className="flex aspect-video items-center justify-center p-4 text-xs text-white/70">
+                            {media.url ? (
+                              <a
+                                href={media.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 font-bold text-white hover:bg-white/20"
+                              >
+                                <ExternalLink className="size-3.5" /> View Submission
+                              </a>
+                            ) : (
+                              <span>Submitted Entry</span>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Rank & Category Pill */}
+                        <div className="pointer-events-none absolute left-2.5 top-2.5 flex items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-black/75 border border-white/15 px-2.5 py-0.5 text-[10.5px] font-black text-amber-300">
+                            {entry.rank && entry.rank <= 3 && <Trophy className="size-2.5 text-amber-400" />}
+                            #{entry.rank ?? idx + 1}
+                          </span>
+                          {entry.category && (
+                            <span className="rounded-full bg-black/75 border border-white/15 px-2.5 py-0.5 text-[10px] font-bold text-white/90">
+                              {entry.category}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Footer: Creator Info + Vote CTA */}
+                      <div className="flex flex-1 flex-col justify-between gap-3 p-3.5">
+                        <div>
+                          {entry.title && (
+                            <h3 className="text-[13.5px] font-bold text-[var(--fg)] leading-snug line-clamp-1">
+                              {entry.title}
+                            </h3>
+                          )}
+                          {entry.description && (
+                            <p className="mt-1 text-[11.5px] text-[var(--fg-muted)] line-clamp-2">
+                              {entry.description}
+                            </p>
+                          )}
+
+                          <div className="mt-2.5 flex items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <img
+                                src={imageFor(entry.profile_photo, idx)}
+                                alt={authorName}
+                                className="size-8 shrink-0 rounded-full object-cover border border-[var(--border)]"
+                              />
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-semibold text-[var(--fg)] flex items-center gap-1">
+                                  <span className="truncate">{authorName}</span>
+                                  {(entry.is_verified || entry.verified_badge) && <VerifiedBadge size="xs" />}
+                                </p>
+                                <p className="text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-400">
+                                  {new Intl.NumberFormat("en-IN").format(voteCount)} {voteCount === 1 ? "vote" : "votes"}
+                                </p>
+                              </div>
+                            </div>
+
+                            {canVoteEffective && !isParticipant && !isSelf ? (
+                              <button
+                                type="button"
+                                disabled={hasVotedHere || isBusyHere}
+                                onClick={async () => {
+                                  if (!user) {
+                                    router.push(`/login?next=${encodeURIComponent(`/competitions/${compId}#submissions-gallery`)}`);
+                                    return;
+                                  }
+                                  const target = subId || pid;
+                                  const ok = await onVote(target);
+                                  if (!ok) return;
+                                  setLocalVotedIds((prev) => new Set(prev).add(target));
+                                  setGalleryData((prev: any) => {
+                                    if (!prev || !Array.isArray(prev.submissions)) return prev;
+                                    return {
+                                      ...prev,
+                                      total_votes: (prev.total_votes || 0) + 1,
+                                      submissions: prev.submissions.map((item: any) =>
+                                        String(item.submission_id || item._id) === subId
+                                          ? {
+                                              ...item,
+                                              audience_votes: (item.audience_votes || 0) + 1,
+                                              has_voted: true,
+                                            }
+                                          : item
+                                      ),
+                                    };
+                                  });
+                                }}
+                                className={cn(
+                                  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95",
+                                  hasVotedHere
+                                    ? "border border-rose-500/40 bg-rose-500/20 text-rose-700 dark:text-rose-300 cursor-default"
+                                    : "border border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500 hover:text-white"
+                                )}
+                              >
+                                {isBusyHere ? (
+                                  <Loader2 className="size-3.5 animate-spin" />
+                                ) : (
+                                  <Heart className={cn("size-3.5", hasVotedHere ? "fill-rose-500 text-rose-500" : "")} />
+                                )}
+                                <span>{hasVotedHere ? "Voted" : "Vote"}</span>
+                              </button>
+                            ) : isSelf ? (
+                              <span className="rounded-full border border-amber-400/50 bg-amber-500/15 px-3 py-1 text-[10.5px] font-bold text-amber-800 dark:text-amber-300">
+                                Your Entry
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        {media.kind === "video" && media.url && media.url !== media.playableUrl && (
+                          <a
+                            href={media.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[10.5px] text-[var(--fg-subtle)] hover:underline inline-flex items-center gap-1 w-fit"
+                          >
+                            <Film className="size-3" /> Open Original Video
+                          </a>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
+            {!user && canVoteEffective && (
+              <p className="text-[12px] text-[var(--fg-subtle)]">
+                <Link href="/login" className="font-semibold text-[var(--accent)] hover:underline">
+                  Sign in
+                </Link>{" "}
+                to vote for your favourite artwork or performance.
+              </p>
+            )}
+          </div>
+        )}
+      </Reveal>
+
+      {/* Lightbox Portal for High-Res Artwork Inspection */}
+      {mounted &&
+        lightbox &&
+        createPortal(
+          <AnimatePresence>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setLightbox(null)}
+              className="fixed inset-0 z-[99995] flex items-center justify-center bg-black/90 p-4 backdrop-blur-md"
+            >
+              <motion.div
+                initial={{ scale: 0.94, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.94, opacity: 0 }}
+                onClick={(e) => e.stopPropagation()}
+                className="relative flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-slate-950 shadow-2xl"
+              >
+                <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5 text-white">
+                  <div className="min-w-0">
+                    <h4 className="truncate text-sm font-bold">{lightbox.title}</h4>
+                    <p className="text-xs text-white/60">
+                      By {lightbox.author}
+                      {lightbox.category ? ` • ${lightbox.category}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={lightbox.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+                    >
+                      <ExternalLink className="size-3.5" /> Original
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setLightbox(null)}
+                      className="grid size-8 cursor-pointer place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex min-h-0 flex-1 items-center justify-center bg-black p-3">
+                  <img
+                    src={lightbox.url}
+                    alt={lightbox.title}
+                    referrerPolicy="no-referrer"
+                    className="max-h-[75dvh] w-auto rounded-xl object-contain"
+                  />
+                </div>
+              </motion.div>
+            </motion.div>
+          </AnimatePresence>,
+          document.body
+        )}
+    </div>
+  );
+}

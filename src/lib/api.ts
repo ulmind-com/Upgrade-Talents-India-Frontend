@@ -825,6 +825,59 @@ export const publicApi = {
     ),
   verifyCertificate: (token: string) =>
     apiFetch<any>(`/api/public/certificates/verify/${encodeURIComponent(token)}`, { revalidate: 30 }),
+  submissionsGallery: (
+    id: string,
+    opts?: {
+      category?: string;
+      search?: string;
+      sort_by?: "votes" | "recent" | "name";
+      skip?: number;
+      limit?: number;
+      auth?: boolean;
+    }
+  ) =>
+    apiFetch<{
+      competition_id?: string;
+      competition_title?: string;
+      submissions_published?: boolean;
+      can_view_gallery?: boolean;
+      audience_voting_enabled?: boolean;
+      judge_scoring_enabled?: boolean;
+      voting_status?: string;
+      can_vote?: boolean;
+      can_user_vote?: boolean;
+      total_submissions?: number;
+      total_votes?: number;
+      submissions?: any[];
+      entries?: any[];
+      contestants?: any[];
+      message?: string;
+    }>(`/api/public/competitions/${id}/submissions`, {
+      query: {
+        ...(opts?.category && opts.category !== "ALL" ? { category: opts.category } : {}),
+        ...(opts?.search ? { search: opts.search } : {}),
+        ...(opts?.sort_by ? { sort_by: opts.sort_by } : {}),
+        ...(opts?.skip !== undefined ? { skip: opts.skip } : {}),
+        ...(opts?.limit !== undefined ? { limit: opts.limit } : {}),
+      },
+      auth: opts?.auth ?? true,
+      cache: "no-store",
+    }),
+  winners: (id: string, opts?: { top_n?: number; category?: string }) =>
+    apiFetch<{
+      competition_id?: string;
+      is_published?: boolean;
+      ranking_mode?: string;
+      category?: string;
+      winners?: any[];
+      total_ranked?: number;
+    }>(`/api/public/competitions/${id}/winners`, {
+      query: {
+        ...(opts?.top_n !== undefined ? { top_n: opts.top_n } : {}),
+        ...(opts?.category ? { category: opts.category } : {}),
+      },
+      ...ssrRevalidateOpts(30),
+    }),
 };
 
 /* ─────────────── COMPETE (register / submit / vote — auth) ─────────────── */
@@ -845,6 +898,9 @@ export const competeApi = {
       submission_files?: Record<string, string>;
       submission_url?: string | null;
       audio_url?: string | null;
+      video_url?: string | null;
+      title?: string | null;
+      description?: string | null;
       submitted_at?: string | null;
       updated_at?: string | null;
       registered_at?: string;
@@ -886,10 +942,17 @@ export const competeApi = {
       },
       idempotencyKey: idempotency_key || `comp_reg_${id}_${category || "gen"}_${Date.now()}`,
     }),
-  submit: (id: string, files: File[], fieldNames: string[]) => {
+  submit: (
+    id: string,
+    files: File[],
+    fieldNames: string[],
+    meta?: { title?: string; description?: string }
+  ) => {
     const fd = new FormData();
     files.forEach((f) => fd.append("files", f));
     fd.append("field_names", JSON.stringify(fieldNames));
+    if (meta?.title?.trim()) fd.append("title", meta.title.trim());
+    if (meta?.description?.trim()) fd.append("description", meta.description.trim());
     return apiFetch<any>(`/api/v1/competitions/${id}/submissions`, { method: "POST", auth: true, form: fd });
   },
   verifyPayment: (compId: string, body: {
