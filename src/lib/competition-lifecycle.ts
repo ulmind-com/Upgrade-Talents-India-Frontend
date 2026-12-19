@@ -333,3 +333,29 @@ export function isAudienceVotingOpen(
     String(comp.voting_status || "").toUpperCase() !== "CLOSED"
   );
 }
+
+/**
+ * Identifies an Art / Drawing image-only competition (strictly excludes video-upload competitions
+ * like Dance so Art-specific post-event upload & blind-voting rules never affect other contests).
+ */
+export function isArtImageCompetition(comp: any): boolean {
+  if (!comp) return false;
+  const hasVideoUpload =
+    Boolean(comp.allow_video_upload) ||
+    (Array.isArray(comp.submission_formats) && comp.submission_formats.includes("VIDEO_UPLOAD"));
+  if (hasVideoUpload) return false;
+  const hasImageFlag =
+    Boolean(comp.allow_image_upload) ||
+    (Array.isArray(comp.submission_formats) && comp.submission_formats.includes("IMAGE")) ||
+    (Array.isArray(comp.dynamic_submission_fields) &&
+      comp.dynamic_submission_fields.some((f: any) => String(f?.type || "").toUpperCase() === "IMAGE"));
+  return hasImageFlag || /\b(art|drawing|painting|sketch)\b/i.test(String(comp.category || ""));
+}
+
+/**
+ * True when a competition is decided strictly by public audience voting (no judges).
+ */
+export function isVoteOnlyCompetition(comp: any): boolean {
+  if (!comp) return false;
+  return Boolean(comp.audience_voting_enabled) && comp.judge_scoring_enabled === false;
+}

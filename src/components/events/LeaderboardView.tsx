@@ -77,6 +77,7 @@ type Comp = {
   submission_deadline?: string;
   registration_deadline?: string;
   end_date?: string;
+  judge_scoring_enabled?: boolean;
   audience_voting_enabled?: boolean;
   voting_status?: string;
 };
@@ -1151,7 +1152,11 @@ export default function LeaderboardView({
             <Empty
               icon={<Lock className="size-7" style={{ color: goldInk }} />}
               title="Leaderboard is currently private"
-              subtitle="Judges are evaluating performances behind the scenes. Official rankings and scores will unlock once Admin turns Public Leaderboard ON."
+              subtitle={
+                (activeComp as any)?.judge_scoring_enabled === false
+                  ? "Public voting is in progress. The official category-wise leaderboard and winners will unlock once Admin publishes the results."
+                  : "Judges are evaluating performances behind the scenes. Official rankings and scores will unlock once Admin turns Public Leaderboard ON."
+              }
               action={compId ? { href: `/competitions/${compId}`, label: "View competition" } : undefined}
             />
           ) : data.length === 0 ? (

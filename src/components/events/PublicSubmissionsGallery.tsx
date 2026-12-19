@@ -145,6 +145,7 @@ type Props = {
   user: any;
   isParticipant: boolean;
   isVotingOpen: boolean;
+  hideLiveVotes?: boolean;
   votedSet: Set<string>;
   votingId: string | null;
   onVote: (targetId: string) => Promise<boolean>;
@@ -157,6 +158,7 @@ export default function PublicSubmissionsGallery({
   user,
   isParticipant,
   isVotingOpen,
+  hideLiveVotes = false,
   votedSet,
   votingId,
   onVote,
@@ -167,7 +169,7 @@ export default function PublicSubmissionsGallery({
   const [loading, setLoading] = useState(true);
   const [galleryData, setGalleryData] = useState<any | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
-  const [sortBy, setSortBy] = useState<"votes" | "recent" | "name">("votes");
+  const [sortBy, setSortBy] = useState<"votes" | "recent" | "name">(hideLiveVotes ? "recent" : "votes");
   const [search, setSearch] = useState("");
   const [lightbox, setLightbox] = useState<{ url: string; title: string; author: string; category?: string } | null>(null);
   const [localVotedIds, setLocalVotedIds] = useState<Set<string>>(new Set());
@@ -176,11 +178,18 @@ export default function PublicSubmissionsGallery({
     setMounted(true);
   }, []);
 
+  useEffect(() => {
+    if (hideLiveVotes && sortBy === "votes") {
+      setSortBy("recent");
+    }
+  }, [hideLiveVotes, sortBy]);
+
   const loadGallery = useCallback(async () => {
     if (!compId) return;
     try {
+      const effectiveSort = hideLiveVotes && sortBy === "votes" ? "recent" : sortBy;
       const res = await publicApi.submissionsGallery(compId, {
-        sort_by: sortBy,
+        sort_by: effectiveSort,
         limit: 200,
         auth: Boolean(user),
       });
@@ -190,7 +199,7 @@ export default function PublicSubmissionsGallery({
     } finally {
       setLoading(false);
     }
-  }, [compId, sortBy, user]);
+  }, [compId, sortBy, user, hideLiveVotes]);
 
   useEffect(() => {
     loadGallery();
@@ -273,7 +282,7 @@ export default function PublicSubmissionsGallery({
             ) : null}
           </div>
 
-          {typeof galleryData?.total_votes === "number" && galleryData.total_votes > 0 && (
+          {!hideLiveVotes && typeof galleryData?.total_votes === "number" && galleryData.total_votes > 0 && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-pink-500/30 bg-pink-500/10 px-3 py-1 text-[11px] font-bold text-pink-700 dark:text-pink-300">
               <Heart className="size-3 fill-pink-500 text-pink-500" />
               {new Intl.NumberFormat("en-IN").format(galleryData.total_votes)} Total Votes
@@ -353,7 +362,7 @@ export default function PublicSubmissionsGallery({
                   aria-label="Sort submissions"
                   className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs font-semibold text-[var(--fg)] outline-none focus:border-[var(--accent)]"
                 >
-                  <option value="votes">Most Voted</option>
+                  {!hideLiveVotes && <option value="votes">Most Voted</option>}
                   <option value="recent">Most Recent</option>
                   <option value="name">By Name</option>
                 </select>
@@ -462,10 +471,12 @@ export default function PublicSubmissionsGallery({
 
                         {/* Rank & Category Pill */}
                         <div className="pointer-events-none absolute left-2.5 top-2.5 flex items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-black/75 border border-white/15 px-2.5 py-0.5 text-[10.5px] font-black text-amber-300">
-                            {entry.rank && entry.rank <= 3 && <Trophy className="size-2.5 text-amber-400" />}
-                            #{entry.rank ?? idx + 1}
-                          </span>
+                          {!hideLiveVotes && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-black/75 border border-white/15 px-2.5 py-0.5 text-[10.5px] font-black text-amber-300">
+                              {entry.rank && entry.rank <= 3 && <Trophy className="size-2.5 text-amber-400" />}
+                              #{entry.rank ?? idx + 1}
+                            </span>
+                          )}
                           {entry.category && (
                             <span className="rounded-full bg-black/75 border border-white/15 px-2.5 py-0.5 text-[10px] font-bold text-white/90">
                               {entry.category}
@@ -500,9 +511,11 @@ export default function PublicSubmissionsGallery({
                                   <span className="truncate">{authorName}</span>
                                   {(entry.is_verified || entry.verified_badge) && <VerifiedBadge size="xs" />}
                                 </p>
-                                <p className="text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-400">
-                                  {new Intl.NumberFormat("en-IN").format(voteCount)} {voteCount === 1 ? "vote" : "votes"}
-                                </p>
+                                {!hideLiveVotes && (
+                                  <p className="text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-400">
+                                    {new Intl.NumberFormat("en-IN").format(voteCount)} {voteCount === 1 ? "vote" : "votes"}
+                                  </p>
+                                )}
                               </div>
                             </div>
 

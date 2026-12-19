@@ -18,7 +18,7 @@ import { useAuth, scrollPageTo } from "@/components/motion/Providers";
 import FormattedDescription from "@/components/ui/FormattedDescription";
 import { competeApi, profileApi, publicApi, certificatesApi, sanitizePublicEnv } from "@/lib/api";
 import { imageFor, formatEventDate, formatINR, cn, getValidRazorpayOrderId, formatRazorpayContact, getRazorpayDisplayConfig } from "@/lib/utils";
-import { getCompetitionLifecycle } from "@/lib/competition-lifecycle";
+import { getCompetitionLifecycle, isArtImageCompetition, isVoteOnlyCompetition } from "@/lib/competition-lifecycle";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import ShareCompetitionModal from "@/components/events/ShareCompetitionModal";
 import PublicSubmissionsGallery, {
@@ -763,6 +763,13 @@ export default function CompetitionDetail({
   const lifecycle = getCompetitionLifecycle(effectiveComp);
   const open = lifecycle.canRegister;
   const isResultsPublished = lifecycle.isResultsOut;
+  const isArtComp = isArtImageCompetition(comp);
+  const isVoteOnly = isVoteOnlyCompetition(comp);
+  const isArtGalleryPublished = Boolean(
+    comp.submissions_published ||
+      comp.gallery_published ||
+      comp.public_voting_gallery_enabled
+  );
   // Once the competition has concluded (results out / ended / judging closed), the
   // live-stage feed can still carry stale stage_status="ON_STAGE" rows from the
   // backend. Treat the stage as closed so no one is shown "On Stage" after the end.
@@ -772,7 +779,11 @@ export default function CompetitionDetail({
     comp.audience_voting_enabled !== false &&
     comp.voting_status !== "CLOSED" &&
     !isResultsPublished &&
-    !lifecycle.isEnded
+    (isArtComp ? isArtGalleryPublished : !lifecycle.isEnded)
+  );
+  // Art competitions accept drawing photo uploads strictly AFTER the competition ends.
+  const awaitingArtEndForUpload = Boolean(
+    isArtComp && !lifecycle.isEnded && !isResultsPublished && !isEditingSubmission
   );
 
   const isParticipant = Boolean(
@@ -1668,7 +1679,9 @@ export default function CompetitionDetail({
               <div>
                 <p className="font-display font-bold text-emerald-700 dark:text-emerald-300 text-base">Official Final Results Published!</p>
                 <p className="text-xs text-emerald-700/80 dark:text-emerald-300/80">
-                  Winners, certified leaderboard and judge reviews are now available.
+                  {isVoteOnly
+                    ? "Winners and certified category-wise leaderboard are now available."
+                    : "Winners, certified leaderboard and judge reviews are now available."}
                 </p>
               </div>
             </div>
@@ -2621,6 +2634,7 @@ export default function CompetitionDetail({
           user={user}
           isParticipant={isParticipant}
           isVotingOpen={isVotingOpen}
+          hideLiveVotes={isArtComp && !isScorePublic && !isResultsPublished}
           votedSet={voted}
           votingId={votingId}
           onVote={doVote}
@@ -2648,11 +2662,11 @@ export default function CompetitionDetail({
               <Link href={`/competitions/${id}/results`} className="text-[12.5px] font-bold text-[var(--accent)] hover:underline whitespace-nowrap">
                 View Certified Results →
               </Link>
-            ) : (
+            ) : !(isArtComp && !isScorePublic) ? (
               <Link href={`/leaderboard?competition=${id}`} className="text-[12.5px] font-semibold text-[var(--accent)] hover:underline whitespace-nowrap">
                 Full leaderboard →
               </Link>
-            )}
+            ) : null}
           </div>
 
           {/* Tournament Rounds / Knockout Stages Selector */}
@@ -2737,9 +2751,15 @@ export default function CompetitionDetail({
           {!isScorePublic ? (
             <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-center">
               <Lock className="size-6 text-amber-500 mb-2" />
-              <p className="text-sm font-bold text-[var(--fg)]">Scores are currently private</p>
+              <p className="text-sm font-bold text-[var(--fg)]">
+                {isArtComp || isVoteOnly ? "Leaderboard is hidden until results are published" : "Scores are currently private"}
+              </p>
               <p className="mt-1 text-xs text-[var(--fg-muted)] max-w-sm">
-                Judges are evaluating live performances. Full scores and rankings will be revealed once the official results are published.
+                {isArtComp || isVoteOnly
+                  ? (isVotingOpen
+                      ? "Public voting is currently live! The category-wise leaderboard and winners (1st, 2nd, 3rd) will be revealed once Admin publishes the official results."
+                      : "The category-wise leaderboard and winners (1st, 2nd, 3rd) will be revealed once voting completes and Admin publishes the official results.")
+                  : "Judges are evaluating live performances. Full scores and rankings will be revealed once the official results are published."}
               </p>
             </div>
           ) : displayedRows.length === 0 ? (
@@ -2755,6 +2775,8 @@ export default function CompetitionDetail({
               <p className="mt-1 text-xs text-[var(--fg-muted)] max-w-sm">
                 {leaderboardRound > 1
                   ? `Contestants are actively performing for Round ${leaderboardRound}. Switch to Round 1 above to review preliminary stage results.`
+                  : isVoteOnly || isArtComp
+                  ? "Official vote-based standings and winners will appear here once Admin publishes the results."
                   : "Official scores and rankings will appear here as contestants perform and judges score entries."}
               </p>
               {leaderboardRound > 1 && (
@@ -2786,7 +2808,7 @@ export default function CompetitionDetail({
                         <Trophy className="size-3.5 fill-current" /> YOUR OFFICIAL SCORE &amp; STANDING
                       </span>
                       <span className="hidden sm:inline-flex rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                        Scored by Jury
+                        {isVoteOnly ? "Ranked by Public Votes" : "Scored by Jury"}
                       </span>
                     </div>
 
@@ -2848,7 +2870,7 @@ export default function CompetitionDetail({
 
                     {/* Prominent Score Numbers */}
                     <div className="flex flex-wrap items-center gap-4 sm:gap-6 bg-black/40 border border-amber-400/30 rounded-2xl p-4 sm:px-6">
-                      {selfLeaderboardRow.judge_score != null && Number(selfLeaderboardRow.judge_score) > 0 && (
+                      {!isVoteOnly && selfLeaderboardRow.judge_score != null && Number(selfLeaderboardRow.judge_score) > 0 && (
                         <div>
                           <span className="block text-[10px] font-mono uppercase tracking-wider text-amber-300/80 font-bold">
                             Official Jury Score
@@ -2969,10 +2991,10 @@ export default function CompetitionDetail({
                       </div>
                       <div className="flex items-center gap-2 mt-0.5 text-[11px] text-[var(--fg-subtle)] flex-wrap">
                         <span className="font-bold text-emerald-700 dark:text-emerald-400">{nf(r.audience_votes)} votes</span>
-                        {r.judge_score != null && Number(r.judge_score) > 0 && (
+                        {!isVoteOnly && r.judge_score != null && Number(r.judge_score) > 0 && (
                           <span>• Judge: <strong className="text-[var(--fg)]">{r.judge_score} pts</strong></span>
                         )}
-                        {(r.final_score != null && Number(r.final_score) > 0) && (
+                        {!isVoteOnly && (r.final_score != null && Number(r.final_score) > 0) && (
                           <span>• Total: <strong className="text-amber-800 dark:text-amber-400 font-bold">{nf(r.final_score)} pts</strong></span>
                         )}
                       </div>
@@ -3054,7 +3076,11 @@ export default function CompetitionDetail({
             <div className="border-b border-[var(--border)] p-5">
               <p className="font-display text-lg font-bold">
                 {step === "submit"
-                  ? (isEditingSubmission ? "Replace / Edit Your Entry" : "Submit Your Entry")
+                  ? (awaitingArtEndForUpload
+                      ? "Artwork Upload Opens Soon"
+                      : isEditingSubmission
+                      ? "Replace / Edit Your Entry"
+                      : "Submit Your Entry")
                   : effectiveComp.round_1_completed
                   ? "Stage 2 in Progress"
                   : !lifecycle.canRegister
@@ -3063,8 +3089,12 @@ export default function CompetitionDetail({
               </p>
               <p className="mt-1 text-[12.5px] text-[var(--fg-muted)]">
                 {step === "submit"
-                  ? (isEditingSubmission
-                      ? "Upload a new file or link to replace your previous submission. Admin and Judges see the change automatically."
+                  ? (awaitingArtEndForUpload
+                      ? "Your spot is confirmed! Drawing photo upload unlocks after this Art Competition finishes."
+                      : isEditingSubmission
+                      ? (isVoteOnly
+                          ? "Upload a new artwork image to replace your previous submission."
+                          : "Upload a new file or link to replace your previous submission. Admin and Judges see the change automatically.")
                       : "You are enrolled. Upload your entry below.")
                   : effectiveComp.round_1_completed
                   ? "Round 1 auditions have ended. Registration is permanently closed."
@@ -3588,6 +3618,22 @@ export default function CompetitionDetail({
                     </div>
                   )}
                 </div>
+                {awaitingArtEndForUpload ? (
+                  <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-5 text-center">
+                    <div className="mx-auto mb-2.5 grid size-12 place-items-center rounded-2xl border border-amber-500/40 bg-amber-500/20 text-amber-500">
+                      <Clock className="size-6" />
+                    </div>
+                    <h4 className="font-display text-[15px] font-bold text-amber-900 dark:text-amber-200">
+                      Upload Opens After Competition Ends
+                    </h4>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--fg-muted)]">
+                      Keep your drawing ready! Artwork photo upload will unlock right here
+                      {comp.end_date ? ` after ${formatEventDate(comp.end_date)}` : " once the Art Competition finishes"}.
+                      After all photos are submitted, Admin will open public voting.
+                    </p>
+                  </div>
+                ) : (
+                  <>
                 <div className="flex items-center justify-between">
                   <p className="text-[13px] font-semibold">
                     {isEditingSubmission ? "Choose new file / link to replace" : "Submit your entry"}
@@ -4022,6 +4068,8 @@ export default function CompetitionDetail({
                     {isEditingSubmission ? "Save & Replace Entry" : "Submit entry"}
                   </button>
                 </div>
+                  </>
+                )}
               </>
             ) : (
               /* Step === "done": Enrolled & Entry Submitted Overview */

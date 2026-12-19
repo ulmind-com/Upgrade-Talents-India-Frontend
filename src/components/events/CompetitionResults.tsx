@@ -80,6 +80,9 @@ export default function CompetitionResults({
 }) {
   const { user } = useAuth();
   const [snapshot, setSnapshot] = useState<ResultSnapshot | null>(initialSnapshot);
+  const isVoteOnly =
+    comp?.judge_scoring_enabled === false ||
+    String((snapshot as any)?.ranking_mode || "").toUpperCase() === "AUDIENCE_VOTING_ONLY";
   const [loading, setLoading] = useState(!initialSnapshot);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>("ALL");
@@ -384,7 +387,9 @@ export default function CompetitionResults({
           </div>
           <h2 className="mt-6 font-display text-2xl font-bold">Results Pending Publication</h2>
           <p className="mt-3 text-sm leading-relaxed text-[var(--fg-muted)]">
-            The official rankings and scores for <strong className="text-[var(--fg)]">{comp.title || "this competition"}</strong> are currently being reviewed and finalized by the judging panel.
+            {isVoteOnly
+              ? <>Public voting for <strong className="text-[var(--fg)]">{comp.title || "this competition"}</strong> is in progress. Official category-wise winners and rankings will appear here once Admin publishes the results.</>
+              : <>The official rankings and scores for <strong className="text-[var(--fg)]">{comp.title || "this competition"}</strong> are currently being reviewed and finalized by the judging panel.</>}
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link
@@ -494,25 +499,31 @@ export default function CompetitionResults({
               </div>
 
               {/* Score Badges */}
-              <div className="grid grid-cols-3 gap-2 text-center sm:gap-4">
+              <div className={`grid ${isVoteOnly ? "grid-cols-2" : "grid-cols-3"} gap-2 text-center sm:gap-4`}>
                 <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5">
                   <p className="font-display text-base font-bold text-[var(--accent)]">
-                    {myLeaderboardEntry?.final_score != null ? nf(myLeaderboardEntry.final_score) : (userSubmission?.score ?? "—")}
+                    {isVoteOnly
+                      ? nf(myLeaderboardEntry?.audience_votes ?? myLeaderboardEntry?.raw_audience_votes ?? 0)
+                      : (myLeaderboardEntry?.final_score != null ? nf(myLeaderboardEntry.final_score) : (userSubmission?.score ?? "—"))}
                   </p>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">Final Score</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">{isVoteOnly ? "Total Votes" : "Final Score"}</p>
                 </div>
                 <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5">
                   <p className="font-display text-base font-bold text-[var(--fg)]">
-                    {nf(myLeaderboardEntry?.audience_votes ?? myLeaderboardEntry?.raw_audience_votes ?? 0)}
+                    {isVoteOnly
+                      ? (myLeaderboardEntry?.category_rank ?? myLeaderboardEntry?.rank ?? "—")
+                      : nf(myLeaderboardEntry?.audience_votes ?? myLeaderboardEntry?.raw_audience_votes ?? 0)}
                   </p>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">Votes</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">{isVoteOnly ? "Rank" : "Votes"}</p>
                 </div>
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5">
-                  <p className="font-display text-base font-bold text-[var(--fg)]">
-                    {nf(myLeaderboardEntry?.judge_score ?? myLeaderboardEntry?.raw_judge_score ?? 0)}
-                  </p>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">Judge Score</p>
-                </div>
+                {!isVoteOnly && (
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5">
+                    <p className="font-display text-base font-bold text-[var(--fg)]">
+                      {nf(myLeaderboardEntry?.judge_score ?? myLeaderboardEntry?.raw_judge_score ?? 0)}
+                    </p>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">Judge Score</p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -717,7 +728,7 @@ export default function CompetitionResults({
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">Final Score</p>
                   <div className="mt-2 flex justify-around text-[11px] text-[var(--fg-muted)]">
                     <span>Votes: {nf(top3[1].audience_votes ?? top3[1].raw_audience_votes)}</span>
-                    <span>Judge: {nf(top3[1].judge_score ?? top3[1].raw_judge_score)}</span>
+                    {!isVoteOnly && <span>Judge: {nf(top3[1].judge_score ?? top3[1].raw_judge_score)}</span>}
                   </div>
                 </div>
               </div>
@@ -751,7 +762,7 @@ export default function CompetitionResults({
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">Final Score</p>
                   <div className="mt-3 flex justify-around text-xs text-[var(--fg-muted)]">
                     <span>Votes: {nf(top3[0].audience_votes ?? top3[0].raw_audience_votes)}</span>
-                    <span>Judge: {nf(top3[0].judge_score ?? top3[0].raw_judge_score)}</span>
+                    {!isVoteOnly && <span>Judge: {nf(top3[0].judge_score ?? top3[0].raw_judge_score)}</span>}
                   </div>
                 </div>
               </div>
@@ -785,7 +796,7 @@ export default function CompetitionResults({
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">Final Score</p>
                   <div className="mt-2 flex justify-around text-[11px] text-[var(--fg-muted)]">
                     <span>Votes: {nf(top3[2].audience_votes ?? top3[2].raw_audience_votes)}</span>
-                    <span>Judge: {nf(top3[2].judge_score ?? top3[2].raw_judge_score)}</span>
+                    {!isVoteOnly && <span>Judge: {nf(top3[2].judge_score ?? top3[2].raw_judge_score)}</span>}
                   </div>
                 </div>
               </div>
@@ -822,8 +833,8 @@ export default function CompetitionResults({
                   <th className="px-4 py-3.5">Contestant</th>
                   <th className="px-3 py-3.5">Category</th>
                   <th className="px-4 py-3.5 text-right">Audience Votes</th>
-                  <th className="px-4 py-3.5 text-right">Judge Score</th>
-                  <th className="py-3.5 pl-4 pr-6 text-right font-bold text-[var(--accent)]">Final Score</th>
+                  {!isVoteOnly && <th className="px-4 py-3.5 text-right">Judge Score</th>}
+                  <th className="py-3.5 pl-4 pr-6 text-right font-bold text-[var(--accent)]">{isVoteOnly ? "Vote Score" : "Final Score"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -886,9 +897,11 @@ export default function CompetitionResults({
                       <td className="px-4 py-3.5 text-right font-mono text-[12px] text-[var(--fg-muted)]">
                         {nf(row.audience_votes ?? row.raw_audience_votes)}
                       </td>
-                      <td className="px-4 py-3.5 text-right font-mono text-[12px] text-[var(--fg-muted)]">
-                        {nf(row.judge_score ?? row.raw_judge_score)}
-                      </td>
+                      {!isVoteOnly && (
+                        <td className="px-4 py-3.5 text-right font-mono text-[12px] text-[var(--fg-muted)]">
+                          {nf(row.judge_score ?? row.raw_judge_score)}
+                        </td>
+                      )}
                       <td className="py-3.5 pl-4 pr-6 text-right font-mono text-[13.5px] font-bold text-[var(--accent)]">
                         {nf(getPoints(row))}
                       </td>
