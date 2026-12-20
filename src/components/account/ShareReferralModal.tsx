@@ -187,25 +187,25 @@ export default function ShareReferralModal({
             {/* Close Button */}
             <button
               onClick={onClose}
-              className="absolute right-4 top-4 z-20 grid size-10 place-items-center rounded-full border border-white/10 bg-white/5 text-gray-300 hover:bg-white/15 hover:text-white transition-all cursor-pointer active:scale-95 shadow-md"
+              className="absolute right-3.5 top-3.5 sm:right-4 sm:top-4 z-20 grid size-9 sm:size-10 place-items-center rounded-full border border-white/15 bg-[#161b2a]/90 text-gray-200 hover:bg-white/15 hover:text-white transition-all cursor-pointer active:scale-95 shadow-md backdrop-blur-sm"
               aria-label="Close modal"
             >
               <X className="size-4" />
             </button>
 
             {/* Main Content Grid */}
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 p-6 sm:p-8 lg:p-10">
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 p-5 pt-6 sm:p-8 lg:p-10">
               {/* ── LEFT COLUMN: Invitation Hub & Sharing (7 cols) ── */}
               <div className="lg:col-span-7 flex flex-col justify-between">
                 <div>
-                  {/* Top Badge */}
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                      <Sparkles className="size-3 text-amber-400 animate-pulse" />
+                  {/* Top Badge — reserved right clearance so it never overlaps Close (X) button */}
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pr-12 sm:pr-14">
+                    <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                      <Sparkles className="size-3 text-amber-400 animate-pulse shrink-0" />
                       Talent Ambassador Hub
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] text-gray-400">
-                      <ShieldCheck className="size-3 text-emerald-400" /> Auto-Credited
+                    <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-[11px] font-medium text-emerald-200/90">
+                      <ShieldCheck className="size-3 text-emerald-400 shrink-0" /> Auto-Credited
                     </span>
                   </div>
 

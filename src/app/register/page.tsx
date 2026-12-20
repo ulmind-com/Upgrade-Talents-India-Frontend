@@ -87,13 +87,22 @@ export default function RegisterPage() {
     loading?: boolean;
   } | null>(null);
 
-  // Auto-detect referral code from URL query ?ref=XYZ
+  // Auto-detect referral code from URL query ?ref=XYZ (and persist across OAuth redirects)
   useEffect(() => {
     if (typeof window !== "undefined") {
       const p = new URLSearchParams(window.location.search);
       const r = p.get("ref") || p.get("referral");
       if (r) {
-        setReferral(r.toUpperCase().trim());
+        const cleaned = r.toUpperCase().trim();
+        setReferral(cleaned);
+        try {
+          sessionStorage.setItem("uti_pending_ref", cleaned);
+        } catch {}
+      } else {
+        try {
+          const saved = sessionStorage.getItem("uti_pending_ref");
+          if (saved) setReferral(saved.toUpperCase().trim());
+        } catch {}
       }
     }
   }, []);
@@ -118,8 +127,8 @@ export default function RegisterPage() {
               inviter_name: res.inviter_name,
               inviter_full_name: res.inviter_full_name,
               inviter_photo: res.inviter_photo,
-              welcome_coins: res.welcome_coins || 50,
-              welcome_coins_value_inr: res.welcome_coins_value_inr || 25,
+              welcome_coins: res.welcome_coins ?? 0,
+              welcome_coins_value_inr: res.welcome_coins_value_inr ?? 0,
               message: res.message,
               loading: false
             });
@@ -173,7 +182,17 @@ export default function RegisterPage() {
     setGoogleUser({ name: gRes.name, email: gRes.email, photo: gRes.photo });
     setAuthProcessing(true);
 
-    const res = await authApi.googleLogin(gRes.idToken, referral.trim() || undefined);
+    let activeRef = referral.trim().toUpperCase();
+    if (!activeRef && typeof window !== "undefined") {
+      try {
+        activeRef = (sessionStorage.getItem("uti_pending_ref") || "").trim().toUpperCase();
+      } catch {}
+    }
+
+    const res = await authApi.googleLogin(gRes.idToken, activeRef || undefined);
+    try {
+      sessionStorage.removeItem("uti_pending_ref");
+    } catch {}
     tokenStore.set(res.access_token);
     if (res.role) tokenStore.setRole(res.role);
     refresh().catch(() => {});
@@ -245,7 +264,7 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      await authApi.registerStep1(email.trim(), referral.trim() || undefined);
+      await authApi.registerStep1(email.trim(), referral.trim().toUpperCase() || undefined);
       setNotice("Code sent — it expires shortly.");
       setStep(2);
     } catch (err: any) {
@@ -296,6 +315,9 @@ export default function RegisterPage() {
 
       const res = await authApi.registerStep3(fd);
       tokenStore.clearReg();
+      try {
+        sessionStorage.removeItem("uti_pending_ref");
+      } catch {}
       if (res?.access_token) {
         tokenStore.set(res.access_token);
         await refresh();
@@ -420,7 +442,7 @@ export default function RegisterPage() {
               label="Referral code"
               hint={
                 referralInfo?.valid
-                  ? `✓ Invite applied from ${referralInfo.inviter_name || "a member"} • +${referralInfo.welcome_coins || 60} free coins on signup`
+                  ? `✓ Invite applied from ${referralInfo.inviter_name || "a member"} • +${referralInfo.welcome_coins ?? 0} free coins on signup`
                   : "Optional — if a friend invited you."
               }
             >
