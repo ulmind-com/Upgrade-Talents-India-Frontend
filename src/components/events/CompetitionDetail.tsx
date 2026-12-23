@@ -1699,7 +1699,7 @@ export default function CompetitionDetail({
               </div>
             </div>
             <Link
-              href={`/competitions/${id}/results`}
+              href={`/leaderboard?competition=${id}`}
               className="inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold text-[var(--on-accent)] transition-all shadow-md active:scale-95 shrink-0"
               style={{ background: "var(--grad-brand)" }}
             >
@@ -2360,11 +2360,11 @@ export default function CompetitionDetail({
 
                 {isResultsPublished ? (
                   <Link
-                    href={`/competitions/${id}/results`}
+                    href={`/leaderboard?competition=${id}`}
                     className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold text-[var(--on-accent)] shadow-md"
                     style={{ background: "var(--grad-brand)" }}
                   >
-                    <Trophy className="size-3.5" /> Results &amp; Feedback
+                    <Trophy className="size-3.5" /> View Official Leaderboard
                   </Link>
                 ) : (
                   <>
@@ -2672,8 +2672,8 @@ export default function CompetitionDetail({
               )}
             </div>
             {isResultsPublished ? (
-              <Link href={`/competitions/${id}/results`} className="text-[12.5px] font-bold text-[var(--accent)] hover:underline whitespace-nowrap">
-                View Certified Results →
+              <Link href={`/leaderboard?competition=${id}`} className="text-[12.5px] font-bold text-[var(--accent)] hover:underline whitespace-nowrap">
+                View Official Leaderboard →
               </Link>
             ) : !(isArtComp && !isScorePublic) ? (
               <Link href={`/leaderboard?competition=${id}`} className="text-[12.5px] font-semibold text-[var(--accent)] hover:underline whitespace-nowrap">
@@ -2931,7 +2931,9 @@ export default function CompetitionDetail({
               <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-md">
               {(showAllLeaderboard ? displayedRows : displayedRows.slice(0, 12)).map((r, i) => {
                 const pid = r.participant_id || r.email || "";
-                const top = (r.rank ?? i + 1) <= 3;
+                  const rRank = r.rank ?? i + 1;
+                  const hasAnyPoints = Number(r.final_score ?? 0) > 0 || Number(r.audience_votes ?? 0) > 0 || Number(r.judge_score ?? 0) > 0;
+                  const top = hasAnyPoints && rRank <= 3;
                 const uEm = (user?.email || "").toLowerCase().trim();
                 const uRef = (enrollmentInfo?.reference || "").toLowerCase().trim();
                 const rAny = r as any;
@@ -2958,21 +2960,21 @@ export default function CompetitionDetail({
                         : "hover:bg-[var(--surface-2)]/50"
                     )}
                   >
-                    {(r.rank ?? i + 1) === 1 ? (
+                    {hasAnyPoints && (r.rank ?? i + 1) === 1 ? (
                       <span className="grid size-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-yellow-600 text-slate-950 font-black text-[11px] shadow-[0_0_8px_rgba(245,158,11,0.5)] ring-1 ring-amber-400/40">
                         1
                       </span>
-                    ) : (r.rank ?? i + 1) === 2 ? (
+                    ) : hasAnyPoints && (r.rank ?? i + 1) === 2 ? (
                       <span className="grid size-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-slate-100 via-slate-300 to-slate-400 text-slate-900 font-bold text-[11px] shadow-[0_0_6px_rgba(203,213,225,0.4)] ring-1 ring-slate-300/40">
                         2
                       </span>
-                    ) : (r.rank ?? i + 1) === 3 ? (
+                    ) : hasAnyPoints && (r.rank ?? i + 1) === 3 ? (
                       <span className="grid size-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-600 via-orange-700 to-amber-900 text-amber-50 font-bold text-[11px] shadow-[0_0_6px_rgba(180,83,9,0.35)] ring-1 ring-amber-700/40">
                         3
                       </span>
                     ) : (
                       <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[var(--fg-muted)] font-semibold text-[11px]">
-                        {r.rank ?? i + 1}
+                        {hasAnyPoints ? (r.rank ?? i + 1) : "—"}
                       </span>
                     )}
                     <img src={imageFor(r.profile_photo, i)} alt="" className="size-9 shrink-0 rounded-full object-cover" />
@@ -3220,7 +3222,7 @@ export default function CompetitionDetail({
                       </p>
                       {isResultsPublished && (
                         <Link
-                          href={`/competitions/${id}/results`}
+                          href={`/leaderboard?competition=${id}`}
                           className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold text-[var(--on-accent)] shadow-md"
                           style={{ background: "var(--grad-brand)" }}
                         >
@@ -4137,11 +4139,11 @@ export default function CompetitionDetail({
                 <div className="flex flex-col gap-2 pt-2">
                   {isResultsPublished && (
                     <Link
-                      href={`/competitions/${id}/results`}
+                      href={`/leaderboard?competition=${id}`}
                       className="inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold text-[var(--on-accent)] transition-transform active:scale-95"
                       style={{ background: "var(--grad-brand)" }}
                     >
-                      <Trophy className="size-3.5" /> View Official Results &amp; Feedback
+                      <Trophy className="size-3.5" /> View Official Leaderboard
                     </Link>
                   )}
 

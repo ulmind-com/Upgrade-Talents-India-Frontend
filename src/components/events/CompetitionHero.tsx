@@ -328,7 +328,7 @@ export default function CompetitionHero({ comp }: CompetitionHeroProps) {
           >
             {lifecycle.isResultsOut ? (
               <Link
-                href={`/competitions/${compId}/results`}
+                href={`/leaderboard?competition=${compId}`}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl sm:rounded-full px-7 py-3.5 text-sm font-black text-[var(--on-accent)] shadow-lg transition-transform active:scale-95"
                 style={{ background: "var(--grad-brand)" }}
               >

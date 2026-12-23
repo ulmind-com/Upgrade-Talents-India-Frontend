@@ -81,7 +81,7 @@ export default function Hero({
         c.banner_image_url ||
         c.banner_url ||
         FALLBACK_IMAGES[i % FALLBACK_IMAGES.length];
-      const href = lifecycle.isResultsOut ? `/competitions/${id}/results` : `/competitions/${id}`;
+      const href = lifecycle.isResultsOut ? `/leaderboard?competition=${id}` : `/competitions/${id}`;
 
       return {
         id: `comp-${id}`,

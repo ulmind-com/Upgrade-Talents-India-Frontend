@@ -1120,7 +1120,7 @@ export default function DashboardPage() {
                         )}
                         {hasSubmitted && (
                           <Link
-                            href={`/competitions/${compId}/results`}
+                            href={`/leaderboard?competition=${compId}`}
                             className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[var(--border)] py-2 text-xs font-semibold text-[var(--fg)] hover:border-[var(--border-strong)] transition-colors"
                           >
                             <Trophy className="size-3.5 text-[var(--accent)]" /> Official Results &amp; Feedback

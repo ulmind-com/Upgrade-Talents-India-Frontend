@@ -72,7 +72,7 @@ export default function CompetitionsListing({ items }: { items: Comp[] }) {
             const lifecycle = getCompetitionLifecycle(c);
             const isResults = lifecycle.isResultsOut;
             const canVote = isAudienceVotingOpen(c, lifecycle);
-            const targetUrl = isResults ? `/competitions/${cid(c)}/results` : `/competitions/${cid(c)}`;
+            const targetUrl = isResults ? `/leaderboard?competition=${cid(c)}` : `/competitions/${cid(c)}`;
 
             return (
               <StaggerItem key={cid(c) || i}>

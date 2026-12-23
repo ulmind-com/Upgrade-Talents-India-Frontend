@@ -221,9 +221,12 @@ export default function LeaderboardView({
     return compList.find((c) => (c._id || c.id) === compId);
   }, [compList, compId]);
 
+  const rawVotingStatus = String((activeComp as any)?.voting_status || "").toUpperCase();
   const isVotingOpen = Boolean(
     activeComp?.audience_voting_enabled !== false &&
-    (activeComp?.audience_voting_enabled === true || activeComp?.voting_status !== "CLOSED")
+    (typeof (activeComp as any)?.can_vote === "boolean"
+      ? (activeComp as any).can_vote
+      : rawVotingStatus === "OPEN")
   );
 
   const userEmail = user?.email?.toLowerCase().trim();
@@ -1357,8 +1360,8 @@ export default function LeaderboardView({
           {compId ? (
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4 pb-7 pt-5 text-[12.5px] font-bold">
               <Link href={`/competitions/${compId}`} className="text-[var(--fg-muted)] transition hover:text-[var(--fg)]">Competition overview</Link>
-              <Link href={`/competitions/${compId}/results`} className="transition hover:opacity-80" style={{ color: RED }}>
-                Results &amp; Hall of Fame →
+              <Link href={`/leaderboard?competition=${compId}`} className="transition hover:opacity-80" style={{ color: RED }}>
+                Official Leaderboard →
               </Link>
             </div>
           ) : null}
