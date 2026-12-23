@@ -57,7 +57,7 @@ export function Button({
     primary:
       "bg-[var(--primary)] text-white font-bold shadow-[0_10px_35px_-10px_rgba(232,68,15,0.45)] hover:shadow-[0_14px_40px_-8px_rgba(232,68,15,0.6)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]",
     rose:
-      "bg-rose-600 text-white font-bold shadow-[0_10px_35px_-10px_rgba(225,29,72,0.45)] hover:shadow-[0_14px_40px_-8px_rgba(225,29,72,0.6)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]",
+      "bg-[var(--primary)] text-white font-bold shadow-[0_10px_35px_-10px_rgba(234,88,12,0.45)] hover:shadow-[0_14px_40px_-8px_rgba(234,88,12,0.6)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]",
     accent:
       "bg-[var(--surface-2)] text-[var(--fg)] border border-[var(--border-strong)] hover:border-transparent hover:text-white hover:-translate-y-0.5",
     outline:
@@ -87,12 +87,12 @@ export function Button({
           <span
             aria-hidden
             className="pointer-events-none absolute inset-0 z-0"
-            style={{ background: "linear-gradient(115deg, #f43f5e 0%, #e11d48 50%, #be123c 100%)" }}
+            style={{ background: "var(--grad-brand)" }}
           />
           <span
             aria-hidden
             className="pointer-events-none absolute inset-0 z-0 translate-y-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0"
-            style={{ background: "linear-gradient(115deg, #fb7185 0%, #f43f5e 50%, #e11d48 100%)" }}
+            style={{ background: "linear-gradient(115deg, #ff7a33 0%, #ea580c 50%, #c2410c 100%)" }}
           />
         </>
       )}

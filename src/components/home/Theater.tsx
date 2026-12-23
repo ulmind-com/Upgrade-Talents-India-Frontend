@@ -494,12 +494,12 @@ function FeaturedShowStage({ shows }: { shows: FeaturedStageItem[] }) {
               transition={{ duration: 0.7, ease: EASE }}
             >
               {show.isLive ? (
-                <span className="inline-flex items-center gap-2 rounded-full border border-rose-500/40 bg-rose-500/20 px-3.5 py-1 backdrop-blur-md">
+                <span className="inline-flex items-center gap-2 rounded-full border border-orange-500/45 bg-orange-500/20 px-3.5 py-1 backdrop-blur-md">
                   <span className="relative flex size-2">
-                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-rose-400 opacity-75" />
-                    <span className="relative inline-flex size-2 rounded-full bg-rose-500" />
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-orange-400 opacity-75" />
+                    <span className="relative inline-flex size-2 rounded-full bg-[#ff6a2b]" />
                   </span>
-                  <span className="font-hero text-[11px] font-bold uppercase tracking-[0.25em] text-rose-300">
+                  <span className="font-hero text-[11px] font-bold uppercase tracking-[0.25em] text-orange-300">
                     Live Now • {show.typeLabel}
                   </span>
                 </span>
@@ -527,15 +527,15 @@ function FeaturedShowStage({ shows }: { shows: FeaturedStageItem[] }) {
             initial={reduce ? false : { opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.12, ease: EASE }}
-            className="w-full max-w-md justify-self-end border border-white/12 bg-[rgba(11,6,23,0.85)] p-7 backdrop-blur-xl md:p-9 shadow-2xl"
+            className="w-full max-w-md justify-self-end border border-white/15 bg-[rgba(10,10,10,0.88)] p-7 backdrop-blur-xl md:p-9 shadow-2xl"
           >
             <div className="flex items-center justify-between gap-3">
               <span className="font-hero text-[10px] font-bold uppercase tracking-[0.22em] text-white/60">
                 {show.typeLabel}
               </span>
               {show.isLive ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/25 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-300">
-                  <span className="size-1.5 rounded-full bg-rose-500 animate-pulse" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/45 bg-orange-500/25 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-300">
+                  <span className="size-1.5 rounded-full bg-[#ff6a2b] animate-pulse" />
                   Live Now
                 </span>
               ) : (
@@ -583,7 +583,7 @@ function FeaturedShowStage({ shows }: { shows: FeaturedStageItem[] }) {
               className="mt-7 inline-flex min-h-[52px] w-full items-center justify-center font-hero text-[12px] font-semibold uppercase tracking-[0.2em] text-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg"
               style={{
                 background: show.isLive
-                  ? "linear-gradient(135deg, #e11d48, #be123c)"
+                  ? "linear-gradient(135deg, #ff7a33, #ea580c)"
                   : "var(--theater-pink)",
               }}
             >
@@ -885,14 +885,14 @@ export function PhotoStrip({
                         <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
                         {s.tag || "Live Stage"}
                       </span>
-                      <span className="grid size-8 place-items-center rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white/90 group-hover:text-pink-400 group-hover:border-pink-500/50 group-hover:scale-110 transition-all shadow-sm">
+                      <span className="grid size-8 place-items-center rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white/90 group-hover:text-[#ff6a2b] group-hover:border-[#ff6a2b]/50 group-hover:scale-110 transition-all shadow-sm">
                         <CardIcon className="size-4" />
                       </span>
                     </div>
 
                     {/* Bottom Caption & Details */}
                     <div className="absolute bottom-0 inset-x-0 p-4 sm:p-5 z-10 flex flex-col gap-1 text-left">
-                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-300 truncate block">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#ff8a3d] truncate block">
                         {s.category}
                       </span>
                       <h3 className="font-display text-sm sm:text-base font-bold text-white tracking-tight leading-snug truncate block group-hover:text-[var(--accent)] transition-colors">
@@ -942,9 +942,9 @@ export function PhotoStrip({
           href={followUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="group inline-flex items-center gap-2.5 rounded-full border border-pink-500/30 bg-gradient-to-r from-purple-500/10 via-pink-500/10 to-amber-500/10 px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-lg transition-all duration-300 hover:border-pink-500/60 hover:bg-gradient-to-r hover:from-purple-500/20 hover:via-pink-500/20 hover:to-amber-500/20 hover:scale-105 active:scale-95 cursor-pointer"
+          className="group inline-flex items-center gap-2.5 rounded-full border border-orange-500/35 bg-orange-500/10 px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-lg transition-all duration-300 hover:border-orange-500/70 hover:bg-orange-500/20 hover:scale-105 active:scale-95 cursor-pointer"
         >
-          <FollowIcon className="size-4 text-pink-400 group-hover:rotate-6 transition-transform" />
+          <FollowIcon className="size-4 text-[#ff6a2b] group-hover:rotate-6 transition-transform" />
           <span>{followText}</span>
           <ArrowUpRight className="size-3.5 text-white/60 group-hover:text-white transition-colors" />
         </a>

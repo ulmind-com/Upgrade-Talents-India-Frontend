@@ -4,8 +4,9 @@
 
 /* ════════════════════════════════════════════════════════════
    UPGRADE TALENTS INDIA — DESIGN SYSTEM
-   Theme A: "dark"  → near-black stage + neon magenta/violet
-   Theme B: "blue"  → electric royal-blue daylight (replaces white)
+   Strict brand palette across both themes: Orange · Black · White
+   Theme A: "dark"  → pure stage black + vibrant orange + white
+   Theme B: "light" / "blue" → crisp white + true black + brand orange
    ════════════════════════════════════════════════════════════ */
 
 @theme {
@@ -33,34 +34,34 @@
   --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
 }
 
-/* ── DARK THEME (default) ─────────────────────────────── */
+/* ── DARK THEME (default — Black · Orange · White) ────── */
 :root,
 :root[data-theme="dark"] {
-  --bg: #091124;
-  --bg-elevated: #0d1830;
-  --surface: #11203f;
-  --surface-2: #16284d;
-  --surface-glass: rgba(17, 32, 63, 0.55);
-  --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.18);
+  --bg: #070707;
+  --bg-elevated: #0e0e0e;
+  --surface: #141414;
+  --surface-2: #1c1c1c;
+  --surface-glass: rgba(18, 18, 18, 0.72);
+  --border: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.22);
 
-  --fg: #f5f7ff;
-  --fg-muted: #9aa6cc;
-  --fg-subtle: #6b7aa3;
+  --fg: #ffffff;
+  --fg-muted: #b3b3b3;
+  --fg-subtle: #808080;
 
   --primary: #ff6a2b;
   --primary-hover: #ff824d;
   --on-primary: #ffffff;
 
-  --accent: #ff8a3d;
-  --accent-hover: #ffa15c;
+  --accent: #ff6a2b;
+  --accent-hover: #ff824d;
   --on-accent: #ffffff;
 
-  --cyan: #38bdf8;
-  --lime: #c6ff3d;
+  --cyan: #ff8a3d;
+  --lime: #ff6a2b;
 
   --glow-a: #ff6a2b;
-  --glow-b: #ff9a4d;
+  --glow-b: #ff8a3d;
   --glow-c: #ffb067;
 
   --success: #22c55e;
@@ -68,66 +69,66 @@
   --danger: #ef4444;
 
   --ring: #ff6a2b;
-  --scrim: rgba(5, 10, 26, 0.78);
+  --scrim: rgba(0, 0, 0, 0.80);
 
-  --grad-brand: linear-gradient(115deg, #ff7a33 0%, #ff5e1f 45%, #e0390a 100%);
-  --grad-surface: linear-gradient(160deg, rgba(255, 122, 51, 0.14), rgba(255, 94, 31, 0.06) 55%, transparent);
-  --noise-opacity: 0.045;
-  --spot-1: rgba(255, 122, 51, 0.22);
-  --spot-2: rgba(255, 154, 77, 0.18);
-  --spot-3: rgba(56, 189, 248, 0.12);
+  --grad-brand: linear-gradient(115deg, #ff7a33 0%, #ff5e1f 50%, #ea580c 100%);
+  --grad-surface: linear-gradient(160deg, rgba(255, 106, 43, 0.14), rgba(255, 106, 43, 0.04) 55%, transparent);
+  --noise-opacity: 0.04;
+  --spot-1: rgba(255, 106, 43, 0.22);
+  --spot-2: rgba(255, 140, 66, 0.14);
+  --spot-3: rgba(255, 255, 255, 0.04);
 
   /* Aliases referenced by the competition lineup / skeleton UI. */
   --brand: var(--primary);
-  --surface-3: #1c3260;
+  --surface-3: #262626;
 }
 
-/* ── BLUE THEME (light counterpart — blue instead of white) ── */
+/* ── LIGHT THEME (White · Black · Orange) ─────────────── */
 :root[data-theme="blue"],
 :root[data-theme="light"] {
-  --bg: #fff7f1;
-  --bg-elevated: #fffaf6;
+  --bg: #ffffff;
+  --bg-elevated: #fafafa;
   --surface: #ffffff;
-  --surface-2: #fff0e6;
-  --surface-glass: rgba(255, 255, 255, 0.72);
-  --border: rgba(120, 60, 20, 0.12);
-  --border-strong: rgba(120, 60, 20, 0.26);
+  --surface-2: #f4f4f5;
+  --surface-glass: rgba(255, 255, 255, 0.85);
+  --border: rgba(0, 0, 0, 0.10);
+  --border-strong: rgba(0, 0, 0, 0.22);
 
-  --fg: #2a1810;
-  --fg-muted: #6b5546;
-  --fg-subtle: #957d6c;
+  --fg: #0a0a0a;
+  --fg-muted: #4a4a4a;
+  --fg-subtle: #737373;
 
-  --primary: #e8440f;
-  --primary-hover: #cf380a;
+  --primary: #ea580c;
+  --primary-hover: #c2410c;
   --on-primary: #ffffff;
 
-  --accent: #e0390a;
-  --accent-hover: #c42b03;
+  --accent: #ea580c;
+  --accent-hover: #c2410c;
   --on-accent: #ffffff;
 
-  --cyan: #0a8ca8;
-  --lime: #4e8f00;
+  --cyan: #ea580c;
+  --lime: #ea580c;
 
   --glow-a: #ff6a2b;
-  --glow-b: #ff8a3d;
-  --glow-c: #ffab52;
+  --glow-b: #ea580c;
+  --glow-c: #ff9a4d;
 
-  --success: #11804a;
-  --warning: #9a5a00;
-  --danger: #c01b1b;
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #dc2626;
 
-  --ring: #e8440f;
-  --scrim: rgba(60, 30, 12, 0.5);
+  --ring: #ea580c;
+  --scrim: rgba(0, 0, 0, 0.52);
 
-  --grad-brand: linear-gradient(115deg, #f0481c 0%, #e0390a 50%, #c42b03 100%);
-  --grad-surface: linear-gradient(160deg, rgba(240, 72, 28, 0.12), rgba(196, 43, 3, 0.05) 55%, transparent);
-  --noise-opacity: 0.025;
-  --spot-1: rgba(240, 72, 28, 0.2);
-  --spot-2: rgba(255, 122, 51, 0.16);
-  --spot-3: rgba(224, 57, 10, 0.1);
+  --grad-brand: linear-gradient(115deg, #ff7a33 0%, #ea580c 55%, #c2410c 100%);
+  --grad-surface: linear-gradient(160deg, rgba(234, 88, 12, 0.10), rgba(234, 88, 12, 0.03) 55%, transparent);
+  --noise-opacity: 0.02;
+  --spot-1: rgba(234, 88, 12, 0.14);
+  --spot-2: rgba(255, 106, 43, 0.10);
+  --spot-3: rgba(0, 0, 0, 0.04);
 
   --brand: var(--primary);
-  --surface-3: #ffe4d2;
+  --surface-3: #e7e7ea;
 }
 
 @theme inline {
@@ -380,22 +381,22 @@ p { text-wrap: pretty; overflow-wrap: anywhere; }
   color: #ffffff;
 }
 
-/* ── SIGNATURE HERO (dance stage) ────────────────────────
-   Deep red → magenta stage gradient with flowing ribbon lines.
-   The blue theme swaps the ramp to its own family.          */
+/* ── SIGNATURE HERO (Orange · Black · White stage) ───────
+   Cohesive Black → Burnt Orange → Vibrant Orange stage ramp
+   in BOTH dark and light themes.                            */
 
 :root,
 :root[data-theme="dark"] {
-  --stage-grad: linear-gradient(104deg, #e01830 0%, #c21034 20%, #a40f42 42%, #80114f 66%, #5e1257 86%, #4a1150 100%);
-  --stage-ribbon: rgba(12, 1, 7, 0.8);
-  --stage-bloom: rgba(255, 94, 120, 0.4);
+  --stage-grad: linear-gradient(112deg, #0a0a0a 0%, #160c07 28%, #7c2d12 62%, #c2410c 85%, #ea580c 100%);
+  --stage-ribbon: rgba(0, 0, 0, 0.72);
+  --stage-bloom: rgba(255, 106, 43, 0.36);
 }
 
 :root[data-theme="blue"],
 :root[data-theme="light"] {
-  --stage-grad: linear-gradient(104deg, #1340ff 0%, #2a2ee6 22%, #4723c8 46%, #5e1fa8 70%, #6a1d8c 100%);
-  --stage-ribbon: rgba(2, 4, 24, 0.72);
-  --stage-bloom: rgba(120, 170, 255, 0.4);
+  --stage-grad: linear-gradient(112deg, #111111 0%, #1c1008 26%, #9a3412 58%, #ea580c 84%, #ff6a2b 100%);
+  --stage-ribbon: rgba(0, 0, 0, 0.65);
+  --stage-bloom: rgba(255, 106, 43, 0.32);
 }
 
 .stage-bg { background: var(--stage-grad); }
@@ -478,14 +479,14 @@ p { text-wrap: pretty; overflow-wrap: anywhere; }
   pointer-events: none;
 }
 .glitch::before {
-  color: #22d3ee;
+  color: #ff8a3d;
   transform: translate3d(-3px, 0, 0);
   clip-path: polygon(0 2%, 100% 2%, 100% 28%, 0 28%);
   animation: glitch-a 3.4s steps(2, end) infinite;
   mix-blend-mode: screen;
 }
 .glitch::after {
-  color: #ff2e88;
+  color: #ffffff;
   transform: translate3d(3px, 0, 0);
   clip-path: polygon(0 62%, 100% 62%, 100% 88%, 0 88%);
   animation: glitch-b 2.8s steps(2, end) infinite;
@@ -522,32 +523,32 @@ p { text-wrap: pretty; overflow-wrap: anywhere; }
   .glitch::before, .glitch::after { animation: none; }
 }
 
-/* Gradient hairline under the events banner */
+/* Brand hairline under the events banner */
 .rainbow-rule {
-  background: linear-gradient(90deg, #6d4dff 0%, #a23bff 22%, #ff2e88 48%, #ff7a3d 68%, #22d3ee 100%);
+  background: linear-gradient(90deg, #0a0a0a 0%, #ea580c 28%, #ff6a2b 52%, #ffffff 78%, #ea580c 100%);
 }
 
 /* ── STREET / TICKET PAGE SYSTEM ─────────────────────────
-   Acid-green + black streetwear language for the ticket flow. */
+   Orange + Black + White streetwear language for the ticket flow. */
 
 :root,
 :root[data-theme="dark"] {
-  --acid: #bfff2e;
-  --acid-ink: #0a0a0a;
+  --acid: #ff6a2b;
+  --acid-ink: #ffffff;
   --street-bg: #0a0a0a;
-  --street-card: #1a1a1a;
-  --street-line: rgba(255, 255, 255, 0.28);
-  --street-red: #e3202a;
+  --street-card: #141414;
+  --street-line: rgba(255, 255, 255, 0.24);
+  --street-red: #ea580c;
 }
 
 :root[data-theme="blue"],
 :root[data-theme="light"] {
-  --acid: #38e8ff;
-  --acid-ink: #04121c;
-  --street-bg: #060d22;
-  --street-card: #0f1836;
-  --street-line: rgba(255, 255, 255, 0.26);
-  --street-red: #1b46ff;
+  --acid: #ea580c;
+  --acid-ink: #ffffff;
+  --street-bg: #0a0a0a;
+  --street-card: #141414;
+  --street-line: rgba(255, 255, 255, 0.24);
+  --street-red: #ea580c;
 }
 
 .font-street { font-family: var(--font-street); letter-spacing: 0.01em; }
@@ -598,18 +599,18 @@ p { text-wrap: pretty; overflow-wrap: anywhere; }
 
 :root,
 :root[data-theme="dark"] {
-  --theater-bg: #130b26;
-  --theater-deep: #0b0617;
-  --theater-pink: #e8336e;
-  --theater-pink-hover: #f04a81;
+  --theater-bg: #0a0a0a;
+  --theater-deep: #000000;
+  --theater-pink: #ff6a2b;
+  --theater-pink-hover: #ff824d;
 }
 
 :root[data-theme="blue"],
 :root[data-theme="light"] {
-  --theater-bg: #0d1540;
-  --theater-deep: #060c2b;
-  --theater-pink: #1b46ff;
-  --theater-pink-hover: #0f35e0;
+  --theater-bg: #111111;
+  --theater-deep: #000000;
+  --theater-pink: #ea580c;
+  --theater-pink-hover: #c2410c;
 }
 
 .theater-bg { background: var(--theater-bg); }
@@ -618,9 +619,9 @@ p { text-wrap: pretty; overflow-wrap: anywhere; }
 .stage-veil {
   background: linear-gradient(
     180deg,
-    rgba(11, 6, 23, 0.35) 0%,
-    rgba(11, 6, 23, 0.55) 45%,
-    rgba(11, 6, 23, 0.85) 100%
+    rgba(0, 0, 0, 0.35) 0%,
+    rgba(0, 0, 0, 0.56) 45%,
+    rgba(0, 0, 0, 0.88) 100%
   );
 }
 
@@ -1201,8 +1202,8 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 
 .cta-beacon--rose {
   color: #fff;
-  background: linear-gradient(90deg, #e11d48, #fb7185, #e11d48);
-  box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.7);
+  background: linear-gradient(90deg, #ea580c, #ff8a3d, #ea580c);
+  box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.7);
   animation: cta-breathe-rose 2.2s ease-in-out infinite;
 }
 
@@ -1224,8 +1225,8 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 }
 
 @keyframes cta-breathe-rose {
-  0%, 100% { box-shadow: 0 0 18px 0 rgba(225, 29, 72, 0.45); }
-  50% { box-shadow: 0 0 34px 6px rgba(225, 29, 72, 0.85); }
+  0%, 100% { box-shadow: 0 0 18px 0 rgba(234, 88, 12, 0.45); }
+  50% { box-shadow: 0 0 34px 6px rgba(255, 106, 43, 0.85); }
 }
 
 @keyframes cta-breathe-emerald {
@@ -1242,6 +1243,6 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
     display: none;
   }
   .cta-beacon--gold { box-shadow: 0 0 18px 0 rgba(251, 191, 36, 0.5); }
-  .cta-beacon--rose { box-shadow: 0 0 18px 0 rgba(225, 29, 72, 0.5); }
+  .cta-beacon--rose { box-shadow: 0 0 18px 0 rgba(234, 88, 12, 0.5); }
   .cta-beacon--emerald { box-shadow: 0 0 14px 0 rgba(16, 185, 129, 0.45); }
 }

@@ -161,7 +161,7 @@ export default function CompetitionHero({ comp }: CompetitionHeroProps) {
               </span>
             ) : lifecycle.isLive ? (
               <>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/25 px-3 py-1 text-[11px] font-bold text-rose-200 backdrop-blur-md animate-pulse">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/45 bg-orange-500/25 px-3 py-1 text-[11px] font-bold text-orange-200 backdrop-blur-md animate-pulse">
                   <span className="size-2 rounded-full bg-white animate-ping" />
                   <Radio className="size-3 text-rose-400" /> LIVE NOW
                 </span>
@@ -339,7 +339,7 @@ export default function CompetitionHero({ comp }: CompetitionHeroProps) {
                 <a
                   href="#register-action"
                   className="group relative isolate w-full sm:w-auto sm:min-w-[290px] inline-flex items-center justify-center gap-3 overflow-hidden rounded-2xl sm:rounded-full border border-amber-200/65 px-7 py-4 text-base sm:text-[17px] font-black uppercase tracking-wider text-white shadow-[0_12px_36px_-6px_rgba(249,115,22,0.85),0_0_0_1px_rgba(251,191,36,0.4)] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_16px_44px_-6px_rgba(249,115,22,0.95)] active:scale-[0.98]"
-                  style={{ background: "linear-gradient(135deg, #ff7a18 0%, #ff3d3d 52%, #e11d48 100%)" }}
+                  style={{ background: "linear-gradient(135deg, #ff8a3d 0%, #ff6a2b 52%, #ea580c 100%)" }}
                 >
                   {/* Continuous subtle sheen highlight so the CTA stands out immediately */}
                   <motion.span
@@ -358,7 +358,7 @@ export default function CompetitionHero({ comp }: CompetitionHeroProps) {
                 {lifecycle.isLive && (
                   <a
                     href="#contestants-section"
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl sm:rounded-full border border-rose-500/45 bg-rose-600/20 px-5 py-3.5 text-sm font-bold text-rose-100 backdrop-blur-md hover:bg-rose-600/35 transition-all active:scale-95"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl sm:rounded-full border border-orange-500/45 bg-orange-600/20 px-5 py-3.5 text-sm font-bold text-orange-100 backdrop-blur-md hover:bg-orange-600/35 transition-all active:scale-95"
                   >
                     <Radio className="size-4 text-rose-400 animate-pulse" />
                     <span>{isAudienceVotingOpen(comp, lifecycle) ? "Watch & Vote" : "Watch Live"}</span>
@@ -368,7 +368,7 @@ export default function CompetitionHero({ comp }: CompetitionHeroProps) {
             ) : lifecycle.isLive ? (
               <a
                 href="#contestants-section"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl sm:rounded-full px-7 py-3.5 text-sm font-black text-white bg-rose-600 hover:bg-rose-500 shadow-lg transition-all active:scale-95"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl sm:rounded-full px-7 py-3.5 text-sm font-black text-white bg-[#ff6a2b] hover:bg-[#ea580c] shadow-lg transition-all active:scale-95"
               >
                 <Radio className="size-4 animate-pulse" />
                 <span>{isAudienceVotingOpen(comp, lifecycle) ? "Watch & Score Live" : "Watch Live Scores"}</span>

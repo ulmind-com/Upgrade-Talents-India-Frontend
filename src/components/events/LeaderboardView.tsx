@@ -36,12 +36,12 @@ import PublicSubmissionsGallery from "@/components/events/PublicSubmissionsGalle
 const poppins = Poppins({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-lb-display", display: "swap" });
 const DISPLAY: React.CSSProperties = { fontFamily: "var(--font-lb-display), 'Inter', system-ui, sans-serif" };
 
-/* app palette */
-const RED = "#FF385C";
+/* brand palette: Orange · Black · White */
+const RED = "#FF6A2B";
 const OK = "#22C55E";
 const GOLD = "#F5C542";
-const MUTED = "#8A90A6";
-const RING = ["#06B6D4", "#EC4899", "#F59E0B", "#A855F7", "#3B82F6", "#10B981", "#F97316"];
+const MUTED = "#8A8A8A";
+const RING = ["#FF6A2B", "#EA580C", "#F59E0B", "#FFFFFF", "#FB923C", "#525252", "#FDBA74"];
 
 type Row = {
   rank?: number;
@@ -1037,7 +1037,7 @@ export default function LeaderboardView({
           <div
             className={cn(
               "flex items-center gap-3 rounded-2xl border bg-[var(--surface)] p-3.5 text-[13px] font-semibold text-[var(--fg)] shadow-2xl backdrop-blur-xl",
-              voteToast.tone === "success" ? "border-emerald-500/40" : "border-[#FF385C]/50"
+              voteToast.tone === "success" ? "border-emerald-500/40" : "border-[#FF6A2B]/50"
             )}
           >
             {voteToast.tone === "success" ? (
@@ -1103,7 +1103,7 @@ export default function LeaderboardView({
                     className={cn(
                       "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 text-xs font-bold transition-all active:scale-95",
                       on
-                        ? "border-[#FF385C] bg-[#FF385C] text-white shadow-sm"
+                        ? "border-[#FF6A2B] bg-[#FF6A2B] text-white shadow-sm"
                         : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--fg-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]"
                     )}
                   >
@@ -1165,7 +1165,7 @@ export default function LeaderboardView({
                     className={cn(
                       "flex h-[30px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[11.5px] font-bold transition",
                       on
-                        ? "border-[#FF385C] bg-[#FF385C]/15 text-[#E11D48] dark:text-[#FF385C]"
+                        ? "border-[#FF6A2B] bg-[#FF6A2B]/15 text-[#EA580C] dark:text-[#FF6A2B]"
                         : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-2)]"
                     )}
                     style={on ? { color: RED } : undefined}
@@ -1184,11 +1184,11 @@ export default function LeaderboardView({
               className={cn(
                 "flex h-[50px] items-center gap-2.5 rounded-2xl border pl-1.5 pr-2 transition shadow-sm",
                 searchFocused
-                  ? "border-[#FF385C]/65 bg-[var(--surface)] shadow-[0_0_14px_rgba(255,56,92,0.18)]"
+                  ? "border-[#FF6A2B]/65 bg-[var(--surface)] shadow-[0_0_14px_rgba(255,106,43,0.18)]"
                   : "border-[var(--border-strong)] bg-[var(--surface)]"
               )}
             >
-              <span className={cn("grid size-[38px] shrink-0 place-items-center rounded-xl", searchFocused ? "bg-[#FF385C]/[0.14]" : "bg-[var(--surface-2)]")}>
+              <span className={cn("grid size-[38px] shrink-0 place-items-center rounded-xl", searchFocused ? "bg-[#FF6A2B]/[0.14]" : "bg-[var(--surface-2)]")}>
                 <Search className="size-4" strokeWidth={2.4} style={{ color: searchFocused ? RED : "var(--fg-muted)" }} />
               </span>
               <input
@@ -1199,7 +1199,7 @@ export default function LeaderboardView({
                 placeholder="Search name, email or ID"
                 aria-label="Search contestants"
                 autoComplete="off"
-                className="min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-[var(--fg)] caret-[#FF385C] outline-none placeholder:text-[var(--fg-subtle)]"
+                className="min-w-0 flex-1 bg-transparent text-[14.5px] font-medium text-[var(--fg)] caret-[#FF6A2B] outline-none placeholder:text-[var(--fg-subtle)]"
               />
               {q.trim() ? (
                 <>
@@ -1228,17 +1228,17 @@ export default function LeaderboardView({
               className="mx-4 mb-2.5 flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-emerald-500/35 bg-[var(--surface)] p-3 shadow-sm sm:mx-6"
               style={{
                 backgroundImage: isLight
-                  ? "linear-gradient(135deg, rgba(124,58,237,0.08), rgba(16,185,129,0.08))"
-                  : "linear-gradient(135deg, rgba(124,58,237,0.22), rgba(16,185,129,0.12))",
+                  ? "linear-gradient(135deg, rgba(234,88,12,0.08), rgba(0,0,0,0.03))"
+                  : "linear-gradient(135deg, rgba(255,106,43,0.20), rgba(255,255,255,0.04))",
               }}
             >
               <div className="flex min-w-0 items-center gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-emerald-500/40 bg-emerald-500/15 text-base font-extrabold" style={{ ...DISPLAY, color: okInk }}>
+                <span className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-orange-500/40 bg-orange-500/15 text-base font-extrabold" style={{ ...DISPLAY, color: RED }}>
                   #{userContestantRow.rank ?? "—"}
                 </span>
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--fg)]">
-                    <UserCheck className="size-[13px] text-violet-500" /> Your Standing
+                    <UserCheck className="size-[13px] text-[#FF6A2B]" /> Your Standing
                   </p>
                   <p className="truncate text-[11px] text-[var(--fg-muted)]">
                     {userContestantRow.name || user?.name || "You"} • {fmt(userContestantRow.points ?? userContestantRow.final_score)} pts • {fmt(userContestantRow.audience_votes)} votes
@@ -1390,7 +1390,7 @@ export default function LeaderboardView({
                         <div
                           className={cn(
                             "grid grid-cols-[44px_1fr_64px_70px] items-center border-b border-[var(--border)] px-4 py-2.5 sm:px-6",
-                            isMe && "bg-[#FF385C]/[0.08]",
+                            isMe && "bg-[#FF6A2B]/[0.08]",
                             out && "opacity-55"
                           )}
                         >
@@ -1454,7 +1454,7 @@ export default function LeaderboardView({
                                 className={cn(
                                   "inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-[3px] text-[11.5px] font-bold transition active:scale-90",
                                   hasVoted
-                                    ? "cursor-default border-[#FF385C] bg-[#FF385C]/15 text-[#FF385C]"
+                                    ? "cursor-default border-[#FF6A2B] bg-[#FF6A2B]/15 text-[#FF6A2B]"
                                     : "border-emerald-500/35 bg-emerald-500/[0.12] hover:bg-emerald-500/20"
                                 )}
                                 style={!hasVoted ? { color: okInk } : undefined}
@@ -1462,7 +1462,7 @@ export default function LeaderboardView({
                                 {busy ? (
                                   <Loader2 className="size-3 animate-spin" />
                                 ) : (
-                                  <Heart className={cn("size-3", hasVoted && "fill-[#FF385C]")} />
+                                  <Heart className={cn("size-3", hasVoted && "fill-[#FF6A2B]")} />
                                 )}
                                 {fmt(r.audience_votes)}
                               </button>

@@ -50,28 +50,27 @@ const FADE = 1;        // crossfade between clips, in seconds
 
 const CSS = `
 /* ── tokens ─────────────────────────────────────────────────────────
-   The footer tracks the site's own themes: "dark" is the deep navy
-   night, "blue" is the warm paper daytime. Each one carries an rgb
-   triple too, so the haze and fog can fade out to the same colour. */
+   The footer tracks the site's Orange · Black · White palette in
+   both Dark (true stage black) and Light (crisp white). */
 .dfoot{
-  --paper:#091124;  --paper-rgb:9 17 36;
-  --ink:#f5f7ff;
-  --body:#9aa6cc;
-  --muted:#6b7aa3;
-  --mist:#0d1830;   --mist-rgb:13 24 48;
-  --list-fg:#dde3f5;
+  --paper:#070707;  --paper-rgb:7 7 7;
+  --ink:#ffffff;
+  --body:#b3b3b3;
+  --muted:#808080;
+  --mist:#111111;   --mist-rgb:17 17 17;
+  --list-fg:#e5e5e5;
   --line:255 255 255;
-  --chip-bg:rgb(255 255 255 / .07);
-  --chip-line:rgb(255 255 255 / .16);
-  --mark-bg:linear-gradient(to bottom,#f4f6ff,#d9e0ff 55%);
-  --mark-fg:#0b1226;
-  --cta-bg:#f5f7ff;
-  --cta-fg:#0b1226;
-  --cta-bg-hover:#ffffff;
-  --glass-fill:rgb(196 208 255 / .20);
-  --glass-grad:linear-gradient(to bottom,rgb(255 255 255 / .58),rgb(168 182 240 / .24) 48%,rgb(255 255 255 / .42));
-  --glass-rim:rgb(255 255 255 / .35);
-  --glass-halo:rgb(150 170 255 / .40);
+  --chip-bg:rgb(255 255 255 / .08);
+  --chip-line:rgb(255 255 255 / .18);
+  --mark-bg:linear-gradient(to bottom,#ff8a3d,#ea580c 60%);
+  --mark-fg:#ffffff;
+  --cta-bg:#ff6a2b;
+  --cta-fg:#ffffff;
+  --cta-bg-hover:#ea580c;
+  --glass-fill:rgb(255 255 255 / .14);
+  --glass-grad:linear-gradient(to bottom,rgb(255 255 255 / .46),rgb(255 106 43 / .24) 48%,rgb(255 255 255 / .30));
+  --glass-rim:rgb(255 255 255 / .32);
+  --glass-halo:rgb(255 106 43 / .40);
 
   --dfont:"Inter",system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
   --u: min(100vw / 1440, 100vh / 672);
@@ -84,24 +83,24 @@ const CSS = `
 
 :root[data-theme="blue"] .dfoot,
 :root[data-theme="light"] .dfoot{
-  --paper:#fff7f1;  --paper-rgb:255 247 241;
-  --ink:#2a1810;
-  --body:#6b5546;
-  --muted:#957d6c;
-  --mist:#fff0e6;   --mist-rgb:255 240 230;
-  --list-fg:#2b1b11;
-  --line:120 60 20;
-  --chip-bg:rgb(255 255 255 / .85);
-  --chip-line:rgb(120 60 20 / .22);
-  --mark-bg:linear-gradient(to bottom,#2b2b2b,#0a0a0a 55%);
+  --paper:#ffffff;  --paper-rgb:255 255 255;
+  --ink:#0a0a0a;
+  --body:#4a4a4a;
+  --muted:#737373;
+  --mist:#f4f4f5;   --mist-rgb:244 244 245;
+  --list-fg:#171717;
+  --line:0 0 0;
+  --chip-bg:rgb(255 255 255 / .90);
+  --chip-line:rgb(0 0 0 / .16);
+  --mark-bg:linear-gradient(to bottom,#262626,#0a0a0a 55%);
   --mark-fg:#ffffff;
-  --cta-bg:#1a1008;
-  --cta-fg:#fff7f1;
-  --cta-bg-hover:#332016;
-  --glass-fill:rgb(42 24 16 / .22);
-  --glass-grad:linear-gradient(to bottom,rgb(42 24 16 / .30),rgb(232 68 15 / .20) 48%,rgb(42 24 16 / .16));
-  --glass-rim:rgb(42 24 16 / .35);
-  --glass-halo:rgb(232 68 15 / .25);
+  --cta-bg:#0a0a0a;
+  --cta-fg:#ffffff;
+  --cta-bg-hover:#ea580c;
+  --glass-fill:rgb(0 0 0 / .14);
+  --glass-grad:linear-gradient(to bottom,rgb(0 0 0 / .26),rgb(234 88 12 / .24) 48%,rgb(0 0 0 / .16));
+  --glass-rim:rgb(0 0 0 / .28);
+  --glass-halo:rgb(234 88 12 / .28);
 }
 
 :root[data-theme="blue"] .dfoot__video,

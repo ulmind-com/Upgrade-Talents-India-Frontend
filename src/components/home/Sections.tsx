@@ -448,11 +448,11 @@ function TestimonialAvatar({ src, name, index }: { src?: string | null; name: st
 
   if (!canShowImg) {
     const avatarGradients = [
-      "from-amber-500/25 to-orange-600/35 text-amber-500 border-amber-500/40",
-      "from-purple-500/25 to-indigo-600/35 text-purple-400 border-purple-500/40",
-      "from-rose-500/25 to-pink-600/35 text-rose-400 border-rose-500/40",
-      "from-emerald-500/25 to-teal-600/35 text-emerald-400 border-emerald-500/40",
-      "from-cyan-500/25 to-blue-600/35 text-cyan-400 border-cyan-500/40",
+      "from-orange-500/25 to-orange-600/35 text-orange-500 border-orange-500/40",
+      "from-neutral-500/20 to-neutral-700/30 text-neutral-700 dark:text-white border-neutral-400/40",
+      "from-orange-400/20 to-orange-700/30 text-orange-600 dark:text-orange-400 border-orange-500/35",
+      "from-neutral-400/20 to-neutral-600/30 text-neutral-800 dark:text-neutral-200 border-neutral-400/35",
+      "from-orange-600/20 to-black/30 text-orange-500 border-orange-500/40",
     ];
     const grad = avatarGradients[index % avatarGradients.length];
 

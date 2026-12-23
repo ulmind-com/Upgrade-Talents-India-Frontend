@@ -180,12 +180,12 @@ export default function Navbar({ brandName = "UPGRADE TALENTS INDIA", logo }: { 
                 className="h-8 sm:h-9 md:h-10 lg:h-11 w-auto object-contain transition-all duration-300 group-hover:opacity-90 group-hover:scale-105"
               />
               {isJudge && (
-                <span className="rounded-md bg-purple-500/15 border border-purple-500/30 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1">
+                <span className="rounded-md bg-orange-500/15 border border-orange-500/35 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-300 flex items-center gap-1">
                   <Gavel className="size-3" /> Judge
                 </span>
               )}
               {isVolunteer && (
-                <span className="rounded-md bg-cyan-500/15 border border-cyan-500/30 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1">
+                <span className="rounded-md bg-neutral-500/15 border border-neutral-500/30 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-200 flex items-center gap-1">
                   <ScanLine className="size-3" /> Scanner
                 </span>
               )}

@@ -14,14 +14,14 @@ const ROTATE_MS = 4500;
 /** Thumbnails visible in the rail at any moment. */
 const RAIL_SIZE = 3;
 
-/* Glowing colour dots along the bottom-left edge, as in the reference. */
+/* Brand dots along the bottom-left edge: Orange · White · Soft Amber. */
 const BUBBLES = [
-  { c: "#ff86d4", s: 20, x: 3.2, d: 0 },
-  { c: "#ff8f83", s: 20, x: 7.0, d: 0.7 },
-  { c: "#4fe0a6", s: 34, x: 11.2, d: 1.4 },
-  { c: "#ffd45e", s: 18, x: 15.6, d: 2.1 },
-  { c: "#c3b2ff", s: 38, x: 19.4, d: 0.9 },
-  { c: "#6fd4ff", s: 20, x: 24.2, d: 2.6 },
+  { c: "#ff6a2b", s: 20, x: 3.2, d: 0 },
+  { c: "#ff9a4d", s: 20, x: 7.0, d: 0.7 },
+  { c: "#ffffff", s: 32, x: 11.2, d: 1.4 },
+  { c: "#ffb067", s: 18, x: 15.6, d: 2.1 },
+  { c: "#ea580c", s: 36, x: 19.4, d: 0.9 },
+  { c: "#fed7aa", s: 20, x: 24.2, d: 2.6 },
 ];
 
 type Shot = {
@@ -238,7 +238,7 @@ export default function Hero({
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-[5] lg:hidden"
-        style={{ background: "linear-gradient(180deg, rgba(36,2,18,0.48) 0%, rgba(36,2,18,0.42) 45%, rgba(30,2,22,0.78) 100%)" }}
+        style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.42) 45%, rgba(0,0,0,0.82) 100%)" }}
       />
 
       {/* ── Desktop Left Poster Showcase (uncropped for 720x920 & any aspect ratio) ── */}
@@ -372,7 +372,7 @@ export default function Hero({
 
                       {/* Live / Status Badge */}
                       {shot.isLive ? (
-                        <span className="absolute left-1.5 top-1.5 z-10 flex items-center gap-1 rounded-full bg-rose-600/95 px-2 py-0.5 text-[8.5px] font-bold uppercase tracking-wider text-white shadow-md backdrop-blur-md animate-pulse">
+                        <span className="absolute left-1.5 top-1.5 z-10 flex items-center gap-1 rounded-full bg-[#ff6a2b] px-2 py-0.5 text-[8.5px] font-bold uppercase tracking-wider text-white shadow-md backdrop-blur-md animate-pulse">
                           <span className="size-1.5 rounded-full bg-white animate-ping" /> LIVE
                         </span>
                       ) : shot.isRegOpen ? (

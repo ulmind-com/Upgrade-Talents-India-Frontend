@@ -301,7 +301,7 @@ export default function PublicSubmissionsGallery({
           <div className="flex items-center gap-2">
             <SectionLabel>Submitted Entries &amp; Public Voting</SectionLabel>
             {isGalleryPublished && canVoteEffective ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
+              <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/20 px-2.5 py-0.5 text-[10px] font-bold text-orange-700 dark:text-orange-300">
                 <Radio className="size-2.5 animate-pulse" /> Gallery Voting Open
               </span>
             ) : isGalleryPublished && votingStatusLabel === "ENDED" ? (
@@ -321,8 +321,8 @@ export default function PublicSubmissionsGallery({
           </div>
 
           {!hideLiveVotes && typeof galleryData?.total_votes === "number" && galleryData.total_votes > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-pink-500/30 bg-pink-500/10 px-3 py-1 text-[11px] font-bold text-pink-700 dark:text-pink-300">
-              <Heart className="size-3 fill-pink-500 text-pink-500" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1 text-[11px] font-bold text-orange-700 dark:text-orange-300">
+              <Heart className="size-3 fill-[#ff6a2b] text-[#ff6a2b]" />
               {new Intl.NumberFormat("en-IN").format(galleryData.total_votes)} Total Votes
             </span>
           )}
@@ -335,7 +335,7 @@ export default function PublicSubmissionsGallery({
           </div>
         ) : !isGalleryPublished && submissions.length === 0 ? (
           <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface-2)]/50 p-7 text-center">
-            <div className="mb-2.5 grid size-11 place-items-center rounded-2xl bg-[var(--surface)] text-pink-500 shadow-xs">
+            <div className="mb-2.5 grid size-11 place-items-center rounded-2xl bg-[var(--surface)] text-[#ff6a2b] shadow-xs">
               <Clock className="size-5" />
             </div>
             <p className="text-sm font-bold text-[var(--fg)]">Entries Awaiting Admin Publish</p>
@@ -447,7 +447,7 @@ export default function PublicSubmissionsGallery({
                         ) : media.kind === "image" && media.url ? (
                           PDF_EXT_RE.test(media.url) ? (
                             <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2.5 bg-slate-950 p-4 text-center">
-                              <span className="rounded-lg border border-pink-400/30 bg-pink-500/20 px-2.5 py-1 text-[10px] font-black uppercase text-pink-200">
+                              <span className="rounded-lg border border-orange-400/35 bg-orange-500/20 px-2.5 py-1 text-[10px] font-black uppercase text-orange-200">
                                 PDF Artwork
                               </span>
                               <a
@@ -485,7 +485,7 @@ export default function PublicSubmissionsGallery({
                             </div>
                           ) : (
                             <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2.5 bg-slate-950 p-4 text-center">
-                              <span className="rounded-lg border border-violet-400/30 bg-violet-500/20 px-2.5 py-1 text-[10px] font-black uppercase text-violet-200">
+                              <span className="rounded-lg border border-orange-400/30 bg-orange-500/20 px-2.5 py-1 text-[10px] font-black uppercase text-orange-200">
                                 {(media.url.split("?")[0].split(".").pop() || "ART").toUpperCase()} File
                               </span>
                               <a
@@ -518,8 +518,8 @@ export default function PublicSubmissionsGallery({
                             />
                           </div>
                         ) : media.kind === "audio" && media.url ? (
-                          <div className="flex aspect-[16/9] flex-col items-center justify-center gap-3 bg-gradient-to-br from-violet-950/80 via-slate-950 to-indigo-950/80 p-5">
-                            <div className="grid size-11 place-items-center rounded-2xl bg-violet-500/20 text-violet-300 border border-violet-400/30">
+                          <div className="flex aspect-[16/9] flex-col items-center justify-center gap-3 bg-gradient-to-br from-neutral-900 via-black to-orange-950/50 p-5">
+                            <div className="grid size-11 place-items-center rounded-2xl bg-orange-500/20 text-orange-300 border border-orange-400/30">
                               <Music className="size-5" />
                             </div>
                             <audio controls preload="metadata" src={media.url} className="w-full max-w-xs h-9" />
@@ -624,14 +624,14 @@ export default function PublicSubmissionsGallery({
                                 className={cn(
                                   "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95",
                                   hasVotedHere
-                                    ? "border border-rose-500/40 bg-rose-500/20 text-rose-700 dark:text-rose-300 cursor-default"
-                                    : "border border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500 hover:text-white"
+                                    ? "border border-orange-500/45 bg-orange-500/20 text-orange-700 dark:text-orange-300 cursor-default"
+                                    : "border border-orange-500/55 bg-orange-500/10 text-orange-700 dark:text-orange-300 hover:bg-[#ff6a2b] hover:text-white"
                                 )}
                               >
                                 {isBusyHere ? (
                                   <Loader2 className="size-3.5 animate-spin" />
                                 ) : (
-                                  <Heart className={cn("size-3.5", hasVotedHere ? "fill-rose-500 text-rose-500" : "")} />
+                                  <Heart className={cn("size-3.5", hasVotedHere ? "fill-[#ff6a2b] text-[#ff6a2b]" : "")} />
                                 )}
                                 <span>{hasVotedHere ? "Voted" : "Vote"}</span>
                               </button>

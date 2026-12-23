@@ -600,16 +600,16 @@ function DesktopStudioShowcase({ slots }: { slots: Slot[] }) {
                 <source src="/assets/dance2.mp4" type="video/mp4" />
               </video>
               {/* Subtle tint overlay for text contrast and stage harmony */}
-              <div className="absolute inset-0 bg-[#0b1124]/20" />
+              <div className="absolute inset-0 bg-black/25" />
             </div>
 
             {/* Glowing neon border preserving the iconic X-shape curvature */}
             <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 size-full overflow-visible">
               <defs>
                 <linearGradient id="sparkle-border-glow" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#fca34d" stopOpacity="0.9" />
-                  <stop offset="50%" stopColor="#8b5cf6" stopOpacity="0.8" />
-                  <stop offset="100%" stopColor="#ec4899" stopOpacity="0.9" />
+                  <stop offset="0%" stopColor="#ff8a3d" stopOpacity="0.95" />
+                  <stop offset="50%" stopColor="#ff6a2b" stopOpacity="0.85" />
+                  <stop offset="100%" stopColor="#ffffff" stopOpacity="0.9" />
                 </linearGradient>
               </defs>
               <path
