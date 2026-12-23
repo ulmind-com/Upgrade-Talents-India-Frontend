@@ -16,6 +16,7 @@ import {
   SiLinkedin,
 } from "@/components/common/SocialIcons";
 import { useTheme } from "@/components/motion/Providers";
+import BrandLogo from "@/components/ui/BrandLogo";
 import { istParts } from "@/lib/utils";
 
 type Props = {
@@ -456,10 +457,10 @@ export default function Footer({ brandName = "UPGRADE TALENTS INDIA", tagline, c
         <div className="dfoot__content">
           <div className="dbrand">
             <Link href="/" className="dbrand__logo" aria-label={`${brandName} home`}>
-              <img
+              <BrandLogo
                 src={logoSrc}
                 alt={brandName}
-                className="h-8 md:h-10 w-auto object-contain transition-opacity duration-300"
+                imgClassName="h-8 md:h-10 w-auto object-contain transition-opacity duration-300"
               />
             </Link>
 

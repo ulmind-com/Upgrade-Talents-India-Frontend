@@ -16,6 +16,7 @@ import { Button, Magnetic } from "@/components/ui/Primitives";
 import { useAuth, useTheme } from "@/components/motion/Providers";
 import { cn, isUsableImageUrl } from "@/lib/utils";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
+import BrandLogo from "@/components/ui/BrandLogo";
 
 const NAV = [
   { label: "Home", href: "/" },
@@ -174,10 +175,10 @@ export default function Navbar({ brandName = "UPGRADE TALENTS INDIA", logo }: { 
           >
             {/* Brand */}
             <Link href={brandHref} className="group flex shrink-0 items-center gap-2 sm:gap-2.5" aria-label={`${brandName} home`}>
-              <img
+              <BrandLogo
                 src={logoSrc}
                 alt={brandName}
-                className="h-8 sm:h-9 md:h-10 lg:h-11 w-auto object-contain transition-all duration-300 group-hover:opacity-90 group-hover:scale-105"
+                imgClassName="h-8 sm:h-9 md:h-10 lg:h-11 w-auto object-contain transition-all duration-300 group-hover:opacity-90 group-hover:scale-105"
               />
               {isJudge && (
                 <span className="rounded-md bg-orange-500/15 border border-orange-500/35 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-300 flex items-center gap-1">
@@ -509,10 +510,10 @@ export default function Navbar({ brandName = "UPGRADE TALENTS INDIA", logo }: { 
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
             >
               <div className="flex items-center justify-between">
-                <img
+                <BrandLogo
                   src={logoSrc}
                   alt={brandName}
-                  className="h-9 w-auto object-contain"
+                  imgClassName="h-9 w-auto object-contain"
                 />
                 <button
                   onClick={() => setOpen(false)}
