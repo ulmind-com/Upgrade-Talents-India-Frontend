@@ -257,8 +257,35 @@ export default function PublicSubmissionsGallery({
   }, [submissions, selectedCategory, search]);
 
   const canVoteEffective = Boolean(
-    isVotingOpen && (galleryData ? galleryData.can_vote !== false : true)
+    isVotingOpen &&
+      (galleryData
+        ? galleryData.can_vote !== false &&
+          String(galleryData.voting_status || "").toUpperCase() !== "ENDED" &&
+          String(galleryData.voting_status || "").toUpperCase() !== "CLOSED"
+        : true)
   );
+  const votingStatusLabel = String(galleryData?.voting_status || comp?.voting_status || "").toUpperCase();
+  const votingEndsAt = galleryData?.voting_ends_at || comp?.voting_ends_at || null;
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  useEffect(() => {
+    if (!votingEndsAt || !canVoteEffective) return;
+    const t = setInterval(() => setNowMs(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, [votingEndsAt, canVoteEffective]);
+  const votingCountdownText = useMemo(() => {
+    if (!votingEndsAt) return null;
+    const endMs = new Date(votingEndsAt).getTime();
+    if (!Number.isFinite(endMs)) return null;
+    const diff = endMs - nowMs;
+    if (diff <= 0) return "Voting Ended";
+    const totalMins = Math.floor(diff / 60000);
+    const days = Math.floor(totalMins / (60 * 24));
+    const hrs = Math.floor((totalMins % (60 * 24)) / 60);
+    const mins = totalMins % 60;
+    if (days > 0) return `${days}d ${hrs}h left to vote`;
+    if (hrs > 0) return `${hrs}h ${mins}m left to vote`;
+    return `${Math.max(1, mins)}m left to vote`;
+  }, [votingEndsAt, nowMs]);
 
   // If this competition has no published submissions AND does not expect a gallery, keep hidden
   if (!loading && !isGalleryPublished && submissions.length === 0 && !expectsVisualGallery) {
@@ -275,11 +302,20 @@ export default function PublicSubmissionsGallery({
               <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
                 <Radio className="size-2.5 animate-pulse" /> Gallery Voting Open
               </span>
+            ) : isGalleryPublished && votingStatusLabel === "ENDED" ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                <Clock className="size-2.5" /> Voting Ended
+              </span>
             ) : isGalleryPublished ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                 <Sparkles className="size-2.5" /> Published Gallery
               </span>
             ) : null}
+            {votingCountdownText && canVoteEffective && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                <Clock className="size-2.5" /> {votingCountdownText}
+              </span>
+            )}
           </div>
 
           {!hideLiveVotes && typeof galleryData?.total_votes === "number" && galleryData.total_votes > 0 && (
@@ -402,7 +438,11 @@ export default function PublicSubmissionsGallery({
                     >
                       {/* Media Stage */}
                       <div className="relative bg-black/90 border-b border-[var(--border)]">
-                        {media.kind === "image" && media.url ? (
+                        {entry?.media_deleted ? (
+                          <div className="flex aspect-[4/3] items-center justify-center bg-slate-950/90 p-5 text-center text-xs text-white/60">
+                            <span>Media archived after voting</span>
+                          </div>
+                        ) : media.kind === "image" && media.url ? (
                           <div className="group relative aspect-[4/3] w-full overflow-hidden bg-slate-950">
                             <img
                               src={media.url}

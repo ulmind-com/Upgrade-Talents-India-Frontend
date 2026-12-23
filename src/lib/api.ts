@@ -366,6 +366,15 @@ export type EventItem = {
   event_status?: "upcoming" | "live" | "completed" | "cancelled";
   registration_enabled?: boolean;
   ticket_enabled?: boolean;
+  cash_on_venue_enabled?: boolean;
+  you_should_know?: string | null;
+  terms_and_conditions?: string | null;
+  connect_with_us?: {
+    facebook?: string | null;
+    instagram?: string | null;
+    twitter?: string | null;
+    linkedin?: string | null;
+  } | null;
   registered_count?: number;
   display_order?: number;
 };

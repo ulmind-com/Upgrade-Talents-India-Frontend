@@ -69,7 +69,15 @@ type Comp = {
   participation_fee?: number;
   fee?: number;
   currency?: string;
-  voting_status?: "OPEN" | "CLOSED";
+  voting_status?: "OPEN" | "CLOSED" | "ENDED" | "UPCOMING";
+  voting_duration_days?: number | null;
+  voting_time?: number | null;
+  voting_starts_at?: string | null;
+  voting_ends_at?: string | null;
+  voting_remaining_seconds?: number | null;
+  can_vote?: boolean;
+  can_publish_submissions?: boolean;
+  submissions_published_at?: string | null;
   judging_status?: "OPEN" | "CLOSED";
   result_status?: "PENDING" | "APPROVED" | "PUBLISHED";
   results_published?: boolean;
@@ -775,9 +783,14 @@ export default function CompetitionDetail({
   // backend. Treat the stage as closed so no one is shown "On Stage" after the end.
   const stageConcluded =
     isResultsPublished || lifecycle.isEnded || comp.judging_status === "CLOSED";
+  const backendVotingStatus = String(comp.voting_status || "").toUpperCase();
+  const votingWindowAllows =
+    typeof comp.can_vote === "boolean"
+      ? comp.can_vote
+      : backendVotingStatus !== "CLOSED" && backendVotingStatus !== "ENDED" && backendVotingStatus !== "UPCOMING";
   const isVotingOpen = Boolean(
     comp.audience_voting_enabled !== false &&
-    comp.voting_status !== "CLOSED" &&
+    votingWindowAllows &&
     !isResultsPublished &&
     (isArtComp ? isArtGalleryPublished : !lifecycle.isEnded)
   );

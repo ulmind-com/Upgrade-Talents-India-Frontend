@@ -461,6 +461,13 @@ export default function BookingFlow({
   const [attendeeNames, setAttendeeNames] = useState<string[]>([]);
   const attendeeInputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<"ONLINE" | "CASH">("ONLINE");
+  const cashOnVenueAllowed = event.cash_on_venue_enabled !== false;
+
+  useEffect(() => {
+    if (!cashOnVenueAllowed && paymentMethod === "CASH") {
+      setPaymentMethod("ONLINE");
+    }
+  }, [cashOnVenueAllowed, paymentMethod]);
 
   const [submitting, setSubmitting] = useState(false);
   // True during the short post-payment verification window (Razorpay captured →
@@ -817,7 +824,7 @@ export default function BookingFlow({
       const holderNames = selectedSeats.map((_, i) => (attendeeNames[i] || "").trim() || user?.name || `Guest ${i + 1}`);
       const primaryCategory = selectedSeats[0]?.tierName || event.categories?.[0]?.name || "General";
       const seatIds = selectedSeats.map((s) => s.seatId);
-      const chosenPaymentMode = totalAmount > 0 ? paymentMethod : "ONLINE";
+      const chosenPaymentMode = totalAmount > 0 && cashOnVenueAllowed ? paymentMethod : "ONLINE";
 
       const booking = await bookingsApi.create({
         event_id: event._id,
@@ -1763,7 +1770,7 @@ export default function BookingFlow({
                     <label className="font-mono text-xs uppercase tracking-wider text-[var(--fg)] font-semibold block mb-3">
                       Select Payment Method:
                     </label>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className={cn("grid gap-4", cashOnVenueAllowed ? "grid-cols-2" : "grid-cols-1")}>
                       <button
                         type="button"
                         onClick={() => setPaymentMethod("ONLINE")}
@@ -1779,20 +1786,22 @@ export default function BookingFlow({
                         <span className="font-mono text-[10px] text-[var(--fg-subtle)] mt-0.5">UPI / QR, Cards, NetBanking</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod("CASH")}
-                        className={cn(
-                          "flex flex-col items-center justify-center p-4 rounded-2xl border text-center transition-all cursor-pointer",
-                          paymentMethod === "CASH"
-                            ? "border-amber-500 bg-amber-500/12 text-[var(--fg)] shadow-[0_0_20px_rgba(251,191,36,0.18)]"
-                            : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg-muted)] hover:border-[var(--border-strong)]"
-                        )}
-                      >
-                        <Banknote className="size-6 mb-1.5 text-amber-500" />
-                        <span className="font-mono text-xs font-bold uppercase text-[var(--fg)]">Cash Spot Pass</span>
-                        <span className="font-mono text-[10px] text-[var(--fg-subtle)] mt-0.5">Pay in Cash at Venue Gate</span>
-                      </button>
+                      {cashOnVenueAllowed && (
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMethod("CASH")}
+                          className={cn(
+                            "flex flex-col items-center justify-center p-4 rounded-2xl border text-center transition-all cursor-pointer",
+                            paymentMethod === "CASH"
+                              ? "border-amber-500 bg-amber-500/12 text-[var(--fg)] shadow-[0_0_20px_rgba(251,191,36,0.18)]"
+                              : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg-muted)] hover:border-[var(--border-strong)]"
+                          )}
+                        >
+                          <Banknote className="size-6 mb-1.5 text-amber-500" />
+                          <span className="font-mono text-xs font-bold uppercase text-[var(--fg)]">Cash Spot Pass</span>
+                          <span className="font-mono text-[10px] text-[var(--fg-subtle)] mt-0.5">Pay in Cash at Venue Gate</span>
+                        </button>
+                      )}
                     </div>
                   </>
                 )}
@@ -1964,6 +1973,69 @@ export default function BookingFlow({
                 <span className="font-bold text-xs text-[var(--fg)] mt-0.5 block">QR Scan Pass</span>
               </div>
             </div>
+
+            {/* Optional Backend-Driven Event Information Fields */}
+            {(() => {
+              const youShouldKnow = String(event.you_should_know || "").trim();
+              const termsText = String(event.terms_and_conditions || "").trim();
+              const cwu = event.connect_with_us && typeof event.connect_with_us === "object" ? event.connect_with_us : null;
+              const socials = [
+                { label: "Facebook", url: cwu?.facebook?.trim() },
+                { label: "Instagram", url: cwu?.instagram?.trim() },
+                { label: "X (Twitter)", url: cwu?.twitter?.trim() },
+                { label: "LinkedIn", url: cwu?.linkedin?.trim() },
+              ].filter((s): s is { label: string; url: string } => Boolean(s.url));
+
+              if (!youShouldKnow && !termsText && socials.length === 0) return null;
+
+              return (
+                <div className="mt-8 space-y-5">
+                  {youShouldKnow && (
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
+                      <h3 className="font-street text-lg font-bold uppercase text-[var(--fg)] mb-2.5 flex items-center gap-2">
+                        <Info className="size-4 text-amber-500" /> You Should Know
+                      </h3>
+                      <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--fg-muted)]">
+                        {youShouldKnow}
+                      </p>
+                    </div>
+                  )}
+
+                  {socials.length > 0 && (
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
+                      <h3 className="font-street text-lg font-bold uppercase text-[var(--fg)] mb-3">
+                        Connect With Us
+                      </h3>
+                      <div className="flex flex-wrap gap-2.5">
+                        {socials.map((s) => (
+                          <a
+                            key={s.label}
+                            href={s.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-bold text-[var(--fg)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
+                          >
+                            {s.label}
+                            <ChevronRight className="size-3.5" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {termsText && (
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
+                      <h3 className="font-street text-lg font-bold uppercase text-[var(--fg)] mb-2.5 flex items-center gap-2">
+                        <ShieldCheck className="size-4 text-[var(--primary)]" /> Terms &amp; Conditions
+                      </h3>
+                      <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--fg-muted)]">
+                        {termsText}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </section>
 
