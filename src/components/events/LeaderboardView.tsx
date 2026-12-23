@@ -236,7 +236,22 @@ export default function LeaderboardView({
     publicApi
       .competition(compId)
       .then((d: any) => {
-        if (alive && d) setCompDetail(d);
+        if (!alive || !d) return;
+        setCompDetail(d);
+        const explicitPub =
+          d.score_visible_for_public !== undefined
+            ? Boolean(d.score_visible_for_public)
+            : d.results_published !== undefined
+            ? Boolean(d.results_published)
+            : undefined;
+        if (explicitPub === false) {
+          setIsScorePublic(false);
+          setRows([]);
+          setCategoryLeaderboards({});
+          boardCacheRef.current.delete(compId);
+        } else if (explicitPub === true) {
+          setIsScorePublic(true);
+        }
       })
       .catch(() => {});
     return () => {
@@ -865,76 +880,6 @@ export default function LeaderboardView({
   const hasAnyPublicPoints = data.some(
     (r) => Number(r.final_score ?? r.points ?? r.judge_score ?? r.audience_votes ?? 0) > 0
   );
-
-  // When a vote-only competition is published but the backend's /leaderboard snapshot is stale at 0 votes,
-  // hydrate the real live vote counts & rankings directly from /api/public/competitions/{id}/submissions.
-  useEffect(() => {
-    if (!compId || !isScorePublic || rows.length === 0) return;
-    const isVoteOnly =
-      (activeComp as any)?.judge_scoring_enabled === false ||
-      String(rows[0]?.ranking_mode || "").toUpperCase() === "AUDIENCE_VOTING_ONLY";
-    if (!isVoteOnly) return;
-    const anyLbPoints = rows.some(
-      (r) => Number(r.final_score ?? r.points ?? r.judge_score ?? r.audience_votes ?? 0) > 0
-    );
-    if (anyLbPoints) return;
-
-    let alive = true;
-    publicApi
-      .submissionsGallery(compId, { sort_by: "votes", limit: 200 })
-      .then((gal: any) => {
-        if (!alive || !gal || !Array.isArray(gal.submissions) || !gal.submissions.length) return;
-        const maxVotes = gal.submissions.reduce(
-          (m: number, s: any) => Math.max(m, Number(s?.audience_votes ?? s?.vote_count ?? 0)),
-          0
-        );
-        if (maxVotes <= 0) return;
-
-        const mapped: Row[] = gal.submissions
-          .map((s: any) => {
-            const votes = Number(s?.audience_votes ?? s?.vote_count ?? 0);
-            const normScore = Number(((votes / maxVotes) * 100).toFixed(2));
-            const pid = String(s.participant_id || s.submission_id || s._id || "");
-            return {
-              participant_id: pid,
-              email: pid.includes("@") ? pid : undefined,
-              name: s.user_name || s.name || "Contestant",
-              profile_photo: s.profile_photo,
-              category: s.category || "General",
-              audience_votes: votes,
-              raw_audience_votes: votes,
-              judge_score: 0,
-              raw_judge_score: 0,
-              final_score: normScore,
-              points: normScore,
-              is_verified: Boolean(s.is_verified || s.verified_badge),
-              verified_badge: Boolean(s.verified_badge || s.is_verified),
-              ranking_mode: "AUDIENCE_VOTING_ONLY",
-              audience_weight: 1.0,
-              judge_weight: 0.0,
-            };
-          })
-          .sort((a: Row, b: Row) => (b.audience_votes || 0) - (a.audience_votes || 0))
-          .map((item: Row, idx: number) => ({ ...item, rank: idx + 1 }));
-
-        const catMap: Record<string, Row[]> = {};
-        for (const r of mapped) {
-          const cat = r.category || "General";
-          if (!catMap[cat]) catMap[cat] = [];
-          catMap[cat].push({ ...r, rank: catMap[cat].length + 1 });
-        }
-
-        setRows(mapped);
-        setCategoryLeaderboards(catMap);
-        setCategories(Object.keys(catMap));
-        setTotalRows(mapped.length);
-      })
-      .catch(() => {});
-
-    return () => {
-      alive = false;
-    };
-  }, [compId, isScorePublic, activeComp, rows]);
 
   const userContestantRow = useMemo(() => {
     if (!user?.email) return null;

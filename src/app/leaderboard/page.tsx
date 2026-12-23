@@ -10,7 +10,8 @@ export const metadata: Metadata = {
     "Track live dance competition rankings, official judge scores, and audience votes for Nrityashastra and Upgrade Talents India events.",
   alternates: { canonical: "/leaderboard" },
 };
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 type Props = {
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
