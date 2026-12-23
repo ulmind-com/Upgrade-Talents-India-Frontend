@@ -671,13 +671,13 @@ export const publicApi = {
           : []
     ),
   competition: (id: string) =>
-    apiFetch<any>(`/api/activities/competitions/${id}`, ssrRevalidateOpts(20)).catch(() =>
-      apiFetch<any>(`/api/v1/competitions/${id}`, ssrRevalidateOpts(20))
+    apiFetch<any>(`/api/activities/competitions/${id}`, ssrRevalidateOpts(5)).catch(() =>
+      apiFetch<any>(`/api/v1/competitions/${id}`, ssrRevalidateOpts(5))
     ),
   results: (id: string, category?: string) =>
     apiFetch<any>(`/api/v1/competitions/${id}/results`, {
       query: category ? { category } : undefined,
-      ...ssrRevalidateOpts(20),
+      ...ssrRevalidateOpts(5),
     }),
   contestantFeedbacks: (compId: string, submissionId: string) =>
     apiFetch<any[]>(`/api/v1/competitions/${compId}/contestants/${submissionId}/feedbacks`, { revalidate: 10 }),
@@ -716,7 +716,7 @@ export const publicApi = {
       has_more?: boolean;
     }>(`/api/v1/competitions/${id}/leaderboard`, {
       query,
-      ...ssrRevalidateOpts(30),
+      ...ssrRevalidateOpts(5),
     }).catch(() =>
       apiFetch<{
         ranking_mode?: string;
@@ -732,7 +732,7 @@ export const publicApi = {
         has_more?: boolean;
       }>(`/api/public/competitions/${id}/leaderboard`, {
         query,
-        ...ssrRevalidateOpts(30),
+        ...ssrRevalidateOpts(5),
       })
     );
   },
@@ -767,8 +767,8 @@ export const publicApi = {
         is_final_round?: boolean;
         qualified_contestants_count?: number;
       }>;
-    }>(`/api/v1/competitions/${id}/rounds`, ssrRevalidateOpts(15)).catch(() =>
-      apiFetch<any>(`/api/public/competitions/${id}/rounds`, ssrRevalidateOpts(15))
+    }>(`/api/v1/competitions/${id}/rounds`, ssrRevalidateOpts(5)).catch(() =>
+      apiFetch<any>(`/api/public/competitions/${id}/rounds`, ssrRevalidateOpts(5))
     ),
   roundLeaderboard: (
     id: string,
@@ -808,11 +808,11 @@ export const publicApi = {
       has_more?: boolean;
     }>(`/api/v1/competitions/${id}/rounds/${roundNumber}/leaderboard`, {
       query,
-      ...ssrRevalidateOpts(30),
+      ...ssrRevalidateOpts(5),
     }).catch(() =>
       apiFetch<any>(`/api/public/competitions/${id}/rounds/${roundNumber}/leaderboard`, {
         query,
-        ...ssrRevalidateOpts(30),
+        ...ssrRevalidateOpts(5),
       })
     );
   },

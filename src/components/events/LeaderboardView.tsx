@@ -204,12 +204,22 @@ export default function LeaderboardView({
   const [roundsData, setRoundsData] = useState<any | null>(initialRounds ?? null);
   const [activeRoundNumber, setActiveRoundNumber] = useState<number | null>(initialRoundNumber ?? null);
   const [isScorePublic, setIsScorePublic] = useState<boolean>(resolvedInitialPub);
-  const hydratedInitialRef = useRef<boolean>(Boolean(initialCompId && initialRounds !== undefined));
+  const hydratedInitialRef = useRef<boolean>(
+    Boolean(initialCompId && initialRounds !== undefined && resolvedInitialPub && Array.isArray(initialRows) && initialRows.length > 0)
+  );
   const reqIdRef = useRef(0);
+  const rowsRef = useRef<Row[]>(rows);
+  const isScorePublicRef = useRef<boolean>(isScorePublic);
   const compListRef = useRef<Comp[]>(compList);
   useEffect(() => {
     compListRef.current = compList;
   }, [compList]);
+  useEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
+  useEffect(() => {
+    isScorePublicRef.current = isScorePublic;
+  }, [isScorePublic]);
 
   /* ── Interactive Voting State ── */
   const [votingId, setVotingId] = useState<string | null>(null);
@@ -226,38 +236,6 @@ export default function LeaderboardView({
     }
     return fromList;
   }, [compList, compId, compDetail]);
-
-  useEffect(() => {
-    if (!compId) {
-      setCompDetail(null);
-      return;
-    }
-    let alive = true;
-    publicApi
-      .competition(compId)
-      .then((d: any) => {
-        if (!alive || !d) return;
-        setCompDetail(d);
-        const explicitPub =
-          d.score_visible_for_public !== undefined
-            ? Boolean(d.score_visible_for_public)
-            : d.results_published !== undefined
-            ? Boolean(d.results_published)
-            : undefined;
-        if (explicitPub === false) {
-          setIsScorePublic(false);
-          setRows([]);
-          setCategoryLeaderboards({});
-          boardCacheRef.current.delete(compId);
-        } else if (explicitPub === true) {
-          setIsScorePublic(true);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [compId]);
 
   const rawVotingStatus = String((activeComp as any)?.voting_status || "").toUpperCase();
   const isVotingOpen = Boolean(
@@ -521,6 +499,56 @@ export default function LeaderboardView({
     return { rData: hasRounds ? rResult : null, activeR, d };
   }, []);
 
+  useEffect(() => {
+    if (!compId) {
+      setCompDetail(null);
+      return;
+    }
+    let alive = true;
+    publicApi
+      .competition(compId)
+      .then((d: any) => {
+        if (!alive || !d) return;
+        setCompDetail(d);
+        const explicitPub =
+          d.score_visible_for_public !== undefined
+            ? Boolean(d.score_visible_for_public)
+            : d.results_published !== undefined
+            ? Boolean(d.results_published)
+            : undefined;
+        if (explicitPub === false) {
+          setIsScorePublic(false);
+          setRows([]);
+          setCategoryLeaderboards({});
+          boardCacheRef.current.delete(compId);
+        } else if (explicitPub === true) {
+          const needsFetch = !isScorePublicRef.current || rowsRef.current.length === 0;
+          if (!needsFetch) {
+            setIsScorePublic(true);
+          } else {
+            boardCacheRef.current.delete(compId);
+            const rid = ++reqIdRef.current;
+            setLoading(true);
+            loadCompBoardData(compId)
+              .then(({ rData, activeR, d: freshBoard }) => {
+                if (!alive || rid !== reqIdRef.current) return;
+                setRoundsData(rData);
+                setActiveRoundNumber(activeR);
+                applyBoard(freshBoard || {}, compId, rData, activeR);
+              })
+              .catch(() => {})
+              .finally(() => {
+                if (alive && rid === reqIdRef.current) setLoading(false);
+              });
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [compId, loadCompBoardData, applyBoard]);
+
   const pick = useCallback(
     async (id: string, targetRound?: number) => {
       if (!id) return;
@@ -537,6 +565,17 @@ export default function LeaderboardView({
         setTotalRows(cached.total);
         setHasMore(cached.hasMore);
         setLoading(false);
+        // Never freeze an empty or unpublished cached board — refresh live in background.
+        if (!cached.isScorePublic || cached.rows.length === 0) {
+          loadCompBoardData(id, targetRound)
+            .then(({ rData, activeR, d }) => {
+              if (rid !== reqIdRef.current) return;
+              setRoundsData(rData);
+              setActiveRoundNumber(activeR);
+              applyBoard(d || {}, id, rData, activeR);
+            })
+            .catch(() => {});
+        }
         return;
       } else {
         // Clear previous competition's rows immediately so wrong podium never lingers while loading

@@ -46,7 +46,20 @@ export default async function LeaderboardPage({ searchParams }: Props) {
 
   const selectedComp = targetComp || comps?.[0];
   const selectedId = selectedComp?._id || selectedComp?.id || requestedCompId || "";
-  const initialRounds = selectedId ? await safe(publicApi.rounds(selectedId), null) : null;
+  const [freshComp, initialRounds] = selectedId
+    ? await Promise.all([
+        safe(publicApi.competition(selectedId), null),
+        safe(publicApi.rounds(selectedId), null),
+      ])
+    : [null, null];
+  const mergedSelectedComp =
+    freshComp && (freshComp._id || freshComp.id)
+      ? { ...selectedComp, ...freshComp }
+      : selectedComp;
+  const enrichedComps =
+    freshComp && selectedId
+      ? comps.map((c: any) => ((c._id || c.id) === selectedId ? { ...c, ...freshComp } : c))
+      : comps;
   const hasMultiRounds = Boolean(initialRounds && Array.isArray(initialRounds.rounds) && initialRounds.rounds.length > 1);
   const initialRoundNumber = initialRounds?.current_round ?? 1;
   const initial: any = selectedId
@@ -71,8 +84,8 @@ export default async function LeaderboardPage({ searchParams }: Props) {
       : typeof initial?.is_published === "boolean"
       ? initial.is_published
       : Boolean(
-          selectedComp?.score_visible_for_public ??
-            selectedComp?.results_published ??
+          mergedSelectedComp?.score_visible_for_public ??
+            mergedSelectedComp?.results_published ??
             false
         );
 
@@ -86,7 +99,7 @@ export default async function LeaderboardPage({ searchParams }: Props) {
       />
       <Suspense fallback={<div className="container-x py-24 text-center text-sm text-[var(--fg-subtle)]">Loading competition standings…</div>}>
         <LeaderboardView
-          competitions={comps || []}
+          competitions={enrichedComps || []}
           initialCompId={selectedId}
           initialRows={initialIsScorePublic ? initial?.leaderboard || [] : []}
           initialCategories={initial?.categories}

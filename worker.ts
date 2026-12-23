@@ -33,7 +33,6 @@ const PUBLIC_CACHEABLE_PREFIXES = [
   "/competitions",
   "/dance-competition",
   "/events",
-  "/leaderboard",
   "/courses",
   "/workshops",
   "/shop",
@@ -61,8 +60,8 @@ const APP_SHELL_PREFIXES = [
   "/volunteer",
 ];
 
-/* Never cached: APIs, framework internals, one-off tokens, per-order pages, search. */
-const PRIVATE_PREFIXES = ["/api/", "/_next/", "/monitoring", "/verify", "/search", "/shop/orders", "/merchandise"];
+/* Never cached: APIs, framework internals, one-off tokens, per-order pages, search, live leaderboard. */
+const PRIVATE_PREFIXES = ["/api/", "/_next/", "/monitoring", "/verify", "/search", "/shop/orders", "/merchandise", "/leaderboard"];
 
 /* Served from cache without a refresh for this long; after that a background render
    refreshes it while users keep receiving the cached copy. */
@@ -420,6 +419,16 @@ const worker = {
         if (acceptsHtml && request.method === "GET") {
           return transientRecoveryHtml();
         }
+      }
+      if (matchesPrefix(url.pathname, "/leaderboard")) {
+        const headers = new Headers(resp.headers);
+        headers.set("Cache-Control", "private, no-cache, no-store, must-revalidate");
+        headers.set("X-UTI-Edge-Cache", "BYPASS");
+        return new Response(resp.body, {
+          status: resp.status,
+          statusText: resp.statusText,
+          headers,
+        });
       }
       return resp;
     } catch (err) {
