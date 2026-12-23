@@ -1284,7 +1284,13 @@ export default function LeaderboardView({
                 >
                   {prizeTitle}
                 </h2>
-                {timeLeft ? (
+                {isScorePublic &&
+                ((activeComp as any)?.results_published ||
+                  String((activeComp as any)?.result_status || "").toUpperCase() === "PUBLISHED") ? (
+                  <p className="mt-1.5 inline-flex items-center justify-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                    <Trophy className="size-[13px]" /> Official Results Published
+                  </p>
+                ) : timeLeft ? (
                   <p className="mt-1 flex items-center justify-center gap-1.5 text-[12.5px] font-medium text-[var(--fg-muted)]">
                     <Clock className="size-[13px]" />
                     {/ended/i.test(timeLeft) ? "Entries closed" : `Ends in: ${timeLeft}`}
