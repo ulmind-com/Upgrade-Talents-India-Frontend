@@ -81,7 +81,7 @@ export default function Navbar({ brandName = "UPGRADE TALENTS INDIA", logo }: { 
   }, []);
 
   const isLight = mounted && (theme === "blue" || theme === "light");
-  const logoSrc = isLight ? "/logo-dark-mode.png" : "/logo-white-mode.png";
+  const logoSrc = isLight ? "/logo-festive-light.png" : "/logo-festive-dark.png";
 
   const brandHref = isJudge ? "/judge" : isVolunteer ? "/volunteer" : "/";
   const desktopNav = isJudge ? JUDGE_DESKTOP : isVolunteer ? VOLUNTEER_DESKTOP : DESKTOP;

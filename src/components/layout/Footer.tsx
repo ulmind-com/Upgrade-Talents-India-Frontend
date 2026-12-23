@@ -438,7 +438,7 @@ export default function Footer({ brandName = "UPGRADE TALENTS INDIA", tagline, c
 
   const { theme } = useTheme();
   const isLight = theme === "blue";
-  const logoSrc = isLight ? "/logo-dark-mode.png" : "/logo-white-mode.png";
+  const logoSrc = isLight ? "/logo-festive-light.png" : "/logo-festive-dark.png";
 
   return (
     <>
