@@ -29,7 +29,9 @@ import { cn, imageFor } from "@/lib/utils";
 const VIDEO_EXT_RE = /\.(mp4|mov|avi|mkv|webm|m4v|mpeg|mpg|mpe|mpv|m2v|mpeg4|qt|flv|wmv|ts|mts|m2ts|vob|ogv|ogm|3gp|3gpp|3g2|rmvb|rm|asf|divx|f4v|mxf)(\?|$)/i;
 const TRANSCODE_VIDEO_EXT_RE = /\.(avi|mkv|wmv|flv|vob|3gp|3gpp|3g2|ts|mts|m2ts)(\?|$)/i;
 const AUDIO_EXT_RE = /\.(mp3|wav|wave|aac|ogg|oga|m4a|m4b|m4r|flac|opus|amr|awb|wma|aiff|aif|caf|weba|mka|mpga|mp2|mid|midi)(\?|$)/i;
-const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif|svg)(\?|$)/i;
+const BROWSER_IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|bmp|avif|svg|ico)(\?|$)/i;
+const IMAGE_EXT_RE = /\.(jpe?g|png|webp|avif|gif|heic|heif|dng|cr2|cr3|nef|nrw|arw|srf|sr2|raf|orf|rw2|pef|svg|ai|eps|pdf|fig|psd|psb|xcf|kra|afphoto|afdesign|tiff?|bmp|ico|icns|tga|targa|exr|hdr|jxl|wbmp)(\?|$)/i;
+const PDF_EXT_RE = /\.pdf(\?|$)/i;
 
 export function getPlayableVideoUrl(url: string): string {
   if (!url) return url;
@@ -443,29 +445,59 @@ export default function PublicSubmissionsGallery({
                             <span>Media archived after voting</span>
                           </div>
                         ) : media.kind === "image" && media.url ? (
-                          <div className="group relative aspect-[4/3] w-full overflow-hidden bg-slate-950">
-                            <img
-                              src={media.url}
-                              alt={entry.title || authorName}
-                              referrerPolicy="no-referrer"
-                              className="size-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setLightbox({
-                                  url: media.url,
-                                  title: entry.title || `Entry by ${authorName}`,
-                                  author: authorName,
-                                  category: entry.category,
-                                })
-                              }
-                              aria-label="Inspect artwork fullscreen"
-                              className="cursor-pointer absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-lg bg-black/75 border border-white/15 px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-black transition-colors"
-                            >
-                              <Maximize2 className="size-3" /> Zoom
-                            </button>
-                          </div>
+                          PDF_EXT_RE.test(media.url) ? (
+                            <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2.5 bg-slate-950 p-4 text-center">
+                              <span className="rounded-lg border border-pink-400/30 bg-pink-500/20 px-2.5 py-1 text-[10px] font-black uppercase text-pink-200">
+                                PDF Artwork
+                              </span>
+                              <a
+                                href={media.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/20"
+                              >
+                                <ExternalLink className="size-3.5" /> View Artwork PDF
+                              </a>
+                            </div>
+                          ) : BROWSER_IMAGE_EXT_RE.test(media.url) || (media.url.includes("res.cloudinary.com/") && media.url.includes("/image/upload/")) ? (
+                            <div className="group relative aspect-[4/3] w-full overflow-hidden bg-slate-950">
+                              <img
+                                src={media.url}
+                                alt={entry.title || authorName}
+                                referrerPolicy="no-referrer"
+                                className="size-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setLightbox({
+                                    url: media.url,
+                                    title: entry.title || `Entry by ${authorName}`,
+                                    author: authorName,
+                                    category: entry.category,
+                                  })
+                                }
+                                aria-label="Inspect artwork fullscreen"
+                                className="cursor-pointer absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-lg bg-black/75 border border-white/15 px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-black transition-colors"
+                              >
+                                <Maximize2 className="size-3" /> Zoom
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2.5 bg-slate-950 p-4 text-center">
+                              <span className="rounded-lg border border-violet-400/30 bg-violet-500/20 px-2.5 py-1 text-[10px] font-black uppercase text-violet-200">
+                                {(media.url.split("?")[0].split(".").pop() || "ART").toUpperCase()} File
+                              </span>
+                              <a
+                                href={media.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/20"
+                              >
+                                <ExternalLink className="size-3.5" /> Open / Download Artwork
+                              </a>
+                            </div>
+                          )
                         ) : media.kind === "video" && media.playableUrl ? (
                           <div className="aspect-video w-full bg-black">
                             <video

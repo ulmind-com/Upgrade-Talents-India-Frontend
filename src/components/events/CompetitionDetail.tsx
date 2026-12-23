@@ -141,8 +141,15 @@ const DIRECT_VIDEO_EXTENSIONS = [
 ];
 
 const IMAGE_UPLOAD_EXTENSIONS = [
-  ".png", ".jpg", ".jpeg", ".webp", ".gif", ".heic", ".heif", ".avif", ".bmp", ".tiff", ".tif",
+  ".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif",
+  ".heic", ".heif", ".dng",
+  ".cr2", ".cr3", ".nef", ".nrw", ".arw", ".srf", ".sr2", ".raf", ".orf", ".rw2", ".pef",
+  ".svg", ".ai", ".eps", ".pdf", ".fig", ".psd", ".psb", ".xcf", ".kra", ".afphoto", ".afdesign",
+  ".tiff", ".tif", ".bmp", ".ico", ".icns", ".tga", ".targa", ".exr", ".hdr", ".jxl", ".wbmp",
 ];
+
+const BROWSER_PREVIEW_IMAGE_EXT_RE = /\.(jpg|jpeg|png|webp|avif|gif|svg|bmp|ico)$/i;
+const IMAGE_UPLOAD_ACCEPT = ["image/*", ...IMAGE_UPLOAD_EXTENSIONS].join(",");
 
 type ResolvedFieldKind = "image" | "video_upload" | "video_hybrid" | "link" | "audio" | "dual_av" | "document";
 
@@ -451,7 +458,13 @@ export default function CompetitionDetail({
         label: "Artwork / Image Upload",
         type: "IMAGE",
         required: true,
-        allowed_formats: ["png", "jpg", "jpeg", "webp", "gif", "heic", "avif"],
+        allowed_formats: [
+          "jpg", "jpeg", "png", "webp", "avif", "gif",
+          "heic", "heif", "dng",
+          "cr2", "cr3", "nef", "nrw", "arw", "srf", "sr2", "raf", "orf", "rw2", "pef",
+          "svg", "ai", "eps", "pdf", "fig", "psd", "psb", "xcf", "kra", "afphoto", "afdesign",
+          "tiff", "tif", "bmp", "ico", "icns", "tga", "targa", "exr", "hdr", "jxl", "wbmp",
+        ].map((x) => x.replace(/^\./, "")),
         max_size_mb: 25,
         description: "Upload your drawing or artwork image",
       });
@@ -3851,7 +3864,7 @@ export default function CompetitionDetail({
                             </div>
                           </div>
                         ) : showImageUploader ? (
-                          /* Field Input: Artwork / Image Uploader with Live Preview */
+                          /* Field Input: Artwork / Image Uploader with Drag & Drop + Live Preview */
                           <div>
                             {selectedFile ? (
                               <div className="rounded-xl border border-pink-500/35 bg-[var(--surface)] p-2.5 text-[12px]">
@@ -3863,7 +3876,7 @@ export default function CompetitionDetail({
                                     <div className="min-w-0 truncate">
                                       <p className="truncate font-medium text-[var(--fg)]">{selectedFile.name}</p>
                                       <p className="text-[10px] text-[var(--fg-subtle)]">
-                                        {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB · Artwork Image Ready
+                                        {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB · Artwork File Ready
                                       </p>
                                     </div>
                                   </div>
@@ -3876,20 +3889,58 @@ export default function CompetitionDetail({
                                     <X className="size-3.5" />
                                   </button>
                                 </div>
-                                <img
-                                  src={URL.createObjectURL(selectedFile)}
-                                  alt="Artwork preview"
-                                  className="max-h-48 w-full rounded-lg border border-[var(--border)] bg-black/80 object-contain"
-                                />
+                                {selectedFile.size > 50 * 1024 * 1024 && (
+                                  <p className="mb-2 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-[10.5px] text-rose-700 dark:text-rose-300">
+                                    File exceeds the 50 MB limit. Please compress or export a smaller file before submitting.
+                                  </p>
+                                )}
+                                {BROWSER_PREVIEW_IMAGE_EXT_RE.test(selectedFile.name) ? (
+                                  <img
+                                    src={URL.createObjectURL(selectedFile)}
+                                    alt="Artwork preview"
+                                    className="max-h-48 w-full rounded-lg border border-[var(--border)] bg-black/80 object-contain"
+                                  />
+                                ) : (
+                                  <div className="flex flex-col items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-2)]/70 px-3 py-5 text-center">
+                                    <span className="rounded-md bg-pink-500/20 px-2 py-0.5 text-[10px] font-black uppercase text-pink-500">
+                                      {(selectedFile.name.split(".").pop() || "ART").toUpperCase()}
+                                    </span>
+                                    <p className="text-[11px] font-semibold text-[var(--fg)]">Ready to upload</p>
+                                    <p className="text-[10px] text-[var(--fg-subtle)]">
+                                      Phone/RAW/design files are automatically converted or safely preserved for viewing &amp; voting.
+                                    </p>
+                                  </div>
+                                )}
                               </div>
                             ) : (
-                              <label className="group flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-pink-500/35 bg-[var(--surface)] px-3.5 py-4 text-[12px] text-[var(--fg-muted)] transition-colors hover:border-pink-400 hover:text-[var(--fg)]">
+                              <label
+                                onDragOver={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  e.currentTarget.setAttribute("data-dragging", "true");
+                                }}
+                                onDragLeave={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  e.currentTarget.removeAttribute("data-dragging");
+                                }}
+                                onDrop={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  e.currentTarget.removeAttribute("data-dragging");
+                                  const fl = e.dataTransfer?.files?.[0] || null;
+                                  if (fl) setFiles((s) => ({ ...s, [f.name]: fl }));
+                                }}
+                                className="group flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-pink-500/35 bg-[var(--surface)] px-3.5 py-4 text-[12px] text-[var(--fg-muted)] transition-colors hover:border-pink-400 hover:text-[var(--fg)] data-[dragging=true]:border-pink-400 data-[dragging=true]:bg-pink-500/15 data-[dragging=true]:text-[var(--fg)]"
+                              >
                                 <ImageIcon className="size-5 shrink-0 text-pink-500" />
-                                <span className="font-medium text-center">Upload Artwork / Drawing Image</span>
-                                <span className="text-[10.5px] text-[var(--fg-subtle)]">PNG, JPG, JPEG, WEBP, GIF, HEIC, AVIF, TIFF, BMP (up to 25 MB)</span>
+                                <span className="font-medium text-center">Drag &amp; Drop Artwork / Photo or Click to Upload</span>
+                                <span className="text-center text-[10.5px] text-[var(--fg-subtle)]">
+                                  All phone, WhatsApp, RAW &amp; art formats: JPG, PNG, WEBP, AVIF, GIF, HEIC, HEIF, DNG, CR2/CR3/NEF/NRW/ARW/SRF/SR2/RAF/ORF/RW2/PEF, SVG, AI, EPS, PDF, FIG, PSD, PSB, XCF, KRA, AFPHOTO, AFDESIGN, TIFF, BMP, ICO, ICNS, TGA, EXR, HDR, JXL, WBMP (up to 50 MB)
+                                </span>
                                 <input
                                   type="file"
-                                  accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.heic,.heif,.avif,.bmp,.tiff,.tif"
+                                  accept={IMAGE_UPLOAD_ACCEPT}
                                   className="hidden"
                                   onChange={(e) => {
                                     const fl = e.target.files?.[0] || null;
