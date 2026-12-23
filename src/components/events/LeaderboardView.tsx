@@ -30,6 +30,7 @@ import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { useAuth, useTheme } from "@/components/motion/Providers";
 import { useRealtimeSubscription } from "@/lib/realtime";
 import { Podium3D, RankLaurel, type PodiumContestant } from "@/components/events/Podium3D";
+import PublicSubmissionsGallery from "@/components/events/PublicSubmissionsGallery";
 
 /* The app's display face (Poppins ExtraBold) — scoped to the leaderboard only. */
 const poppins = Poppins({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-lb-display", display: "swap" });
@@ -217,9 +218,31 @@ export default function LeaderboardView({
   const [voted, setVoted] = useState<Set<string>>(new Set());
   useEffect(() => setBump({}), [rows]);
 
+  const [compDetail, setCompDetail] = useState<any | null>(null);
   const activeComp = useMemo(() => {
-    return compList.find((c) => (c._id || c.id) === compId);
-  }, [compList, compId]);
+    const fromList = compList.find((c) => (c._id || c.id) === compId);
+    if (compDetail && String(compDetail._id || compDetail.id) === String(compId)) {
+      return { ...fromList, ...compDetail };
+    }
+    return fromList;
+  }, [compList, compId, compDetail]);
+
+  useEffect(() => {
+    if (!compId) {
+      setCompDetail(null);
+      return;
+    }
+    let alive = true;
+    publicApi
+      .competition(compId)
+      .then((d: any) => {
+        if (alive && d) setCompDetail(d);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [compId]);
 
   const rawVotingStatus = String((activeComp as any)?.voting_status || "").toUpperCase();
   const isVotingOpen = Boolean(
@@ -227,6 +250,37 @@ export default function LeaderboardView({
     (typeof (activeComp as any)?.can_vote === "boolean"
       ? (activeComp as any).can_vote
       : rawVotingStatus === "OPEN")
+  );
+  const isGalleryPublished = Boolean(
+    (activeComp as any)?.submissions_published ||
+      (activeComp as any)?.gallery_published ||
+      (activeComp as any)?.public_voting_gallery_enabled
+  );
+
+  const handleGalleryVote = useCallback(
+    async (targetId: string): Promise<boolean> => {
+      if (!targetId || !compId) return false;
+      if (!user) {
+        router.push(`/login?next=${encodeURIComponent(`${pathname}?competition=${compId}`)}`);
+        return false;
+      }
+      setVotingId(targetId);
+      try {
+        await competeApi.vote(compId, targetId, "WEBSITE");
+        setVoted((prev) => new Set(prev).add(targetId));
+        setVoteToast({ tone: "success", msg: "★ Vote Counted! Thank you for voting." });
+        setTimeout(() => setVoteToast(null), 4000);
+        return true;
+      } catch (e: any) {
+        const msg = e?.message || "Could not record your vote.";
+        setVoteToast({ tone: "error", msg });
+        setTimeout(() => setVoteToast(null), 4000);
+        return false;
+      } finally {
+        setVotingId(null);
+      }
+    },
+    [compId, user, router, pathname]
   );
 
   const userEmail = user?.email?.toLowerCase().trim();
@@ -640,6 +694,12 @@ export default function LeaderboardView({
           !isMultiRound || !eventRound || !activeRoundNumber || eventRound === Number(activeRoundNumber);
 
         const evtName = String(data.type || evt.event || "").toUpperCase();
+        if (evtName === "SUBMISSIONS_PUBLISHED" || evtName === "SUBMISSIONS_UNPUBLISHED") {
+          if (compId) {
+            publicApi.competition(compId).then((d: any) => d && setCompDetail(d)).catch(() => {});
+          }
+          return;
+        }
         if (evtName === "SCORES_VISIBILITY_CHANGED" || evtName === "RESULTS_PUBLISHED") {
           const nextPub = Boolean(data.score_visible_for_public ?? data.results_published ?? false);
           setIsScorePublic(nextPub);
@@ -649,6 +709,7 @@ export default function LeaderboardView({
           }
           if (compId) {
             boardCacheRef.current.delete(compId);
+            publicApi.competition(compId).then((d: any) => d && setCompDetail(d)).catch(() => {});
             fetchRoundOrOverallBoard(compId, activeRoundNumber, isMultiRound, { category: activeCategory })
               .then((d: any) => applyBoard(d, compId, roundsData, activeRoundNumber ?? undefined))
               .catch(() => {});
@@ -671,7 +732,7 @@ export default function LeaderboardView({
       },
       [compId, activeRoundNumber, isMultiRound, activeCategory, roundsData, applyBoard, fetchRoundOrOverallBoard]
     ),
-    0
+    400
   );
 
   const handleSelectComp = (newId: string) => {
@@ -1152,16 +1213,39 @@ export default function LeaderboardView({
               isLight={isLight}
             />
           ) : !isScorePublic ? (
-            <Empty
-              icon={<Lock className="size-7" style={{ color: goldInk }} />}
-              title="Leaderboard is currently private"
-              subtitle={
-                (activeComp as any)?.judge_scoring_enabled === false
-                  ? "Public voting is in progress. The official category-wise leaderboard and winners will unlock once Admin publishes the results."
-                  : "Judges are evaluating performances behind the scenes. Official rankings and scores will unlock once Admin turns Public Leaderboard ON."
-              }
-              action={compId ? { href: `/competitions/${compId}`, label: "View competition" } : undefined}
-            />
+            isVotingOpen || isGalleryPublished ? (
+              <div className="px-4 pb-6 sm:px-6">
+                <div className="mb-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-center">
+                  <p className="text-xs font-bold" style={{ color: goldInk }}>
+                    {isVotingOpen
+                      ? "Public Voting is Live — Leaderboard stays hidden until Admin publishes the official results."
+                      : "Official category-wise leaderboard and winners will unlock once Admin publishes the results."}
+                  </p>
+                </div>
+                <PublicSubmissionsGallery
+                  compId={compId}
+                  comp={activeComp || { _id: compId }}
+                  user={user}
+                  isParticipant={Boolean(userContestantRow)}
+                  isVotingOpen={isVotingOpen}
+                  hideLiveVotes={true}
+                  votedSet={voted}
+                  votingId={votingId}
+                  onVote={handleGalleryVote}
+                />
+              </div>
+            ) : (
+              <Empty
+                icon={<Lock className="size-7" style={{ color: goldInk }} />}
+                title="Leaderboard is currently private"
+                subtitle={
+                  (activeComp as any)?.judge_scoring_enabled === false
+                    ? "Public voting is in progress. The official category-wise leaderboard and winners will unlock once Admin publishes the results."
+                    : "Judges are evaluating performances behind the scenes. Official rankings and scores will unlock once Admin turns Public Leaderboard ON."
+                }
+                action={compId ? { href: `/competitions/${compId}`, label: "View competition" } : undefined}
+              />
+            )
           ) : data.length === 0 ? (
             <Empty
               icon={<Trophy className="size-7" style={{ color: "var(--fg-muted)" }} />}
@@ -1171,18 +1255,18 @@ export default function LeaderboardView({
             />
           ) : (
             <>
-              {/* podium — only render winners pedestal once scores or votes > 0 */}
+              {/* podium — only render winners pedestal once scores or votes > 0 (no blink on background refresh) */}
               {hasAnyPublicPoints && (
-                <div className="mt-3.5" style={{ opacity: loading ? 0.45 : 1, transition: "opacity .2s" }}>
+                <div className="mt-3.5">
                   <Podium3D first={top1} second={top2} third={top3} replayKey={`${compId}|${currentRoundNum}|${activeCategory}`} maxWidth={560} />
                 </div>
               )}
 
-              {/* spotlight — cleanly below pedestal in Day mode, tucked on Dark mode */}
+              {/* spotlight — cleanly below pedestal (or cleanly spaced when no podium is rendered) */}
               <div
                 className={cn(
                   "relative mb-3.5 flex flex-col items-center px-5 text-center",
-                  isLight ? "mt-4" : "-mt-12 sm:-mt-14"
+                  isLight || !hasAnyPublicPoints ? "mt-5" : "-mt-12 sm:-mt-14"
                 )}
               >
                 {compId ? (
@@ -1214,7 +1298,7 @@ export default function LeaderboardView({
               </div>
 
               {/* standings table */}
-              <div className="mt-2 border-t border-[var(--border)]" style={{ opacity: loading ? 0.6 : 1, transition: "opacity .2s" }}>
+              <div className="mt-2 border-t border-[var(--border)]">
                 {scoreNote ? (
                   <p className="mx-4 mb-1 mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-[11.5px] leading-4 text-[var(--fg-muted)] shadow-xs sm:mx-6">
                     <span className="font-bold text-[var(--fg)]">How it&apos;s scored · </span>
@@ -1251,11 +1335,11 @@ export default function LeaderboardView({
                           )}
                         >
                           <div className="grid place-items-center">
-                            {rankNum <= 3 ? (
+                            {hasAnyPublicPoints && Number(r.final_score ?? r.points ?? r.judge_score ?? r.audience_votes ?? 0) > 0 && rankNum <= 3 ? (
                               <RankLaurel rank={rankNum} size={42} medal />
                             ) : (
                               <span className="grid size-[30px] place-items-center rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--surface-2)] text-[12.5px] font-bold text-[var(--fg)]">
-                                {rankNum}
+                                {hasAnyPublicPoints && Number(r.final_score ?? r.points ?? r.judge_score ?? r.audience_votes ?? 0) > 0 ? rankNum : "—"}
                               </span>
                             )}
                           </div>
