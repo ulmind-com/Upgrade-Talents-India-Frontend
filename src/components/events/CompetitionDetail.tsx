@@ -557,6 +557,10 @@ export default function CompetitionDetail({
   } | null>(null);
 
   const [roundsData, setRoundsData] = useState<any | null>(null);
+  const roundsDataRef = useRef<any | null>(null);
+  useEffect(() => {
+    roundsDataRef.current = roundsData;
+  }, [roundsData]);
 
   useEffect(() => {
     if (!id) return;
@@ -643,7 +647,14 @@ export default function CompetitionDetail({
 
   const initialScorePub = Boolean((comp as any)?.score_visible_for_public ?? comp?.results_published ?? false);
   const [rows, setRows] = useState<Row[]>(initialScorePub ? initialRowsList : []);
-  const [leaderboardRound, setLeaderboardRound] = useState<number>(1);
+  const [leaderboardRound, setLeaderboardRound] = useState<number>(
+    Number((comp as any)?.current_round ?? 1) || 1
+  );
+  const [lbLoading, setLbLoading] = useState<boolean>(false);
+  const lbCacheRef = useRef<
+    Map<number, { rows: Row[]; categoryLeaderboards: Record<string, any[]>; isScorePublic: boolean }>
+  >(new Map());
+  const lbReqIdRef = useRef(0);
   const [leaderboardCategory, setLeaderboardCategory] = useState<string>("ALL");
   const [showAllLeaderboard, setShowAllLeaderboard] = useState(false);
   const [categoryLeaderboards, setCategoryLeaderboards] = useState<Record<string, any[]>>({});
@@ -835,21 +846,39 @@ export default function CompetitionDetail({
       ))
   );
 
-  // Authoritative live leaderboard loader with tournament round & category support
-  const loadLeaderboard = useCallback(async (targetRound?: number) => {
+  // Authoritative live leaderboard loader with per-round cache & monotonic request guard (zero blink on round switch)
+  const loadLeaderboard = useCallback(async (targetRound?: number, opts?: { showLoading?: boolean }) => {
     if (!id) return;
+    const rid = ++lbReqIdRef.current;
     try {
-      let rData = null;
-      try {
-        rData = await publicApi.rounds(id);
-        if (rData && Array.isArray(rData.rounds) && rData.rounds.length > 0) {
-          setRoundsData(rData);
+      let rData = roundsDataRef.current;
+      if (!rData || targetRound === undefined) {
+        try {
+          const freshRounds = await publicApi.rounds(id);
+          if (freshRounds && Array.isArray(freshRounds.rounds) && freshRounds.rounds.length > 0) {
+            rData = freshRounds;
+            roundsDataRef.current = freshRounds;
+            if (rid === lbReqIdRef.current) setRoundsData(freshRounds);
+          }
+        } catch {
+          // Ignored
         }
-      } catch {
-        // Ignored
       }
 
-      const activeR = targetRound ?? (rData?.current_round ?? 1);
+      const activeR = Number(targetRound ?? (rData?.current_round ?? (comp as any)?.current_round ?? 1)) || 1;
+      if (rid !== lbReqIdRef.current) return;
+
+      const cached = lbCacheRef.current.get(activeR);
+      if (cached) {
+        setIsScorePublic(cached.isScorePublic);
+        setCategoryLeaderboards(cached.categoryLeaderboards);
+        setRows(cached.rows);
+        setLbLoading(false);
+      } else if (opts?.showLoading) {
+        setRows([]);
+        setCategoryLeaderboards({});
+        setLbLoading(true);
+      }
       setLeaderboardRound(activeR);
 
       let data: any = null;
@@ -858,40 +887,76 @@ export default function CompetitionDetail({
       } else {
         data = await publicApi.leaderboard(id);
       }
+      if (rid !== lbReqIdRef.current) return;
 
       const pub = data?.score_visible_for_public !== undefined
         ? Boolean(data.score_visible_for_public)
         : (data?.is_published !== undefined ? Boolean(data.is_published) : Boolean((comp as any)?.score_visible_for_public ?? comp?.results_published ?? false));
-      setIsScorePublic(pub);
-
-      if (!pub) {
-        setCategoryLeaderboards({});
-        setRows([]);
-        return;
-      }
-
-      setCategoryLeaderboards(
-        data?.category_leaderboards && typeof data.category_leaderboards === "object"
+      const nextCatLbs =
+        pub && data?.category_leaderboards && typeof data.category_leaderboards === "object"
           ? data.category_leaderboards
-          : {}
-      );
+          : {};
+      const nextRows: Row[] =
+        pub && Array.isArray(data?.leaderboard)
+          ? data.leaderboard.map((r: any) => ({
+              ...r,
+              audience_votes: r.audience_votes ?? r.raw_audience_votes ?? 0,
+              final_score: r.final_score,
+              points: r.points ?? r.final_score,
+              is_verified: Boolean(r.is_verified || r.verified_badge || r.verified_tick),
+              verified_badge: Boolean(r.is_verified || r.verified_badge || r.verified_tick),
+            }))
+          : [];
 
-      if (Array.isArray(data?.leaderboard)) {
-        const mapped: Row[] = data.leaderboard.map((r: any) => ({
-          ...r,
-          audience_votes: r.audience_votes ?? r.raw_audience_votes ?? 0,
-          final_score: r.final_score,
-          points: r.points ?? r.final_score,
-          is_verified: Boolean(r.is_verified || r.verified_badge || r.verified_tick),
-          verified_badge: Boolean(r.is_verified || r.verified_badge || r.verified_tick),
-        }));
-
-        setRows(mapped);
-      }
+      lbCacheRef.current.set(activeR, {
+        rows: nextRows,
+        categoryLeaderboards: nextCatLbs,
+        isScorePublic: pub,
+      });
+      setIsScorePublic(pub);
+      setCategoryLeaderboards(nextCatLbs);
+      setRows(nextRows);
     } catch (e) {
       console.warn("Could not fetch live leaderboard:", e);
+    } finally {
+      if (rid === lbReqIdRef.current) setLbLoading(false);
     }
   }, [id, comp]);
+
+  const handleRoundChange = useCallback(
+    (roundNum: number) => {
+      if (!roundNum || roundNum === leaderboardRound) return;
+      setLeaderboardRound(roundNum);
+      setLeaderboardCategory("ALL");
+      const cached = lbCacheRef.current.get(roundNum);
+      if (cached) {
+        setIsScorePublic(cached.isScorePublic);
+        setCategoryLeaderboards(cached.categoryLeaderboards);
+        setRows(cached.rows);
+        setLbLoading(false);
+      } else {
+        setRows([]);
+        setCategoryLeaderboards({});
+        setLbLoading(true);
+      }
+      loadLeaderboard(roundNum, { showLoading: !cached });
+    },
+    [leaderboardRound, loadLeaderboard]
+  );
+
+  const hasVisualGallery = Boolean(
+    (comp as any)?.submissions_published ||
+      (comp as any)?.gallery_published ||
+      (comp as any)?.public_voting_gallery_enabled ||
+      (comp as any)?.allow_image_upload ||
+      (comp as any)?.allow_video_upload ||
+      (Array.isArray((comp as any)?.submission_formats) &&
+        (comp as any).submission_formats.some((x: string) => x === "IMAGE" || x === "VIDEO_UPLOAD")) ||
+      (Array.isArray((comp as any)?.dynamic_submission_fields) &&
+        (comp as any).dynamic_submission_fields.some(
+          (f: any) => String(f?.type || "").toUpperCase() === "IMAGE"
+        ))
+  );
 
   const leaderboardCategories = useMemo(() => {
     const set = new Set<string>();
@@ -2782,6 +2847,8 @@ export default function CompetitionDetail({
           user={user}
           isParticipant={isParticipant}
           isVotingOpen={isVotingOpen}
+          activeRound={roundsData?.rounds?.length > 1 ? leaderboardRound : undefined}
+          onRoundChange={handleRoundChange}
           hideLiveVotes={isArtComp && !isScorePublic && !isResultsPublished}
           votedSet={voted}
           votingId={votingId}
@@ -2817,8 +2884,8 @@ export default function CompetitionDetail({
             ) : null}
           </div>
 
-          {/* Tournament Rounds / Knockout Stages Selector */}
-          {roundsData && Array.isArray(roundsData.rounds) && roundsData.rounds.length > 1 && (
+          {/* Tournament Rounds selector — only shown here when no top visual gallery toggle exists (prevents duplicate toggles) */}
+          {!hasVisualGallery && roundsData && Array.isArray(roundsData.rounds) && roundsData.rounds.length > 1 && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--fg-subtle)] mr-1 shrink-0">Stage:</span>
               {roundsData.rounds.map((rd: any) => {
@@ -2829,28 +2896,24 @@ export default function CompetitionDetail({
                   <button
                     key={rd.round_number}
                     type="button"
-                    onClick={() => {
-                      setLeaderboardRound(rd.round_number);
-                      loadLeaderboard(rd.round_number);
-                    }}
+                    onClick={() => handleRoundChange(rd.round_number)}
                     className={cn(
                       "cursor-pointer flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-2xs",
                       isSel
-                        ? "border-amber-400 bg-amber-500/20 text-amber-800 dark:text-amber-200 ring-2 ring-amber-400/40 font-black shadow-sm"
+                        ? "border-[#ff6a2b] bg-[#ff6a2b]/20 text-orange-700 dark:text-orange-200 ring-2 ring-[#ff6a2b]/35 font-black shadow-sm"
                         : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
                     )}
                   >
                     <span>{rd.name || `Round ${rd.round_number}`}</span>
                     {isLiveActive ? (
-                      <span className="rounded-full bg-emerald-500/25 border border-emerald-500/40 px-1.5 py-0.2 text-[9px] font-extrabold text-emerald-700 dark:text-emerald-300 animate-pulse">
-                        Active Stage
+                      <span className="rounded-full bg-[#ff6a2b]/20 border border-[#ff6a2b]/40 px-1.5 py-0.2 text-[9px] font-extrabold text-[#ff6a2b]">
+                        Active
                       </span>
                     ) : isDone ? (
                       <span className="rounded-full bg-slate-500/20 border border-slate-500/30 px-1.5 py-0.2 text-[9px] font-bold text-slate-700 dark:text-slate-300">
                         Completed
                       </span>
                     ) : null}
-                    {rd.is_final_round && <span className="text-[10px]">👑 Final</span>}
                   </button>
                 );
               })}
@@ -2910,6 +2973,11 @@ export default function CompetitionDetail({
                   : "Judges are evaluating live performances. Full scores and rankings will be revealed once the official results are published."}
               </p>
             </div>
+          ) : lbLoading && displayedRows.length === 0 ? (
+            <div className="mt-4 space-y-2.5">
+              <div className="skeleton h-14 rounded-2xl" />
+              <div className="skeleton h-14 rounded-2xl" />
+            </div>
           ) : displayedRows.length === 0 ? (
             <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface-2)]/40 p-8 text-center backdrop-blur-sm">
               <div className="flex size-12 items-center justify-center rounded-2xl bg-[var(--surface-3)] text-[var(--fg-muted)] mb-3">
@@ -2930,10 +2998,7 @@ export default function CompetitionDetail({
               {leaderboardRound > 1 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setLeaderboardRound(1);
-                    loadLeaderboard(1);
-                  }}
+                  onClick={() => handleRoundChange(1)}
                   className="mt-3 cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 transition-all"
                 >
                   View Round 1 Standings →

@@ -543,7 +543,7 @@ export default function LeaderboardView({
       if (!append) setCategoryLeaderboards(nextCatLbs);
 
       if (!append) {
-        boardCacheRef.current.set(targetId, {
+        const cacheEntry: CachedBoard = {
           rows: incomingRows,
           categories: nextCats,
           categoryLeaderboards: nextCatLbs,
@@ -552,7 +552,11 @@ export default function LeaderboardView({
           roundNum: roundNum ?? 1,
           total: nextTotal,
           hasMore: nextHasMore,
-        });
+        };
+        boardCacheRef.current.set(targetId, cacheEntry);
+        if (roundNum != null) {
+          roundCacheRef.current.set(`${targetId}#r${roundNum}`, cacheEntry);
+        }
       }
     },
     []
@@ -569,12 +573,13 @@ export default function LeaderboardView({
     hasMore: boolean;
   };
   const boardCacheRef = useRef<Map<string, CachedBoard>>(new Map());
+  const roundCacheRef = useRef<Map<string, CachedBoard>>(new Map());
   const prevUrlCompIdRef = useRef<string>(urlCompId);
 
   // Seed cache with SSR-provided initial competition so switching back to it is instant
   useEffect(() => {
     if (initialCompId && resolvedInitialPub && Array.isArray(initialRows) && initialRows.length > 0 && !boardCacheRef.current.has(initialCompId)) {
-      boardCacheRef.current.set(initialCompId, {
+      const seed: CachedBoard = {
         rows: initialRows,
         categories: initialCategories || [],
         categoryLeaderboards: initialCategoryLeaderboards || {},
@@ -583,7 +588,9 @@ export default function LeaderboardView({
         roundNum: initialRoundNumber ?? 1,
         total: initialTotal ?? initialRows.length,
         hasMore: Boolean(initialHasMore),
-      });
+      };
+      boardCacheRef.current.set(initialCompId, seed);
+      roundCacheRef.current.set(`${initialCompId}#r${initialRoundNumber ?? 1}`, seed);
     }
   }, [initialCompId, initialRows, initialCategories, initialCategoryLeaderboards, initialRounds, initialRoundNumber, initialTotal, initialHasMore, resolvedInitialPub]);
 
@@ -736,10 +743,29 @@ export default function LeaderboardView({
   );
 
   const handleSelectRound = async (roundNum: number) => {
-    if (!compId) return;
+    if (!compId || roundNum === activeRoundNumber) return;
     const rid = ++reqIdRef.current;
+    const rKey = `${compId}#r${roundNum}`;
+    const cachedRound = activeCategory === "ALL" ? roundCacheRef.current.get(rKey) : undefined;
+
     setActiveRoundNumber(roundNum);
-    setLoading(true);
+    if (cachedRound) {
+      setIsScorePublic(cachedRound.isScorePublic);
+      setRows(cachedRound.rows);
+      setCategories(cachedRound.categories);
+      setCategoryLeaderboards(cachedRound.categoryLeaderboards);
+      setTotalRows(cachedRound.total);
+      setHasMore(cachedRound.hasMore);
+      setLoading(false);
+    } else {
+      // Clear stale previous round rows immediately so 4->2 or 2->4 never blinks during fetch
+      setRows([]);
+      setCategoryLeaderboards({});
+      setTotalRows(0);
+      setHasMore(false);
+      setLoading(true);
+    }
+
     try {
       const d: any = await publicApi.roundLeaderboard(compId, roundNum, {
         ...(activeCategory !== "ALL" ? { category: activeCategory } : {}),
@@ -750,7 +776,7 @@ export default function LeaderboardView({
       if (rid !== reqIdRef.current) return;
       applyBoard(d, compId, roundsData, roundNum);
     } catch {
-      if (rid === reqIdRef.current) {
+      if (rid === reqIdRef.current && !cachedRound) {
         setRows([]);
         setCategories([]);
         setCategoryLeaderboards({});

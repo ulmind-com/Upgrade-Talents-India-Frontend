@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -153,6 +153,7 @@ type Props = {
   isVotingOpen: boolean;
   hideLiveVotes?: boolean;
   activeRound?: number;
+  onRoundChange?: (roundNumber: number) => void;
   votedSet: Set<string>;
   votingId: string | null;
   onVote: (targetId: string, roundNumber?: number) => Promise<VoteActionResult>;
@@ -167,6 +168,7 @@ export default function PublicSubmissionsGallery({
   isVotingOpen,
   hideLiveVotes = false,
   activeRound,
+  onRoundChange,
   votedSet,
   votingId,
   onVote,
@@ -184,6 +186,9 @@ export default function PublicSubmissionsGallery({
   const [search, setSearch] = useState("");
   const [lightbox, setLightbox] = useState<{ url: string; title: string; author: string; category?: string } | null>(null);
   const [voteStateOverride, setVoteStateOverride] = useState<Record<string, boolean>>({});
+  const galleryCacheRef = useRef<Map<string, any>>(new Map());
+  const galleryReqIdRef = useRef(0);
+  const prevRefreshKeyRef = useRef(refreshKey);
 
   useEffect(() => {
     setMounted(true);
@@ -191,7 +196,11 @@ export default function PublicSubmissionsGallery({
 
   useEffect(() => {
     if (activeRound != null && activeRound > 0) {
-      setSelectedRound(activeRound);
+      setSelectedRound((prev) => {
+        if (prev === activeRound) return prev;
+        setSelectedCategory("ALL");
+        return activeRound;
+      });
     }
   }, [activeRound]);
 
@@ -207,14 +216,40 @@ export default function PublicSubmissionsGallery({
 
   const loadGallery = useCallback(async () => {
     if (!compId) return;
+    const effectiveSort = hideLiveVotes && sortBy === "votes" ? "recent" : sortBy;
+    const cacheKey = `${compId}#r${selectedRound ?? "curr"}#s${effectiveSort}#u${user?.email || "anon"}`;
+    const isRefreshBump = prevRefreshKeyRef.current !== refreshKey;
+    prevRefreshKeyRef.current = refreshKey;
+
+    const cached = !isRefreshBump ? galleryCacheRef.current.get(cacheKey) : undefined;
+    if (cached) {
+      setGalleryData(cached);
+      setLoading(false);
+    } else {
+      setGalleryData((prev: any) => {
+        if (isRefreshBump && prev) return prev;
+        if (selectedRound != null && prev?.round_number != null && Number(prev.round_number) !== Number(selectedRound)) {
+          return null;
+        }
+        return prev;
+      });
+      if (!isRefreshBump) setLoading(true);
+    }
+
+    const rid = ++galleryReqIdRef.current;
     try {
-      const effectiveSort = hideLiveVotes && sortBy === "votes" ? "recent" : sortBy;
       const res = await publicApi.submissionsGallery(compId, {
         sort_by: effectiveSort,
         round_number: selectedRound,
         limit: 200,
         auth: Boolean(user),
       });
+      if (rid !== galleryReqIdRef.current) return;
+      galleryCacheRef.current.set(cacheKey, res);
+      if (typeof res?.round_number === "number") {
+        const resolvedKey = `${compId}#r${res.round_number}#s${effectiveSort}#u${user?.email || "anon"}`;
+        galleryCacheRef.current.set(resolvedKey, res);
+      }
       setGalleryData(res);
       if (selectedRound == null && typeof res?.round_number === "number") {
         setSelectedRound(res.round_number);
@@ -222,13 +257,13 @@ export default function PublicSubmissionsGallery({
     } catch {
       // Ignore if competition unpublished or offline
     } finally {
-      setLoading(false);
+      if (rid === galleryReqIdRef.current) setLoading(false);
     }
-  }, [compId, sortBy, user, hideLiveVotes, selectedRound]);
+  }, [compId, sortBy, user, hideLiveVotes, selectedRound, refreshKey]);
 
   useEffect(() => {
     loadGallery();
-  }, [loadGallery, refreshKey]);
+  }, [loadGallery]);
 
   const submissions: any[] = useMemo(() => {
     const raw = galleryData?.submissions ?? galleryData?.entries ?? galleryData?.contestants ?? [];
@@ -369,9 +404,22 @@ export default function PublicSubmissionsGallery({
                   key={rNum}
                   type="button"
                   onClick={() => {
-                    setLoading(true);
+                    if (rNum === effectiveRound) return;
+                    const effectiveSort = hideLiveVotes && sortBy === "votes" ? "recent" : sortBy;
+                    const targetCacheKey = `${compId}#r${rNum}#s${effectiveSort}#u${user?.email || "anon"}`;
+                    const hit = galleryCacheRef.current.get(targetCacheKey);
+                    if (hit) {
+                      setGalleryData(hit);
+                      setLoading(false);
+                    } else {
+                      setGalleryData((prev: any) =>
+                        prev ? { ...prev, round_number: rNum, submissions: [], entries: [], contestants: [], total_submissions: 0, total_votes: 0 } : null
+                      );
+                      setLoading(true);
+                    }
                     setSelectedRound(rNum);
                     setSelectedCategory("ALL");
+                    onRoundChange?.(rNum);
                   }}
                   className={cn(
                     "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all",
@@ -567,6 +615,7 @@ export default function PublicSubmissionsGallery({
                               <img
                                 src={media.url}
                                 alt={entry.title || authorName}
+                                loading="eager"
                                 referrerPolicy="no-referrer"
                                 className="size-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                               />
