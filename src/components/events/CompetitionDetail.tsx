@@ -807,9 +807,13 @@ export default function CompetitionDetail({
     !isResultsPublished &&
     (isArtComp ? isArtGalleryPublished : !lifecycle.isEnded)
   );
-  // Art competitions accept drawing photo uploads strictly AFTER the competition ends.
+  // Follow backend submission availability strictly (matching the mobile app):
+  // confirmed registrants can upload entries immediately while results are unpublished,
+  // unless the backend explicitly sets `upload_after_end: true` or `can_submit: false`.
   const awaitingArtEndForUpload = Boolean(
-    isArtComp && !lifecycle.isEnded && !isResultsPublished && !isEditingSubmission
+    (((comp as any).upload_after_end === true && !lifecycle.isEnded && !isResultsPublished) ||
+      (comp as any).can_submit === false) &&
+      !isEditingSubmission
   );
 
   const isParticipant = Boolean(
@@ -1475,13 +1479,20 @@ export default function CompetitionDetail({
           const mimeLower = (file.type || "").split(";")[0].trim().toLowerCase();
 
           if (kind === "image") {
-            if (lowerName.endsWith(".svg") || lowerName.endsWith(".svgz") || mimeLower === "image/svg+xml" || mimeLower === "image/svg") {
-              setMsg({ tone: "err", text: `SVG images are blocked for security reasons on ${labelName}. Please upload PNG, JPG, WEBP, HEIC, AVIF, TIFF, BMP, or GIF.` });
+            if (lowerName.endsWith(".svgz")) {
+              setMsg({ tone: "err", text: `Compressed SVGZ files are blocked for security reasons on ${labelName}. Please upload SVG, PNG, JPG, WEBP, HEIC, PSD, PDF, or another supported art format.` });
               return;
             }
-            const isImg = mimeLower.startsWith("image/") || IMAGE_UPLOAD_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
+            const isImg =
+              mimeLower.startsWith("image/") ||
+              mimeLower === "application/pdf" ||
+              mimeLower === "application/postscript" ||
+              mimeLower === "application/illustrator" ||
+              mimeLower === "application/photoshop" ||
+              mimeLower === "application/x-photoshop" ||
+              IMAGE_UPLOAD_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
             if (!isImg) {
-              setMsg({ tone: "err", text: `Please select a valid artwork/image file (PNG, JPG, JPEG, WEBP, GIF, HEIC, AVIF, TIFF, BMP) for ${labelName}.` });
+              setMsg({ tone: "err", text: `Please select a valid artwork/image file for ${labelName} (JPG, PNG, WEBP, AVIF, GIF, HEIC, HEIF, DNG, RAW, SVG, AI, EPS, PDF, FIG, PSD, PSB, XCF, KRA, AFPHOTO, AFDESIGN, TIFF, BMP, ICO, ICNS, TGA, EXR, HDR, JXL, WBMP).` });
               return;
             }
           } else if (kind === "video_upload" || (kind === "video_hybrid" && mode === "file")) {
@@ -3105,7 +3116,7 @@ export default function CompetitionDetail({
               <p className="font-display text-lg font-bold">
                 {step === "submit"
                   ? (awaitingArtEndForUpload
-                      ? "Artwork Upload Opens Soon"
+                      ? "Entry Upload Opens Soon"
                       : isEditingSubmission
                       ? "Replace / Edit Your Entry"
                       : "Submit Your Entry")
@@ -3118,7 +3129,7 @@ export default function CompetitionDetail({
               <p className="mt-1 text-[12.5px] text-[var(--fg-muted)]">
                 {step === "submit"
                   ? (awaitingArtEndForUpload
-                      ? "Your spot is confirmed! Drawing photo upload unlocks after this Art Competition finishes."
+                      ? ((comp as any).submission_blocked_reason || "Your spot is confirmed! Entry upload will unlock as configured by the organiser.")
                       : isEditingSubmission
                       ? (isVoteOnly
                           ? "Upload a new artwork image to replace your previous submission."
@@ -3652,12 +3663,11 @@ export default function CompetitionDetail({
                       <Clock className="size-6" />
                     </div>
                     <h4 className="font-display text-[15px] font-bold text-amber-900 dark:text-amber-200">
-                      Upload Opens After Competition Ends
+                      Entry Upload Not Open Yet
                     </h4>
                     <p className="mt-1.5 text-xs leading-relaxed text-[var(--fg-muted)]">
-                      Keep your drawing ready! Artwork photo upload will unlock right here
-                      {comp.end_date ? ` after ${formatEventDate(comp.end_date)}` : " once the Art Competition finishes"}.
-                      After all photos are submitted, Admin will open public voting.
+                      {(comp as any).submission_blocked_reason ||
+                        `Your spot is confirmed! Entry upload will unlock${comp.end_date ? ` after ${formatEventDate(comp.end_date)}` : " once enabled by the organiser"}.`}
                     </p>
                   </div>
                 ) : (
