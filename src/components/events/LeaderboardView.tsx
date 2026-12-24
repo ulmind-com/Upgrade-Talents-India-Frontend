@@ -341,7 +341,8 @@ export default function LeaderboardView({
 
   const handleGalleryVote = useCallback(
     async (
-      targetId: string
+      targetId: string,
+      roundNumber?: number
     ): Promise<{ ok: boolean; action?: "voted" | "unvoted"; audience_votes?: number }> => {
       if (!targetId || !compId) return { ok: false };
       if (!user) {
@@ -356,9 +357,10 @@ export default function LeaderboardView({
       }
       setVotingId(targetId);
       try {
+        const effRound = roundNumber ?? (isMultiRound ? currentRoundNum : undefined);
         const res = await competeApi.vote(compId, targetId, "WEBSITE", {
           toggle: true,
-          round_number: isMultiRound ? currentRoundNum : undefined,
+          round_number: effRound,
         });
         const action: "voted" | "unvoted" =
           res?.action === "unvoted" || res?.voted === false ? "unvoted" : "voted";
@@ -1407,6 +1409,7 @@ export default function LeaderboardView({
                   user={user}
                   isParticipant={Boolean(userContestantRow)}
                   isVotingOpen={isVotingOpen}
+                  activeRound={isMultiRound ? currentRoundNum : undefined}
                   hideLiveVotes={true}
                   votedSet={voted}
                   votingId={votingId}

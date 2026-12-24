@@ -152,9 +152,10 @@ type Props = {
   isParticipant: boolean;
   isVotingOpen: boolean;
   hideLiveVotes?: boolean;
+  activeRound?: number;
   votedSet: Set<string>;
   votingId: string | null;
-  onVote: (targetId: string) => Promise<VoteActionResult>;
+  onVote: (targetId: string, roundNumber?: number) => Promise<VoteActionResult>;
   refreshKey?: number;
 };
 
@@ -165,6 +166,7 @@ export default function PublicSubmissionsGallery({
   isParticipant,
   isVotingOpen,
   hideLiveVotes = false,
+  activeRound,
   votedSet,
   votingId,
   onVote,
@@ -174,6 +176,9 @@ export default function PublicSubmissionsGallery({
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [galleryData, setGalleryData] = useState<any | null>(null);
+  const [selectedRound, setSelectedRound] = useState<number | undefined>(
+    activeRound ?? (typeof comp?.current_round === "number" ? comp.current_round : undefined)
+  );
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const [sortBy, setSortBy] = useState<"votes" | "recent" | "name">(hideLiveVotes ? "recent" : "votes");
   const [search, setSearch] = useState("");
@@ -185,8 +190,14 @@ export default function PublicSubmissionsGallery({
   }, []);
 
   useEffect(() => {
+    if (activeRound != null && activeRound > 0) {
+      setSelectedRound(activeRound);
+    }
+  }, [activeRound]);
+
+  useEffect(() => {
     setVoteStateOverride({});
-  }, [user?.email, compId, refreshKey]);
+  }, [user?.email, compId, refreshKey, selectedRound]);
 
   useEffect(() => {
     if (hideLiveVotes && sortBy === "votes") {
@@ -200,16 +211,20 @@ export default function PublicSubmissionsGallery({
       const effectiveSort = hideLiveVotes && sortBy === "votes" ? "recent" : sortBy;
       const res = await publicApi.submissionsGallery(compId, {
         sort_by: effectiveSort,
+        round_number: selectedRound,
         limit: 200,
         auth: Boolean(user),
       });
       setGalleryData(res);
+      if (selectedRound == null && typeof res?.round_number === "number") {
+        setSelectedRound(res.round_number);
+      }
     } catch {
       // Ignore if competition unpublished or offline
     } finally {
       setLoading(false);
     }
-  }, [compId, sortBy, user, hideLiveVotes]);
+  }, [compId, sortBy, user, hideLiveVotes, selectedRound]);
 
   useEffect(() => {
     loadGallery();
@@ -266,8 +281,15 @@ export default function PublicSubmissionsGallery({
     return list;
   }, [submissions, selectedCategory, search]);
 
+  const backendRounds: any[] = Array.isArray(galleryData?.rounds) ? galleryData.rounds : [];
+  const backendCurrentRound = Number(galleryData?.current_round ?? comp?.current_round ?? 1);
+  const effectiveRound = Number(selectedRound ?? galleryData?.round_number ?? backendCurrentRound);
+  const isMultiRoundGallery = backendRounds.length > 1 || Number(galleryData?.total_rounds ?? 1) > 1;
+  const isViewingPastRound = isMultiRoundGallery && effectiveRound < backendCurrentRound;
+
   const canVoteEffective = Boolean(
     isVotingOpen &&
+      !isViewingPastRound &&
       (galleryData
         ? galleryData.can_vote !== false &&
           String(galleryData.voting_status || "").toUpperCase() !== "ENDED" &&
@@ -336,6 +358,55 @@ export default function PublicSubmissionsGallery({
           )}
         </div>
 
+        {isMultiRoundGallery && backendRounds.length > 1 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {backendRounds.map((r: any) => {
+              const rNum = Number(r.round_number);
+              const isSelected = rNum === effectiveRound;
+              const isLive = rNum === backendCurrentRound;
+              return (
+                <button
+                  key={rNum}
+                  type="button"
+                  onClick={() => {
+                    setLoading(true);
+                    setSelectedRound(rNum);
+                    setSelectedCategory("ALL");
+                  }}
+                  className={cn(
+                    "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all",
+                    isSelected
+                      ? "border-[#ff6a2b] bg-[#ff6a2b] text-white shadow-sm"
+                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:border-[#ff6a2b]/50 hover:text-[var(--fg)]"
+                  )}
+                >
+                  <span>{r.name || `Round ${rNum}`}</span>
+                  {isLive && (
+                    <span
+                      className={cn(
+                        "rounded-full px-1.5 py-0.5 text-[9px] font-black uppercase",
+                        isSelected ? "bg-black/25 text-white" : "bg-[#ff6a2b]/15 text-[#ff6a2b]"
+                      )}
+                    >
+                      Active
+                    </span>
+                  )}
+                  {rNum < backendCurrentRound && (
+                    <span
+                      className={cn(
+                        "rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase",
+                        isSelected ? "bg-black/25 text-white/90" : "bg-[var(--surface-2)] text-[var(--fg-subtle)]"
+                      )}
+                    >
+                      Completed
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {loading ? (
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="skeleton h-64 rounded-2xl" />
@@ -354,8 +425,17 @@ export default function PublicSubmissionsGallery({
         ) : submissions.length === 0 ? (
           <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface-2)]/40 p-7 text-center">
             <ImageIcon className="mb-2 size-6 text-[var(--fg-subtle)]" />
-            <p className="text-sm font-semibold text-[var(--fg)]">Gallery is open — waiting for first submissions</p>
-            <p className="mt-1 text-xs text-[var(--fg-muted)]">Published artworks and performance entries will appear right here as contestants upload.</p>
+            <p className="text-sm font-semibold text-[var(--fg)]">
+              {isMultiRoundGallery && effectiveRound > 1
+                ? `Round ${effectiveRound} — Awaiting Qualified Contestants' Entries`
+                : "Gallery is open — waiting for first submissions"}
+            </p>
+            <p className="mt-1 text-xs text-[var(--fg-muted)] max-w-md">
+              {galleryData?.message ||
+                (isMultiRoundGallery && effectiveRound > 1
+                  ? `Only contestants qualified for Round ${effectiveRound} can upload fresh entries here. Round ${effectiveRound - 1} photos are kept in the Round ${effectiveRound - 1} tab.`
+                  : "Published artworks and performance entries will appear right here as contestants upload.")}
+            </p>
           </div>
         ) : (
           <div className="mt-4 flex flex-col gap-4">
@@ -636,7 +716,7 @@ export default function PublicSubmissionsGallery({
                                     return;
                                   }
                                   const target = subId || pid;
-                                  const res = await onVote(target);
+                                  const res = await onVote(target, isMultiRoundGallery ? effectiveRound : undefined);
                                   const ok = typeof res === "boolean" ? res : Boolean(res?.ok);
                                   if (!ok) return;
                                   const action: "voted" | "unvoted" =

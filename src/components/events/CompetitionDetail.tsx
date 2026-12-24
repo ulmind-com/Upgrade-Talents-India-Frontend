@@ -548,8 +548,12 @@ export default function CompetitionDetail({
     cash_status?: string;
     category?: string;
     current_round?: number;
+    current_round_name?: string;
+    total_rounds?: number;
     qualified_rounds?: number[];
     round_status?: string;
+    is_qualified_for_current_round?: boolean;
+    can_submit?: boolean;
   } | null>(null);
 
   const [roundsData, setRoundsData] = useState<any | null>(null);
@@ -993,20 +997,39 @@ export default function CompetitionDetail({
               cash_status: reg.cash_status,
               category: (reg as any).category,
               current_round: (reg as any).current_round,
+              current_round_name: (reg as any).current_round_name,
+              total_rounds: (reg as any).total_rounds,
               qualified_rounds: (reg as any).qualified_rounds,
               round_status: (reg as any).round_status,
+              is_qualified_for_current_round: (reg as any).is_qualified_for_current_round,
+              can_submit: (reg as any).can_submit,
             });
             if ((reg as any).category) {
               setSelectedCategory((reg as any).category);
             }
-            if (reg.has_submitted) {
+            const curR = Number((reg as any).current_round ?? 1);
+            const qualForRound = (reg as any).is_qualified_for_current_round !== false;
+            if (curR > 1 && !qualForRound) {
               setStep("done");
-              setMsg({ tone: "ok", text: "You have submitted your entry for this competition!" });
+              setMsg({
+                tone: "err",
+                text: `Round ${curR} is now active. Only contestants qualified from the previous round can submit entries for Round ${curR}.`,
+              });
+            } else if (reg.has_submitted) {
+              setStep("done");
+              setMsg({
+                tone: "ok",
+                text: curR > 1
+                  ? `You have submitted your Round ${curR} entry!`
+                  : "You have submitted your entry for this competition!",
+              });
             } else {
               setStep(fields.length ? "submit" : "done");
               setMsg({
                 tone: "ok",
-                text: isCash
+                text: curR > 1
+                  ? `Congratulations! You qualified for Round ${curR}. Please upload your new Round ${curR} entry below.`
+                  : isCash
                   ? `You are enrolled via Cash on Spot (${reg.registration_reference || "Confirmed"}). Remember to deposit entry fee at the venue counter on event day. Upload your entry below.`
                   : `You are enrolled in this competition! (${reg.registration_reference || "Confirmed"}) Upload your entry below.`,
               });
@@ -1550,9 +1573,11 @@ export default function CompetitionDetail({
     setBusy(true);
     setMsg(null);
     try {
+      const activeRoundToSubmit = Number(enrollmentInfo?.current_round ?? roundsData?.current_round ?? 1);
       const subRes = await competeApi.submit(id, payloadFiles, fieldNames, {
         title: submissionTitle,
         description: submissionDescription,
+        round_number: activeRoundToSubmit,
       });
       setEnrollmentInfo((s) => ({
         ...s,
@@ -1627,7 +1652,8 @@ export default function CompetitionDetail({
   }, [id, user?.email, galleryRefreshKey]);
 
   async function doVote(
-    pid?: string
+    pid?: string,
+    roundNumber?: number
   ): Promise<{ ok: boolean; action?: "voted" | "unvoted"; audience_votes?: number }> {
     if (!pid || !user || !isVotingOpen) return { ok: false };
 
@@ -1660,7 +1686,11 @@ export default function CompetitionDetail({
 
     setVotingId(pid);
     try {
-      const res = await competeApi.vote(id, pid, "WEBSITE", { toggle: true });
+      const targetRoundNum = roundNumber ?? (Number(roundsData?.current_round ?? enrollmentInfo?.current_round ?? 1) || undefined);
+      const res = await competeApi.vote(id, pid, "WEBSITE", {
+        toggle: true,
+        round_number: targetRoundNum,
+      });
       const action: "voted" | "unvoted" =
         res?.action === "unvoted" || res?.voted === false ? "unvoted" : "voted";
       const canonicalPid = res?.participant_id ? String(res.participant_id) : "";
@@ -3785,8 +3815,27 @@ export default function CompetitionDetail({
                         `Your spot is confirmed! Entry upload will unlock${comp.end_date ? ` after ${formatEventDate(comp.end_date)}` : " once enabled by the organiser"}.`}
                     </p>
                   </div>
+                ) : Number(enrollmentInfo?.current_round ?? 1) > 1 && enrollmentInfo?.is_qualified_for_current_round === false ? (
+                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-5 text-center">
+                    <h4 className="font-display text-[15px] font-bold text-[var(--fg)]">
+                      Not Qualified for Round {enrollmentInfo?.current_round}
+                    </h4>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--fg-muted)]">
+                      Thank you for participating in the earlier round. Only contestants who qualified for Round {enrollmentInfo?.current_round} can upload new entries now.
+                    </p>
+                  </div>
                 ) : (
                   <>
+                {Number(enrollmentInfo?.current_round ?? 1) > 1 && enrollmentInfo?.is_qualified_for_current_round !== false && (
+                  <div className="mb-3 rounded-xl border border-[#ff6a2b]/45 bg-[#ff6a2b]/10 px-3.5 py-2.5 text-xs text-[var(--fg)]">
+                    <p className="font-bold text-[#ff6a2b]">
+                      Round {enrollmentInfo?.current_round} Qualifier{enrollmentInfo?.current_round_name ? ` — ${enrollmentInfo.current_round_name}` : ""}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">
+                      Upload a fresh entry for Round {enrollmentInfo?.current_round}. Your previous round submission stays safely archived in the Round {Number(enrollmentInfo?.current_round ?? 2) - 1} tab.
+                    </p>
+                  </div>
+                )}
                 <div className="flex items-center justify-between">
                   <p className="text-[13px] font-semibold">
                     {isEditingSubmission ? "Choose new file / link to replace" : "Submit your entry"}

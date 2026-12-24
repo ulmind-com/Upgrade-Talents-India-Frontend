@@ -840,6 +840,7 @@ export const publicApi = {
       category?: string;
       search?: string;
       sort_by?: "votes" | "recent" | "name";
+      round_number?: number;
       skip?: number;
       limit?: number;
       auth?: boolean;
@@ -848,6 +849,16 @@ export const publicApi = {
     apiFetch<{
       competition_id?: string;
       competition_title?: string;
+      round_number?: number;
+      current_round?: number;
+      total_rounds?: number;
+      rounds?: Array<{
+        round_number: number;
+        name: string;
+        status: string;
+        qualified_contestant_count?: number;
+      }>;
+      qualified_contestant_count?: number;
       submissions_published?: boolean;
       can_view_gallery?: boolean;
       audience_voting_enabled?: boolean;
@@ -892,8 +903,9 @@ export const publicApi = {
 /* ─────────────── COMPETE (register / submit / vote — auth) ─────────────── */
 
 export const competeApi = {
-  myRegistration: (id: string) =>
-    apiFetch<{
+  myRegistration: (id: string, round_number?: number) => {
+    const qs = round_number != null ? `?round_number=${encodeURIComponent(String(round_number))}` : "";
+    return apiFetch<{
       is_registered: boolean;
       is_confirmed: boolean;
       status: string;
@@ -902,6 +914,15 @@ export const competeApi = {
       cash_payment?: boolean;
       cash_status?: string;
       registration_reference?: string;
+      current_round?: number;
+      current_round_name?: string;
+      round_number?: number;
+      total_rounds?: number;
+      rounds?: any[];
+      qualified_rounds?: number[];
+      round_status?: string;
+      is_qualified_for_current_round?: boolean;
+      can_submit?: boolean;
       has_submitted?: boolean;
       submission_id?: string;
       submission_files?: Record<string, string>;
@@ -913,7 +934,8 @@ export const competeApi = {
       submitted_at?: string | null;
       updated_at?: string | null;
       registered_at?: string;
-    }>(`/api/v1/competitions/${id}/my-registration`, { auth: true, cache: "no-store" }),
+    }>(`/api/v1/competitions/${id}/my-registration${qs}`, { auth: true, cache: "no-store" });
+  },
   eligibility: (id: string, category?: string, date_of_birth?: string) =>
     apiFetch<{ eligible: boolean; status: string; reason: string; calculated_age?: number; date_of_birth?: string }>(
       `/api/v1/competitions/${id}/eligibility`,
@@ -955,13 +977,14 @@ export const competeApi = {
     id: string,
     files: File[],
     fieldNames: string[],
-    meta?: { title?: string; description?: string }
+    meta?: { title?: string; description?: string; round_number?: number }
   ) => {
     const fd = new FormData();
     files.forEach((f) => fd.append("files", f));
     fd.append("field_names", JSON.stringify(fieldNames));
     if (meta?.title?.trim()) fd.append("title", meta.title.trim());
     if (meta?.description?.trim()) fd.append("description", meta.description.trim());
+    if (meta?.round_number != null) fd.append("round_number", String(meta.round_number));
     return apiFetch<any>(`/api/v1/competitions/${id}/submissions`, { method: "POST", auth: true, form: fd });
   },
   verifyPayment: (compId: string, body: {
