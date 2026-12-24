@@ -34,7 +34,6 @@ export function Reveal({
   delay = 0,
   y = 44,
   x = 0,
-  blur = true,
   once = true,
   className,
 }: {
@@ -46,30 +45,22 @@ export function Reveal({
   once?: boolean;
   className?: string;
 }) {
-  const { lite, ready, reduce } = useMotionProfile();
+  const { lite, reduce } = useMotionProfile();
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once, margin: lite ? "0px" : "-12% 0px -12% 0px" });
+  const inView = useInView(ref, { once, margin: "0px" });
 
   if (reduce) return <div className={className}>{children}</div>;
-
-  const useDesktopBlur = ready && !lite && blur;
 
   return (
     <motion.div
       ref={ref}
       className={className}
-      initial={lite ? { opacity: 0, y: Math.min(y, 18), x: 0, filter: "none" } : { opacity: 0, y, x }}
-      animate={
-        inView
-          ? { opacity: 1, y: 0, x: 0, filter: useDesktopBlur ? "blur(0px)" : "none" }
-          : useDesktopBlur
-            ? { filter: "blur(10px)" }
-            : { filter: "none" }
-      }
+      initial={lite ? { opacity: 0, y: Math.min(y, 18), x: 0 } : { opacity: 0, y: Math.min(y, 28), x }}
+      animate={inView ? { opacity: 1, y: 0, x: 0 } : { opacity: 0, y: Math.min(y, 28), x }}
       transition={
         lite
-          ? { duration: 0.35, delay: Math.min(delay, 0.1), ease: [0.16, 1, 0.3, 1] }
-          : { duration: 0.85, delay, ease: [0.16, 1, 0.3, 1] }
+          ? { duration: 0.3, delay: Math.min(delay, 0.08), ease: [0.16, 1, 0.3, 1] }
+          : { duration: 0.45, delay: Math.min(delay, 0.2), ease: [0.16, 1, 0.3, 1] }
       }
     >
       {children}

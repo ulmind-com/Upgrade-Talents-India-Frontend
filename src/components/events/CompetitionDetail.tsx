@@ -2592,7 +2592,7 @@ export default function CompetitionDetail({
 
         {renderRules()}
 
-        {!!comp.judging_criteria?.length && (
+        {comp.judge_scoring_enabled !== false && !!comp.judging_criteria?.length && (
           <Reveal className="mt-8">
             <SectionLabel>Judging criteria</SectionLabel>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -2626,7 +2626,7 @@ export default function CompetitionDetail({
                 return (
                   <li key={i} className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5 text-[13px]">
                     {kind === "image" ? (
-                      <ImageIcon className="size-4 shrink-0 text-pink-500 mt-0.5" />
+                      <ImageIcon className="size-4 shrink-0 text-[var(--accent)] mt-0.5" />
                     ) : kind === "video_upload" || kind === "video_hybrid" || kind === "link" ? (
                       <Film className="size-4 shrink-0 text-[var(--accent)] mt-0.5" />
                     ) : kind === "audio" ? (
