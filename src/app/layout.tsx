@@ -5,6 +5,7 @@ import { AuthProvider, SmoothScroll, ThemeProvider } from "@/components/motion/P
 import { CartProvider } from "@/components/shop/CartProvider";
 import { NotificationProvider } from "@/components/notifications/NotificationProvider";
 import Shell from "@/components/layout/Shell";
+import SeasonalFx from "@/components/layout/SeasonalFx";
 import TopProgressBar from "@/components/ui/TopProgressBar";
 import { publicApi, safe } from "@/lib/api";
 import { buildOrganizationGraph, SEO_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/seo";
@@ -142,6 +143,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               >
                 {children}
               </Shell>
+              <SeasonalFx />
             </SmoothScroll>
             </CartProvider>
             </NotificationProvider>

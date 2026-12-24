@@ -1246,3 +1246,46 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
   .cta-beacon--rose { box-shadow: 0 0 18px 0 rgba(234, 88, 12, 0.5); }
   .cta-beacon--emerald { box-shadow: 0 0 14px 0 rgba(16, 185, 129, 0.45); }
 }
+
+/* ── Seasonal Snowfall (matches Mobile SeasonalFx, 22 Dec – 2 Jan) ── */
+.uti-snow-fall {
+  position: absolute;
+  top: 0;
+  will-change: transform;
+  animation-name: uti-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.uti-snow-dot {
+  display: block;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  will-change: transform;
+  animation-name: uti-snow-sway;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+/* Subtle cool-silver rim in light mode so flakes stay visible over white surfaces */
+html[data-theme="blue"] .uti-snow-dot {
+  background-color: #eef4fc;
+  box-shadow: 0 0 2.5px rgba(90, 115, 155, 0.42);
+}
+
+@keyframes uti-snow-fall {
+  from { transform: translate3d(0, -20px, 0); }
+  to { transform: translate3d(0, calc(100vh + 20px), 0); }
+}
+
+@keyframes uti-snow-sway {
+  from { transform: translate3d(calc(var(--snow-sway, 14px) * -1), 0, 0); }
+  to { transform: translate3d(var(--snow-sway, 14px), 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uti-snow-layer {
+    display: none !important;
+  }
+}
