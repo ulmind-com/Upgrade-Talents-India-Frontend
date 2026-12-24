@@ -877,6 +877,7 @@ export const publicApi = {
         ...(opts?.category && opts.category !== "ALL" ? { category: opts.category } : {}),
         ...(opts?.search ? { search: opts.search } : {}),
         ...(opts?.sort_by ? { sort_by: opts.sort_by } : {}),
+        ...(opts?.round_number != null ? { round_number: opts.round_number } : {}),
         ...(opts?.skip !== undefined ? { skip: opts.skip } : {}),
         ...(opts?.limit !== undefined ? { limit: opts.limit } : {}),
       },

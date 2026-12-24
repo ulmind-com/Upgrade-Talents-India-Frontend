@@ -413,7 +413,18 @@ export default function PublicSubmissionsGallery({
                       setLoading(false);
                     } else {
                       setGalleryData((prev: any) =>
-                        prev ? { ...prev, round_number: rNum, submissions: [], entries: [], contestants: [], total_submissions: 0, total_votes: 0 } : null
+                        prev
+                          ? {
+                              ...prev,
+                              round_number: rNum,
+                              submissions: [],
+                              entries: [],
+                              contestants: [],
+                              total_submissions: 0,
+                              total_votes: 0,
+                              message: undefined,
+                            }
+                          : null
                       );
                       setLoading(true);
                     }

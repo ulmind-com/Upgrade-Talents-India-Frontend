@@ -1537,8 +1537,8 @@ export default function LeaderboardView({
                     const hasVoted = voted.has(pid) || voted.has(pid.toLowerCase());
                     const isPaidVoteRow = paidVoted.has(pid) || paidVoted.has(pid.toLowerCase());
                     const busy = votingId === pid;
-                    const advancing = isMultiRound && !!r.is_advancing;
                     const out = String(r.round_status || "").toUpperCase() === "ELIMINATED";
+                    const advancing = isMultiRound && !out && !!r.is_advancing;
                     const cutoffAfter = advancing && !(filtered[i + 1] as any)?.is_advancing && i < filtered.length - 1;
                     return (
                       <React.Fragment key={pid + rankNum}>

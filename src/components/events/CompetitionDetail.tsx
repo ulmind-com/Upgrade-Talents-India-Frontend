@@ -3148,7 +3148,8 @@ export default function CompetitionDetail({
                     (rAny.reference || "").toLowerCase().trim() === uRef
                   ));
 
-                const isFinalist = leaderboardRound > 1 || Boolean(r.is_advancing || r.round_status === "QUALIFIED");
+                const isEliminated = String(r.round_status || "").toUpperCase() === "ELIMINATED";
+                const isFinalist = !isEliminated && (leaderboardRound > 1 || r.is_advancing === true);
 
                 return (
                   <div
@@ -3197,15 +3198,33 @@ export default function CompetitionDetail({
                             {r.category}
                           </span>
                         )}
-                        {isFinalist && (
+                        {isFinalist ? (
                           <span className="rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300 flex items-center gap-1">
                             <span>👑</span>
                             <span>{leaderboardRound === 2 ? "Semi-Finalist" : leaderboardRound > 2 ? "Finalist" : "Qualifier"}</span>
                           </span>
-                        )}
+                        ) : isEliminated ? (
+                          <span className="rounded-full bg-[var(--surface-2)] border border-[var(--border)] px-2 py-0.5 text-[10px] font-bold text-[var(--fg-subtle)]">
+                            Eliminated
+                          </span>
+                        ) : null}
                       </div>
                       <div className="flex items-center gap-2 mt-0.5 text-[11px] text-[var(--fg-subtle)] flex-wrap">
-                        <span className="font-bold text-emerald-700 dark:text-emerald-400">{nf(r.audience_votes)} votes</span>
+                        {(() => {
+                          const weightedVotes = Number(r.audience_votes ?? 0);
+                          const actualVotes = Number((r as any).vote_count ?? (r as any).raw_vote_count ?? weightedVotes);
+                          const hasWeightDiff = (r as any).vote_count != null && actualVotes !== weightedVotes;
+                          return (
+                            <span
+                              className="font-bold text-emerald-700 dark:text-emerald-400"
+                              title={hasWeightDiff ? "Weighted vote points based on CMS voting power settings" : undefined}
+                            >
+                              {hasWeightDiff
+                                ? `${nf(actualVotes)} ${actualVotes === 1 ? "vote" : "votes"} (${nf(weightedVotes)} pts)`
+                                : `${nf(weightedVotes)} ${weightedVotes === 1 ? "vote" : "votes"}`}
+                            </span>
+                          );
+                        })()}
                         {!isVoteOnly && r.judge_score != null && Number(r.judge_score) > 0 && (
                           <span>• Judge: <strong className="text-[var(--fg)]">{r.judge_score} pts</strong></span>
                         )}
