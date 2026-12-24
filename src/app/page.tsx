@@ -11,6 +11,7 @@ import {
 import GalleryReveal from "@/components/home/GalleryReveal";
 import ScrollMorphShowcase from "@/components/home/ScrollMorphShowcase";
 import StudioShowcase from "@/components/home/StudioShowcase";
+import ExploreSnowRow from "@/components/home/ExploreSnowRow";
 import CustomSectionRenderer from "@/components/home/CustomSectionRenderer";
 import { publicApi, safe, type HomepagePayload, type HomepageSectionItem } from "@/lib/api";
 import { buildHomepageSeoGraph, CIRCUIT_GUIDES, HOMEPAGE_FAQS, SITE_URL } from "@/lib/seo";
@@ -134,7 +135,12 @@ export default async function HomePage() {
             return <ScrollCue key={sec.id} />;
 
           case "quad_tiles":
-            return <QuadTiles key={sec.id} events={data.upcoming_events} tiles={data.featured_tiles} />;
+            return (
+              <div key={sec.id}>
+                <ExploreSnowRow />
+                <QuadTiles events={data.upcoming_events} tiles={data.featured_tiles} />
+              </div>
+            );
 
           case "featured_show":
             return (

@@ -17,6 +17,7 @@ import { useAuth, useTheme } from "@/components/motion/Providers";
 import { cn, isUsableImageUrl } from "@/lib/utils";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import BrandLogo from "@/components/ui/BrandLogo";
+import { CardSnow, SnowChunks, useSnowPile } from "@/components/layout/SnowLedge";
 
 const NAV = [
   { label: "Home", href: "/" },
@@ -98,7 +99,24 @@ export default function Navbar({ brandName = "UPGRADE TALENTS INDIA", logo }: { 
   const [open, setOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const userDropdownRef = useRef<HTMLDivElement>(null);
+  const navPillRef = useRef<HTMLElement>(null);
+  const [navPillWidth, setNavPillWidth] = useState(0);
+  const navSnow = useSnowPile(600, 0.35);
   const { scrollY } = useScroll();
+
+  useEffect(() => {
+    const el = navPillRef.current;
+    if (!el) return;
+    const measure = () => setNavPillWidth(Math.round(el.getBoundingClientRect().width));
+    measure();
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(measure);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
 
   useMotionValueEvent(scrollY, "change", (v) => {
     const next = v > 30;
@@ -164,8 +182,11 @@ export default function Navbar({ brandName = "UPGRADE TALENTS INDIA", logo }: { 
         {/* Outer container with optimized padding preventing right-side overflow */}
         <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-5 lg:px-6 xl:px-8 relative">
           <nav
+            ref={navPillRef}
+            onMouseEnter={navSnow.knock}
+            onTouchStart={navSnow.knock}
             className={cn(
-              "flex items-center justify-between gap-2.5 sm:gap-4 xl:gap-5 rounded-full px-3.5 py-2 transition-all duration-300 sm:px-4 md:px-5 md:py-2.5",
+              "relative flex items-center justify-between gap-2.5 sm:gap-4 xl:gap-5 rounded-full px-3.5 py-2 transition-all duration-300 sm:px-4 md:px-5 md:py-2.5",
               scrolled
                 ? "bg-[var(--surface-2)]/90 backdrop-blur-2xl border border-[var(--border-strong)] shadow-[0_16px_40px_-20px_rgba(0,0,0,0.8)]"
                 : isLight
@@ -173,6 +194,19 @@ export default function Navbar({ brandName = "UPGRADE TALENTS INDIA", logo }: { 
                 : "on-media border border-white/10 bg-black/25 backdrop-blur-md text-white"
             )}
           >
+            {/* Settling snow hugging the navbar pill top edge (above the logo) */}
+            {navPillWidth > 0 && (
+              <>
+                <CardSnow pile={navSnow} width={navPillWidth} radius={32} maxPile={8} dripCount={5} />
+                <SnowChunks
+                  pile={navSnow}
+                  origins={[
+                    { x: Math.min(110, navPillWidth * 0.2), y: 0, spread: Math.min(160, navPillWidth * 0.35), count: 8 },
+                    { x: navPillWidth / 2, y: 0, spread: Math.max(80, navPillWidth * 0.5), count: 10 },
+                  ]}
+                />
+              </>
+            )}
             {/* Brand */}
             <Link href={brandHref} className="group flex shrink-0 items-center gap-2 sm:gap-2.5" aria-label={`${brandName} home`}>
               <BrandLogo

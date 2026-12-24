@@ -1284,8 +1284,36 @@ html[data-theme="blue"] .uti-snow-dot {
   to { transform: translate3d(var(--snow-sway, 14px), 0, 0); }
 }
 
+.uti-snow-chunk {
+  position: absolute;
+  border-radius: 9999px;
+  background-color: #f7faff;
+  will-change: transform, opacity;
+  animation-name: uti-snow-chunk-fall;
+  animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  animation-fill-mode: forwards;
+}
+
+html[data-theme="blue"] .uti-snow-chunk {
+  background-color: #e6effb;
+  box-shadow: 0 0 2px rgba(90, 115, 155, 0.4);
+}
+
+@keyframes uti-snow-chunk-fall {
+  0% {
+    opacity: 0.95;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(var(--chunk-scale, 1));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--chunk-drift, 0px), var(--chunk-fall, 80px), 0)
+      rotate(var(--chunk-spin, 120deg)) scale(0.45);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .uti-snow-layer {
+  .uti-snow-layer,
+  .uti-snow-chunk {
     display: none !important;
   }
 }
