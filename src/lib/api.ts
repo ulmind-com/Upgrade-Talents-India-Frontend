@@ -976,8 +976,51 @@ export const competeApi = {
     body,
     idempotencyKey: body.idempotency_key || `comp_verify_${body.registration_reference}_${body.razorpay_payment_id}`,
   }),
-  vote: (id: string, participant_id: string, source: "WEBSITE" | "MOBILE_APP" = "WEBSITE") =>
-    apiFetch<any>(`/api/v1/competitions/${id}/vote`, { method: "POST", auth: true, body: { participant_id, source } }),
+  vote: (
+    id: string,
+    participant_id: string,
+    source: "WEBSITE" | "MOBILE_APP" = "WEBSITE",
+    opts?: { toggle?: boolean; round_number?: number }
+  ) =>
+    apiFetch<any>(`/api/v1/competitions/${id}/vote`, {
+      method: "POST",
+      auth: true,
+      body: {
+        participant_id,
+        source,
+        ...(opts?.toggle ? { toggle: true } : {}),
+        ...(opts?.round_number != null ? { round_number: opts.round_number } : {}),
+      },
+    }),
+  unvote: (id: string, participant_id: string, round_number?: number) => {
+    const qs = new URLSearchParams({ participant_id });
+    if (round_number != null) qs.set("round_number", String(round_number));
+    return apiFetch<any>(`/api/v1/competitions/${id}/vote?${qs.toString()}`, {
+      method: "DELETE",
+      auth: true,
+    });
+  },
+  myVotes: (id: string, round_number?: number) => {
+    const qs = round_number != null ? `?round_number=${encodeURIComponent(String(round_number))}` : "";
+    return apiFetch<{
+      competition_id: string;
+      round_number: number;
+      voting_status: string;
+      can_vote: boolean;
+      can_unvote: boolean;
+      voted_participant_ids: string[];
+      voted_submission_ids: string[];
+      voted_ids: string[];
+      votes: Array<{
+        participant_id: string | null;
+        submission_id: string | null;
+        is_paid_pack: boolean;
+        voting_power: number;
+        round_number: number;
+        can_unvote: boolean;
+      }>;
+    }>(`/api/v1/competitions/${id}/my-votes${qs}`, { auth: true, cache: "no-store" });
+  },
   results: (id: string) =>
     apiFetch<any>(`/api/v1/competitions/${id}/results`, { cache: "no-store" }),
   feedbacks: (compId: string, submissionId: string) =>

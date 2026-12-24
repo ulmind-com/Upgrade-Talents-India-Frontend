@@ -226,6 +226,7 @@ export default function LeaderboardView({
   const [voteToast, setVoteToast] = useState<{ tone: "success" | "error"; msg: string } | null>(null);
   const [bump, setBump] = useState<Record<string, number>>({});
   const [voted, setVoted] = useState<Set<string>>(new Set());
+  const [paidVoted, setPaidVoted] = useState<Set<string>>(new Set());
   useEffect(() => setBump({}), [rows]);
 
   const [compDetail, setCompDetail] = useState<any | null>(null);
@@ -250,68 +251,154 @@ export default function LeaderboardView({
       (activeComp as any)?.public_voting_gallery_enabled
   );
 
-  const handleGalleryVote = useCallback(
-    async (targetId: string): Promise<boolean> => {
-      if (!targetId || !compId) return false;
-      if (!user) {
-        router.push(`/login?next=${encodeURIComponent(`${pathname}?competition=${compId}`)}`);
-        return false;
-      }
-      setVotingId(targetId);
-      try {
-        await competeApi.vote(compId, targetId, "WEBSITE");
-        setVoted((prev) => new Set(prev).add(targetId));
-        setVoteToast({ tone: "success", msg: "★ Vote Counted! Thank you for voting." });
-        setTimeout(() => setVoteToast(null), 4000);
-        return true;
-      } catch (e: any) {
-        const msg = e?.message || "Could not record your vote.";
-        setVoteToast({ tone: "error", msg });
-        setTimeout(() => setVoteToast(null), 4000);
-        return false;
-      } finally {
-        setVotingId(null);
-      }
-    },
-    [compId, user, router, pathname]
-  );
-
   const userEmail = user?.email?.toLowerCase().trim();
   const userVoteKey = userEmail ? `uti_votes_${userEmail}` : null;
   const isMultiRound = Boolean(roundsData && roundsData.rounds && roundsData.rounds.length > 1);
   const currentRoundNum = activeRoundNumber ?? roundsData?.current_round ?? 1;
   const voteScope = isMultiRound && currentRoundNum ? `${compId}#r${currentRoundNum}` : String(compId);
 
-  // Restore stored votes for user
+  const persistVotedKeys = useCallback(
+    (keys: string[], action: "voted" | "unvoted") => {
+      if (!userVoteKey || !compId) return;
+      try {
+        const stored = localStorage.getItem(userVoteKey);
+        const all = stored ? JSON.parse(stored) : {};
+        const nextSet = new Set<string>(all[voteScope] || []);
+        keys.filter(Boolean).forEach((k) => {
+          if (action === "unvoted") {
+            nextSet.delete(k);
+            nextSet.delete(k.toLowerCase());
+          } else {
+            nextSet.add(k);
+          }
+        });
+        all[voteScope] = Array.from(nextSet);
+        localStorage.setItem(userVoteKey, JSON.stringify(all));
+      } catch {}
+    },
+    [userVoteKey, compId, voteScope]
+  );
+
+  // Sync user's votes directly from backend (authoritative), falling back to localStorage only if unavailable
   useEffect(() => {
-    if (!compId || !userVoteKey) {
+    if (!compId || !userEmail) {
       setVoted(new Set());
+      setPaidVoted(new Set());
       setBump({});
       return;
     }
-    try {
-      const stored = localStorage.getItem(userVoteKey);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        setVoted(new Set<string>(parsed[voteScope] || []));
-      }
-    } catch {
-      setVoted(new Set());
-    }
-  }, [compId, userVoteKey, voteScope]);
+    let alive = true;
+    competeApi
+      .myVotes(compId, isMultiRound ? currentRoundNum : undefined)
+      .then((res) => {
+        if (!alive || !res) return;
+        const nextVoted = new Set<string>();
+        const nextPaid = new Set<string>();
+        (res.voted_ids || []).forEach((v) => {
+          if (v) nextVoted.add(String(v));
+        });
+        (res.votes || []).forEach((v) => {
+          if (v.participant_id) nextVoted.add(v.participant_id);
+          if (v.submission_id) nextVoted.add(v.submission_id);
+          if (v.is_paid_pack) {
+            if (v.participant_id) {
+              nextPaid.add(v.participant_id);
+              nextPaid.add(v.participant_id.toLowerCase());
+            }
+            if (v.submission_id) {
+              nextPaid.add(v.submission_id);
+              nextPaid.add(v.submission_id.toLowerCase());
+            }
+          }
+        });
+        setVoted(nextVoted);
+        setPaidVoted(nextPaid);
+        if (userVoteKey) {
+          try {
+            const stored = localStorage.getItem(userVoteKey);
+            const all = stored ? JSON.parse(stored) : {};
+            all[voteScope] = Array.from(nextVoted);
+            localStorage.setItem(userVoteKey, JSON.stringify(all));
+          } catch {}
+        }
+      })
+      .catch(() => {
+        if (!alive || !userVoteKey) return;
+        try {
+          const stored = localStorage.getItem(userVoteKey);
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            setVoted(new Set<string>(parsed[voteScope] || []));
+          }
+        } catch {
+          setVoted(new Set());
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, [compId, userEmail, userVoteKey, voteScope, isMultiRound, currentRoundNum]);
 
-  const rememberVote = (pid: string) => {
-    if (!userVoteKey || !compId) return;
-    try {
-      const stored = localStorage.getItem(userVoteKey);
-      const all = stored ? JSON.parse(stored) : {};
-      const mine: string[] = all[voteScope] || [];
-      if (!mine.includes(pid)) {
-        all[voteScope] = [...mine, pid];
-        localStorage.setItem(userVoteKey, JSON.stringify(all));
+  const handleGalleryVote = useCallback(
+    async (
+      targetId: string
+    ): Promise<{ ok: boolean; action?: "voted" | "unvoted"; audience_votes?: number }> => {
+      if (!targetId || !compId) return { ok: false };
+      if (!user) {
+        router.push(`/login?next=${encodeURIComponent(`${pathname}?competition=${compId}`)}`);
+        return { ok: false };
       }
-    } catch {}
-  };
+      const targetLow = targetId.toLowerCase();
+      if ((voted.has(targetId) || voted.has(targetLow)) && (paidVoted.has(targetId) || paidVoted.has(targetLow))) {
+        setVoteToast({ tone: "error", msg: "Paid vote packs cannot be unvoted." });
+        setTimeout(() => setVoteToast(null), 4000);
+        return { ok: false };
+      }
+      setVotingId(targetId);
+      try {
+        const res = await competeApi.vote(compId, targetId, "WEBSITE", {
+          toggle: true,
+          round_number: isMultiRound ? currentRoundNum : undefined,
+        });
+        const action: "voted" | "unvoted" =
+          res?.action === "unvoted" || res?.voted === false ? "unvoted" : "voted";
+        const canonicalPid = res?.participant_id ? String(res.participant_id) : "";
+        const subId = res?.submission_id ? String(res.submission_id) : "";
+        const keys = [targetId, targetLow, canonicalPid, canonicalPid.toLowerCase(), subId, subId.toLowerCase()].filter(Boolean);
+        setVoted((prev) => {
+          const next = new Set(prev);
+          if (action === "unvoted") {
+            keys.forEach((k) => next.delete(k));
+          } else {
+            keys.forEach((k) => next.add(k));
+          }
+          return next;
+        });
+        persistVotedKeys(keys, action);
+        setVoteToast({
+          tone: "success",
+          msg:
+            action === "unvoted"
+              ? "Vote removed successfully."
+              : "★ Vote Counted! Thank you for voting.",
+        });
+        setTimeout(() => setVoteToast(null), 4000);
+        return {
+          ok: true,
+          action,
+          audience_votes: typeof res?.audience_votes === "number" ? res.audience_votes : undefined,
+        };
+      } catch (e: any) {
+        const msg = e?.message || "Could not update your vote.";
+        setVoteToast({ tone: "error", msg });
+        setTimeout(() => setVoteToast(null), 4000);
+        return { ok: false };
+      } finally {
+        setVotingId(null);
+      }
+    },
+    [compId, user, router, pathname, voted, paidVoted, isMultiRound, currentRoundNum, persistVotedKeys]
+  );
 
   const handleVote = async (r: Row | PodiumContestant) => {
     const pId = pidOf(r);
@@ -323,8 +410,11 @@ export default function LeaderboardView({
       return;
     }
 
-    if (voted.has(pId)) {
-      setVoteToast({ tone: "success", msg: `Your vote for ${who} is already in.` });
+    const pIdLow = pId.toLowerCase();
+    const isPaidHere = paidVoted.has(pId) || paidVoted.has(pIdLow);
+    const wasVoted = voted.has(pId) || voted.has(pIdLow);
+    if (wasVoted && isPaidHere) {
+      setVoteToast({ tone: "error", msg: "Paid vote packs cannot be unvoted." });
       setTimeout(() => setVoteToast(null), 3500);
       return;
     }
@@ -338,14 +428,48 @@ export default function LeaderboardView({
       return;
     }
 
-    setVoted((prev) => new Set(prev).add(pId));
-    setBump((b) => ({ ...b, [pId]: (b[pId] || 0) + 1 }));
+    const optimisticDelta = wasVoted ? -1 : 1;
+    setVoted((prev) => {
+      const next = new Set(prev);
+      if (wasVoted) {
+        next.delete(pId);
+        next.delete(pIdLow);
+      } else {
+        next.add(pId);
+      }
+      return next;
+    });
+    setBump((b) => ({ ...b, [pId]: (b[pId] || 0) + optimisticDelta }));
     setVotingId(pId);
 
     try {
-      await competeApi.vote(compId, pId, "WEBSITE");
-      rememberVote(pId);
-      setVoteToast({ tone: "success", msg: `★ Vote Counted! You backed ${who}. Rankings update live.` });
+      const res = await competeApi.vote(compId, pId, "WEBSITE", {
+        toggle: true,
+        round_number: isMultiRound ? currentRoundNum : undefined,
+      });
+      const action: "voted" | "unvoted" =
+        res?.action === "unvoted" || res?.voted === false ? "unvoted" : "voted";
+      const canonicalPid = res?.participant_id ? String(res.participant_id) : "";
+      const subId = res?.submission_id ? String(res.submission_id) : "";
+      const keys = [pId, pIdLow, canonicalPid, canonicalPid.toLowerCase(), subId, subId.toLowerCase()].filter(Boolean);
+
+      setVoted((prev) => {
+        const next = new Set(prev);
+        if (action === "unvoted") {
+          keys.forEach((k) => next.delete(k));
+        } else {
+          keys.forEach((k) => next.add(k));
+        }
+        return next;
+      });
+      persistVotedKeys(keys, action);
+      setVoteToast({
+        tone: "success",
+        msg:
+          action === "unvoted"
+            ? `Vote removed for ${who}.`
+            : `★ Vote Counted! You backed ${who}. Rankings update live.`,
+      });
       setTimeout(() => setVoteToast(null), 4000);
 
       // Refresh current round & category standings
@@ -355,19 +479,20 @@ export default function LeaderboardView({
         publicApi.leaderboard(compId).then((d: any) => applyBoard(d, compId)).catch(() => {});
       }
     } catch (e: any) {
-      const msg = e?.message || "Could not submit vote right now.";
-      if (/already voted/i.test(msg)) {
-        rememberVote(pId);
-        setVoteToast({ tone: "success", msg: `Your vote for ${who} is already recorded.` });
-      } else {
-        setVoted((prev) => {
-          const next = new Set(prev);
+      const msg = e?.message || "Could not update vote right now.";
+      // Revert optimistic toggle
+      setVoted((prev) => {
+        const next = new Set(prev);
+        if (wasVoted) {
+          next.add(pId);
+        } else {
           next.delete(pId);
-          return next;
-        });
-        setBump((b) => ({ ...b, [pId]: Math.max(0, (b[pId] || 1) - 1) }));
-        setVoteToast({ tone: "error", msg });
-      }
+          next.delete(pIdLow);
+        }
+        return next;
+      });
+      setBump((b) => ({ ...b, [pId]: (b[pId] || 0) - optimisticDelta }));
+      setVoteToast({ tone: "error", msg });
       setTimeout(() => setVoteToast(null), 4000);
     } finally {
       setVotingId(null);
@@ -1380,7 +1505,8 @@ export default function LeaderboardView({
                     const uEmail = (user?.email || "").trim().toLowerCase();
                     const rEmail = (r.email || r.participant_id || "").trim().toLowerCase();
                     const isMe = Boolean(uEmail && rEmail && uEmail === rEmail);
-                    const hasVoted = voted.has(pid);
+                    const hasVoted = voted.has(pid) || voted.has(pid.toLowerCase());
+                    const isPaidVoteRow = paidVoted.has(pid) || paidVoted.has(pid.toLowerCase());
                     const busy = votingId === pid;
                     const advancing = isMultiRound && !!r.is_advancing;
                     const out = String(r.round_status || "").toUpperCase() === "ELIMINATED";
@@ -1449,11 +1575,24 @@ export default function LeaderboardView({
                               <button
                                 type="button"
                                 onClick={() => handleVote(r)}
-                                disabled={hasVoted || busy}
-                                aria-label={`Vote for ${r.name || "contestant"}`}
+                                disabled={busy || (hasVoted && isPaidVoteRow)}
+                                title={
+                                  hasVoted && !isPaidVoteRow
+                                    ? "Click to remove your vote"
+                                    : hasVoted
+                                    ? "Vote recorded"
+                                    : `Vote for ${r.name || "contestant"}`
+                                }
+                                aria-label={
+                                  hasVoted && !isPaidVoteRow
+                                    ? `Remove vote for ${r.name || "contestant"}`
+                                    : `Vote for ${r.name || "contestant"}`
+                                }
                                 className={cn(
-                                  "inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-[3px] text-[11.5px] font-bold transition active:scale-90",
-                                  hasVoted
+                                  "group inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-[3px] text-[11.5px] font-bold transition active:scale-90",
+                                  hasVoted && !isPaidVoteRow
+                                    ? "border-[#FF6A2B] bg-[#FF6A2B]/15 text-[#FF6A2B] hover:border-white/30 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black"
+                                    : hasVoted
                                     ? "cursor-default border-[#FF6A2B] bg-[#FF6A2B]/15 text-[#FF6A2B]"
                                     : "border-emerald-500/35 bg-emerald-500/[0.12] hover:bg-emerald-500/20"
                                 )}
@@ -1462,7 +1601,12 @@ export default function LeaderboardView({
                                 {busy ? (
                                   <Loader2 className="size-3 animate-spin" />
                                 ) : (
-                                  <Heart className={cn("size-3", hasVoted && "fill-[#FF6A2B]")} />
+                                  <Heart
+                                    className={cn(
+                                      "size-3 transition-colors",
+                                      hasVoted && "fill-[#FF6A2B] group-hover:fill-none"
+                                    )}
+                                  />
                                 )}
                                 {fmt(r.audience_votes)}
                               </button>

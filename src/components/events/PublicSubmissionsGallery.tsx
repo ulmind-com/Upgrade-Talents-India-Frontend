@@ -141,6 +141,10 @@ export function classifyEntryMedia(entry: any): {
   return { kind: "file", url: primary, playableUrl: primary };
 }
 
+type VoteActionResult =
+  | boolean
+  | { ok: boolean; action?: "voted" | "unvoted"; audience_votes?: number };
+
 type Props = {
   compId: string;
   comp: any;
@@ -150,7 +154,7 @@ type Props = {
   hideLiveVotes?: boolean;
   votedSet: Set<string>;
   votingId: string | null;
-  onVote: (targetId: string) => Promise<boolean>;
+  onVote: (targetId: string) => Promise<VoteActionResult>;
   refreshKey?: number;
 };
 
@@ -174,11 +178,15 @@ export default function PublicSubmissionsGallery({
   const [sortBy, setSortBy] = useState<"votes" | "recent" | "name">(hideLiveVotes ? "recent" : "votes");
   const [search, setSearch] = useState("");
   const [lightbox, setLightbox] = useState<{ url: string; title: string; author: string; category?: string } | null>(null);
-  const [localVotedIds, setLocalVotedIds] = useState<Set<string>>(new Set());
+  const [voteStateOverride, setVoteStateOverride] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    setVoteStateOverride({});
+  }, [user?.email, compId, refreshKey]);
 
   useEffect(() => {
     if (hideLiveVotes && sortBy === "votes") {
@@ -423,12 +431,27 @@ export default function PublicSubmissionsGallery({
                   const isSelf = Boolean(
                     uEm && (pid.toLowerCase() === uEm || String(entry.user_email || "").toLowerCase().trim() === uEm)
                   );
-                  const hasVotedHere = Boolean(
-                    entry.has_voted ||
-                      localVotedIds.has(subId) ||
-                      localVotedIds.has(pid) ||
-                      votedSet.has(subId) ||
-                      votedSet.has(pid)
+                  const overrideVoted =
+                    subId && subId in voteStateOverride
+                      ? voteStateOverride[subId]
+                      : pid && pid in voteStateOverride
+                      ? voteStateOverride[pid]
+                      : undefined;
+                  const hasVotedHere =
+                    overrideVoted !== undefined
+                      ? overrideVoted
+                      : Boolean(
+                          entry.has_voted ||
+                            votedSet.has(subId) ||
+                            votedSet.has(pid) ||
+                            votedSet.has(subId.toLowerCase()) ||
+                            votedSet.has(pid.toLowerCase())
+                        );
+                  const canUnvoteHere = Boolean(
+                    hasVotedHere &&
+                      !entry.is_paid_vote &&
+                      entry.can_unvote !== false &&
+                      galleryData?.can_unvote !== false
                   );
                   const isBusyHere = votingId === subId || votingId === pid;
                   const voteCount = Number(entry.audience_votes ?? 0);
@@ -594,27 +617,61 @@ export default function PublicSubmissionsGallery({
                             {canVoteEffective && !isParticipant && !isSelf ? (
                               <button
                                 type="button"
-                                disabled={hasVotedHere || isBusyHere}
+                                disabled={isBusyHere || (hasVotedHere && !canUnvoteHere)}
+                                title={
+                                  hasVotedHere && canUnvoteHere
+                                    ? "Click to remove your vote"
+                                    : hasVotedHere
+                                    ? "Vote recorded"
+                                    : `Vote for ${authorName}`
+                                }
+                                aria-label={
+                                  hasVotedHere && canUnvoteHere
+                                    ? `Remove vote for ${authorName}`
+                                    : `Vote for ${authorName}`
+                                }
                                 onClick={async () => {
                                   if (!user) {
                                     router.push(`/login?next=${encodeURIComponent(`/competitions/${compId}#submissions-gallery`)}`);
                                     return;
                                   }
                                   const target = subId || pid;
-                                  const ok = await onVote(target);
+                                  const res = await onVote(target);
+                                  const ok = typeof res === "boolean" ? res : Boolean(res?.ok);
                                   if (!ok) return;
-                                  setLocalVotedIds((prev) => new Set(prev).add(target));
+                                  const action: "voted" | "unvoted" =
+                                    typeof res === "object" && res?.action
+                                      ? res.action
+                                      : hasVotedHere
+                                      ? "unvoted"
+                                      : "voted";
+                                  const isNowVoted = action === "voted";
+                                  const serverVotes =
+                                    typeof res === "object" && typeof res?.audience_votes === "number"
+                                      ? res.audience_votes
+                                      : undefined;
+
+                                  setVoteStateOverride((prev) => ({
+                                    ...prev,
+                                    ...(subId ? { [subId]: isNowVoted } : {}),
+                                    ...(pid ? { [pid]: isNowVoted } : {}),
+                                  }));
                                   setGalleryData((prev: any) => {
                                     if (!prev || !Array.isArray(prev.submissions)) return prev;
+                                    const delta = isNowVoted ? 1 : -1;
                                     return {
                                       ...prev,
-                                      total_votes: (prev.total_votes || 0) + 1,
+                                      total_votes: Math.max(0, (prev.total_votes || 0) + delta),
                                       submissions: prev.submissions.map((item: any) =>
                                         String(item.submission_id || item._id) === subId
                                           ? {
                                               ...item,
-                                              audience_votes: (item.audience_votes || 0) + 1,
-                                              has_voted: true,
+                                              audience_votes:
+                                                serverVotes !== undefined
+                                                  ? serverVotes
+                                                  : Math.max(0, (item.audience_votes || 0) + delta),
+                                              has_voted: isNowVoted,
+                                              can_unvote: isNowVoted && !item.is_paid_vote,
                                             }
                                           : item
                                       ),
@@ -622,8 +679,10 @@ export default function PublicSubmissionsGallery({
                                   });
                                 }}
                                 className={cn(
-                                  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95",
-                                  hasVotedHere
+                                  "group inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95",
+                                  hasVotedHere && canUnvoteHere
+                                    ? "border border-[#ff6a2b]/60 bg-[#ff6a2b]/20 text-orange-700 dark:text-orange-300 hover:border-white/30 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black"
+                                    : hasVotedHere
                                     ? "border border-orange-500/45 bg-orange-500/20 text-orange-700 dark:text-orange-300 cursor-default"
                                     : "border border-orange-500/55 bg-orange-500/10 text-orange-700 dark:text-orange-300 hover:bg-[#ff6a2b] hover:text-white"
                                 )}
@@ -631,9 +690,23 @@ export default function PublicSubmissionsGallery({
                                 {isBusyHere ? (
                                   <Loader2 className="size-3.5 animate-spin" />
                                 ) : (
-                                  <Heart className={cn("size-3.5", hasVotedHere ? "fill-[#ff6a2b] text-[#ff6a2b]" : "")} />
+                                  <Heart
+                                    className={cn(
+                                      "size-3.5 transition-colors",
+                                      hasVotedHere
+                                        ? "fill-[#ff6a2b] text-[#ff6a2b] group-hover:fill-none group-hover:text-current"
+                                        : ""
+                                    )}
+                                  />
                                 )}
-                                <span>{hasVotedHere ? "Voted" : "Vote"}</span>
+                                {hasVotedHere && canUnvoteHere ? (
+                                  <>
+                                    <span className="group-hover:hidden">Voted</span>
+                                    <span className="hidden group-hover:inline">Unvote</span>
+                                  </>
+                                ) : (
+                                  <span>{hasVotedHere ? "Voted" : "Vote"}</span>
+                                )}
                               </button>
                             ) : isSelf ? (
                               <span className="rounded-full border border-amber-400/50 bg-amber-500/15 px-3 py-1 text-[10.5px] font-bold text-amber-800 dark:text-amber-300">

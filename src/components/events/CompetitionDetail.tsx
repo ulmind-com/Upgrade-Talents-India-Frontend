@@ -645,6 +645,7 @@ export default function CompetitionDetail({
   const [categoryLeaderboards, setCategoryLeaderboards] = useState<Record<string, any[]>>({});
   const [isScorePublic, setIsScorePublic] = useState<boolean>(initialScorePub);
   const [voted, setVoted] = useState<Set<string>>(new Set());
+  const [paidVoted, setPaidVoted] = useState<Set<string>>(new Set());
   const [votingId, setVotingId] = useState<string | null>(null);
   const [userCert, setUserCert] = useState<any | null>(null);
   const [downloadingCert, setDownloadingCert] = useState(false);
@@ -1584,12 +1585,63 @@ export default function CompetitionDetail({
     }
   }
 
-  async function doVote(pid?: string): Promise<boolean> {
-    if (!pid || !user || voted.has(pid) || !isVotingOpen) return false;
+  useEffect(() => {
+    if (!id || !user?.email) {
+      setVoted(new Set());
+      setPaidVoted(new Set());
+      return;
+    }
+    let alive = true;
+    competeApi
+      .myVotes(id)
+      .then((res) => {
+        if (!alive || !res) return;
+        const nextVoted = new Set<string>();
+        const nextPaid = new Set<string>();
+        (res.voted_ids || []).forEach((v) => {
+          if (v) nextVoted.add(String(v));
+        });
+        (res.votes || []).forEach((v) => {
+          if (v.participant_id) nextVoted.add(v.participant_id);
+          if (v.submission_id) nextVoted.add(v.submission_id);
+          if (v.is_paid_pack) {
+            if (v.participant_id) {
+              nextPaid.add(v.participant_id);
+              nextPaid.add(v.participant_id.toLowerCase());
+            }
+            if (v.submission_id) {
+              nextPaid.add(v.submission_id);
+              nextPaid.add(v.submission_id.toLowerCase());
+            }
+          }
+        });
+        setVoted(nextVoted);
+        setPaidVoted(nextPaid);
+      })
+      .catch(() => {
+        // Keep current client state if backend endpoint unavailable momentarily
+      });
+    return () => {
+      alive = false;
+    };
+  }, [id, user?.email, galleryRefreshKey]);
+
+  async function doVote(
+    pid?: string
+  ): Promise<{ ok: boolean; action?: "voted" | "unvoted"; audience_votes?: number }> {
+    if (!pid || !user || !isVotingOpen) return { ok: false };
+
+    const pidLow = pid.toLowerCase();
+    const isPaidHere = paidVoted.has(pid) || paidVoted.has(pidLow);
+    const alreadyVoted = voted.has(pid) || voted.has(pidLow);
+    if (alreadyVoted && isPaidHere) {
+      setMsg({ tone: "err", text: "Paid vote packs cannot be unvoted." });
+      return { ok: false };
+    }
 
     const isSelfVote =
       Boolean(user.email) &&
-      (pid.toLowerCase() === user.email.toLowerCase() ||
+      (pidLow === user.email.toLowerCase() ||
         enrollmentInfo?.submission_id === pid ||
         rows.some(
           (r: any) =>
@@ -1603,35 +1655,64 @@ export default function CompetitionDetail({
         tone: "err",
         text: "Contestants cannot vote for their own submission.",
       });
-      return false;
+      return { ok: false };
     }
 
     setVotingId(pid);
     try {
-      await competeApi.vote(id, pid, "WEBSITE");
-    } catch (e: any) {
-      if (!pid.startsWith("c")) {
-        setMsg({
-          tone: "err",
-          text: e?.message || "Failed to submit vote. Audience voting is restricted to non-contestants.",
-        });
-        setVotingId(null);
-        return false;
-      }
-    }
+      const res = await competeApi.vote(id, pid, "WEBSITE", { toggle: true });
+      const action: "voted" | "unvoted" =
+        res?.action === "unvoted" || res?.voted === false ? "unvoted" : "voted";
+      const canonicalPid = res?.participant_id ? String(res.participant_id) : "";
+      const subId = res?.submission_id ? String(res.submission_id) : "";
+      const updatedVotes =
+        typeof res?.audience_votes === "number" ? res.audience_votes : undefined;
 
-    setVoted((s) => new Set(s).add(pid));
-    setRows((rs: any[]) =>
-      rs.map((r) =>
-        r.participant_id === pid || r.submission_id === pid
-          ? { ...r, audience_votes: (r.audience_votes || 0) + 1 }
-          : r
-      )
-    );
-    setGalleryRefreshKey((k) => k + 1);
-    setMsg({ tone: "ok", text: "Vote cast successfully! Your vote has been recorded." });
-    setVotingId(null);
-    return true;
+      setVoted((prev) => {
+        const next = new Set(prev);
+        const keys = [pid, pidLow, canonicalPid, canonicalPid.toLowerCase(), subId, subId.toLowerCase()].filter(Boolean);
+        if (action === "unvoted") {
+          keys.forEach((k) => next.delete(k));
+        } else {
+          keys.forEach((k) => next.add(k));
+        }
+        return next;
+      });
+      setRows((rs: any[]) =>
+        rs.map((r) => {
+          const matches =
+            r.participant_id === pid ||
+            r.submission_id === pid ||
+            (canonicalPid && r.participant_id === canonicalPid) ||
+            (subId && r.submission_id === subId);
+          if (!matches) return r;
+          return {
+            ...r,
+            audience_votes:
+              updatedVotes !== undefined
+                ? updatedVotes
+                : Math.max(0, (r.audience_votes || 0) + (action === "voted" ? 1 : -1)),
+          };
+        })
+      );
+      setGalleryRefreshKey((k) => k + 1);
+      setMsg({
+        tone: "ok",
+        text:
+          action === "unvoted"
+            ? "Vote removed successfully."
+            : "Vote cast successfully! Your vote has been recorded.",
+      });
+      return { ok: true, action, audience_votes: updatedVotes };
+    } catch (e: any) {
+      setMsg({
+        tone: "err",
+        text: e?.message || "Failed to update vote. Audience voting is restricted to non-contestants.",
+      });
+      return { ok: false };
+    } finally {
+      setVotingId(null);
+    }
   }
 
   async function handleDownloadCert() {
@@ -3044,31 +3125,65 @@ export default function CompetitionDetail({
                           Your Entry
                         </span>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!user) {
-                              router.push(`/login?next=${encodeURIComponent(`/competitions/${id}#contestants-section`)}`);
-                              return;
-                            }
-                            doVote(pid);
-                          }}
-                          disabled={voted.has(pid) || votingId === pid}
-                          aria-label={`Vote for ${r.name}`}
-                          className={cn(
-                            "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-all shadow-xs cursor-pointer active:scale-95",
-                            voted.has(pid)
-                              ? "bg-rose-500/20 border border-rose-500/40 text-rose-700 dark:text-rose-300 cursor-default"
-                              : "border border-rose-500/50 bg-rose-500/10 text-rose-800 dark:text-rose-300 hover:bg-rose-500 hover:text-white"
-                          )}
-                        >
-                          {votingId === pid ? (
-                            <Loader2 className="size-3.5 animate-spin" aria-hidden />
-                          ) : (
-                            <Heart className={cn("size-3.5", voted.has(pid) ? "fill-rose-500 text-rose-500" : "")} aria-hidden />
-                          )}
-                          <span>{voted.has(pid) ? "Voted" : "Vote"}</span>
-                        </button>
+                        (() => {
+                          const hasVotedRow = voted.has(pid) || voted.has(pid.toLowerCase());
+                          const isPaidRow = paidVoted.has(pid) || paidVoted.has(pid.toLowerCase());
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!user) {
+                                  router.push(`/login?next=${encodeURIComponent(`/competitions/${id}#contestants-section`)}`);
+                                  return;
+                                }
+                                doVote(pid);
+                              }}
+                              disabled={votingId === pid || (hasVotedRow && isPaidRow)}
+                              title={
+                                hasVotedRow && !isPaidRow
+                                  ? "Click to remove your vote"
+                                  : hasVotedRow
+                                  ? "Vote recorded"
+                                  : `Vote for ${r.name}`
+                              }
+                              aria-label={
+                                hasVotedRow && !isPaidRow
+                                  ? `Remove vote for ${r.name}`
+                                  : `Vote for ${r.name}`
+                              }
+                              className={cn(
+                                "group inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-all shadow-xs cursor-pointer active:scale-95",
+                                hasVotedRow && !isPaidRow
+                                  ? "bg-[#ff6a2b]/20 border border-[#ff6a2b]/55 text-orange-700 dark:text-orange-300 hover:border-white/30 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black"
+                                  : hasVotedRow
+                                  ? "bg-[#ff6a2b]/20 border border-[#ff6a2b]/40 text-orange-700 dark:text-orange-300 cursor-default"
+                                  : "border border-orange-500/55 bg-orange-500/10 text-orange-700 dark:text-orange-300 hover:bg-[#ff6a2b] hover:text-white"
+                              )}
+                            >
+                              {votingId === pid ? (
+                                <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                              ) : (
+                                <Heart
+                                  className={cn(
+                                    "size-3.5 transition-colors",
+                                    hasVotedRow
+                                      ? "fill-[#ff6a2b] text-[#ff6a2b] group-hover:fill-none group-hover:text-current"
+                                      : ""
+                                  )}
+                                  aria-hidden
+                                />
+                              )}
+                              {hasVotedRow && !isPaidRow ? (
+                                <>
+                                  <span className="group-hover:hidden">Voted</span>
+                                  <span className="hidden group-hover:inline">Unvote</span>
+                                </>
+                              ) : (
+                                <span>{hasVotedRow ? "Voted" : "Vote"}</span>
+                              )}
+                            </button>
+                          );
+                        })()
                       )
                     ) : (
                       <span className="text-[11px] font-mono font-bold text-amber-800 dark:text-amber-400">
