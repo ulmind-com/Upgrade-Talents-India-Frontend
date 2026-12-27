@@ -3,7 +3,7 @@
  * Mirrors the FastAPI backend exactly. No backend contract is modified here.
  */
 
-const DEFAULT_PROD_API_BASE = "https://api.upgradetalentsindia.in";
+const DEFAULT_PROD_API_BASE = "https://event-management-backend-wsnf.onrender.com";
 
 export function sanitizePublicEnv(value: string | undefined): string | undefined {
   const trimmed = value?.trim();
