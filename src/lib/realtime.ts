@@ -16,19 +16,28 @@ class WebsiteRealtimeClient {
   private isConnecting: boolean = false;
   private reconnectTimeout: any = null;
   private reconnectAttempts: number = 0;
+  private lastHiddenAt: number = 0;
+  private lastCacheClearAt: number = 0;
 
   constructor() {
     if (typeof window !== "undefined") {
       window.addEventListener("online", () => this.connect());
       document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          this.lastHiddenAt = Date.now();
+          return;
+        }
         if (document.visibilityState === "visible") {
           this.connect();
-          this.notifyAll({
-            channel: "client:sync",
-            event: "TAB_VISIBLE",
-            data: {},
-            timestamp: new Date().toISOString()
-          });
+          const hiddenMs = this.lastHiddenAt ? Date.now() - this.lastHiddenAt : 0;
+          if (hiddenMs >= 30000) {
+            this.notifyAll({
+              channel: "client:sync",
+              event: "TAB_VISIBLE",
+              data: {},
+              timestamp: new Date().toISOString()
+            });
+          }
         }
       });
     }
@@ -45,7 +54,7 @@ class WebsiteRealtimeClient {
         this.eventSource = null;
       }
 
-      const streamUrl = `${API_BASE}/api/realtime/stream?channels=global,admin:events,admin:competitions,admin:volunteers,*`;
+      const streamUrl = `${API_BASE}/api/realtime/stream?channels=global`;
       const es = new EventSource(streamUrl);
 
       es.onopen = () => {
@@ -111,17 +120,23 @@ class WebsiteRealtimeClient {
   }
 
   private handleEvent(payload: RealtimeEvent) {
-    // Invalidate client API memory cache on real-time mutations so fetches return fresh data
-    clearClientApiCache();
+    // Debounce cache invalidation so event bursts don't trigger refetch storms
+    const now = Date.now();
+    if (now - this.lastCacheClearAt >= 2000) {
+      this.lastCacheClearAt = now;
+      clearClientApiCache();
+    }
     this.notify(payload);
   }
 
   private scheduleReconnect() {
     if (this.reconnectTimeout) clearTimeout(this.reconnectTimeout);
-    const delay = Math.min(1000 * Math.pow(1.5, this.reconnectAttempts), 12000);
+    const delay = Math.min(1000 * Math.pow(1.6, this.reconnectAttempts), 30000);
     this.reconnectAttempts++;
     this.reconnectTimeout = setTimeout(() => {
-      this.connect();
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        this.connect();
+      }
     }, delay);
   }
 
@@ -189,6 +204,7 @@ export function useRealtimeSubscription(
 
     let interval: any = null;
     if (fallbackIntervalMs > 0) {
+      const safeMs = Math.max(fallbackIntervalMs, 30000);
       interval = setInterval(() => {
         if (!websiteRealtime.isConnected() && typeof document !== "undefined" && document.visibilityState === "visible") {
           cbRef.current({
@@ -198,7 +214,7 @@ export function useRealtimeSubscription(
             timestamp: new Date().toISOString(),
           });
         }
-      }, fallbackIntervalMs);
+      }, safeMs);
     }
 
     return () => {

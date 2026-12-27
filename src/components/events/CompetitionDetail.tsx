@@ -709,18 +709,36 @@ export default function CompetitionDetail({
     }
   }, [id]);
 
+  const isStageCandidate = Boolean(
+    comp.status === "ONGOING" ||
+    (comp as any).is_live ||
+    stageData?.has_active_performer
+  );
+  const isCompClosedOrVoteOnly = Boolean(
+    comp.status === "COMPLETED" ||
+    comp.status === "CANCELLED" ||
+    comp.results_published ||
+    comp.result_status === "PUBLISHED" ||
+    comp.judge_scoring_enabled === false
+  );
+
   useEffect(() => {
+    if (!id) return;
+    // Skip idle live-stage requests on completed/results-published/vote-only competitions
+    if (!isStageCandidate && isCompClosedOrVoteOnly) return;
     loadStageData();
-    // Poll every 8s when live & tab visible (SSE pushes instant updates); 30s idle fallback
-    const isCompLive = Boolean(stageData?.has_active_performer || comp.status === "ONGOING" || (comp as any).is_live);
-    const pollInterval = isCompLive ? 8000 : 30000;
+  }, [id, loadStageData, isStageCandidate, isCompClosedOrVoteOnly]);
+
+  useEffect(() => {
+    // Poll only when a performer/stage is genuinely live (SSE handles real-time updates)
+    if (!isStageCandidate) return;
     const interval = setInterval(() => {
       if (typeof document === "undefined" || document.visibilityState === "visible") {
         loadStageData();
       }
-    }, pollInterval);
+    }, 20000);
     return () => clearInterval(interval);
-  }, [loadStageData, stageData?.has_active_performer, comp.status, (comp as any).is_live]);
+  }, [loadStageData, isStageCandidate]);
 
   // Next performer waiting in wings for the live broadcast ticker
   const nextInWings = useMemo(() => {

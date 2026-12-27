@@ -109,11 +109,12 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!lineupModalOpen || !selectedCompForLineup?.id) return;
     const interval = setInterval(async () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
       try {
         const data = await publicApi.liveStage(selectedCompForLineup.id);
         setDashboardStageData(data);
       } catch {}
-    }, 7000);
+    }, 15000);
     return () => clearInterval(interval);
   }, [lineupModalOpen, selectedCompForLineup?.id]);
 

@@ -378,9 +378,11 @@ export default function CompetitionResults({
       <div className="container-x py-20">
         {/* Live ticker still shows while results are being finalised — this is
             exactly when the competition is on stage. */}
-        <div className="mx-auto mb-8 max-w-3xl">
-          <LiveOnStageTicker compId={compId} />
-        </div>
+        {!isVoteOnly && (
+          <div className="mx-auto mb-8 max-w-3xl">
+            <LiveOnStageTicker compId={compId} />
+          </div>
+        )}
         <div className="mx-auto max-w-lg rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8 md:p-12 shadow-2xl text-center">
           <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-amber-500/10 text-amber-700 dark:text-amber-400">
             <Trophy className="size-8" />
@@ -413,8 +415,8 @@ export default function CompetitionResults({
 
   return (
     <div className="container-x pb-24 pt-8">
-      {/* ── Live "On Stage Now" ticker (news-channel style, auto-updating) ── */}
-      <LiveOnStageTicker compId={compId} />
+      {/* ── Live "On Stage Now" ticker (only when competition isn't vote-only) ── */}
+      {!isVoteOnly && <LiveOnStageTicker compId={compId} />}
 
       {/* ── Breadcrumb & Back ── */}
       <div className="mb-6 flex items-center justify-between">
@@ -932,6 +934,7 @@ export default function CompetitionResults({
    ═══════════════════════════════════════════════════════════════════ */
 function LiveOnStageTicker({ compId }: { compId: string }) {
   const [stage, setStage] = useState<any | null>(null);
+  const hasActive = Boolean(stage?.has_active_performer);
 
   useEffect(() => {
     if (!compId) return;
@@ -945,16 +948,21 @@ function LiveOnStageTicker({ compId }: { compId: string }) {
       }
     };
     load();
-    const id = setInterval(() => {
-      if (typeof document === "undefined" || document.visibilityState === "visible") {
-        load();
-      }
-    }, 15000); // visible-tab fallback refresh (SSE pushes instant updates)
     return () => {
       alive = false;
-      clearInterval(id);
     };
   }, [compId]);
+
+  useEffect(() => {
+    // Only keep polling while someone is actively on stage
+    if (!compId || !hasActive) return;
+    const id = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        publicApi.liveStage(compId).then(setStage).catch(() => setStage(null));
+      }
+    }, 30000);
+    return () => clearInterval(id);
+  }, [compId, hasActive]);
 
   const perf = stage?.has_active_performer ? stage?.current_performer : null;
 

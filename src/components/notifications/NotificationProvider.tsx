@@ -187,6 +187,12 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
           if (e.data === "pong") return;
           const data = JSON.parse(e.data);
           if (data?.event === "pong") return;
+          if (data?.event === "connection.established") {
+            if (typeof data?.data?.unread_count === "number") {
+              setUnread(data.data.unread_count);
+            }
+            return;
+          }
           const n: NotificationItem | undefined = data?.notification || (data?.id ? data : undefined);
           if (!n?.id) {
             refreshCount();
@@ -203,21 +209,34 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         setLive(false);
         if (stopped) return;
         attempts.current += 1;
-        const wait = Math.min(30000, 1000 * 2 ** attempts.current);
-        retry.current = setTimeout(connect, wait);
+        const wait = Math.min(60000, 1000 * 2 ** attempts.current);
+        retry.current = setTimeout(() => {
+          if (typeof document === "undefined" || document.visibilityState === "visible") {
+            connect();
+          }
+        }, wait);
       };
       ws.onerror = () => ws.close();
     };
 
     connect();
 
-    /* The socket is the primary path; this only catches what it missed. */
+    const onVisibility = () => {
+      if (document.visibilityState === "visible" && (!socket.current || socket.current.readyState !== WebSocket.OPEN)) {
+        connect();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    /* The socket is the primary path; visible-tab fallback only catches what it missed. */
     const poll = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
       if (!socket.current || socket.current.readyState !== WebSocket.OPEN) refreshCount();
-    }, 60000);
+    }, 120000);
 
     return () => {
       stopped = true;
+      document.removeEventListener("visibilitychange", onVisibility);
       if (retry.current) clearTimeout(retry.current);
       clearInterval(poll);
       socket.current?.close();
